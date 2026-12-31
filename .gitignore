@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+
+# Legacy experiments (not part of Zombie Tide)
+zombie-dungeon/
+zombie-siege/
+
+# Game Studio and local tooling runtime state
+**/.studio/
+.tools/
+
+# Browser automation profiles
+.planning/review/cdp-profile/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Logs, backups and temporary downloads
+*.log
+*.bak
+*.tmp
+*.temp
+*.download
+*.crdownload
+*.part
+
+# Images and binary/runtime artifacts (source SVG is intentionally allowed)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.bmp
+*.binarypb
+*.zip
+*.7z
+*.rar
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
