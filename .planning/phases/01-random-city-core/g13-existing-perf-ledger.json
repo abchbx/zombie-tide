@@ -1,0 +1,694 @@
+[
+  {
+    "file": "01-performance-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-30T21:26:03.488Z",
+    "clean": true,
+    "ok": true,
+    "max": 26.299999982118607,
+    "runMax": [
+      26.299999982118607,
+      15.5,
+      13.599999994039536
+    ],
+    "p95R": 1.2999999821186066,
+    "p95sim": 0.5,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89-performance-1-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T00:48:38.119Z",
+    "clean": true,
+    "ok": true,
+    "max": 26.19999998807907,
+    "runMax": [
+      20.19999998807907,
+      26.19999998807907,
+      15.099999994039536
+    ],
+    "p95R": 1.600000023841858,
+    "p95sim": 0.699999988079071,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89-performance-2-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T00:48:45.860Z",
+    "clean": true,
+    "ok": true,
+    "max": 291.09999999403954,
+    "runMax": [
+      31.30000001192093,
+      247.7999999821186,
+      291.09999999403954
+    ],
+    "p95R": 1.9000000059604645,
+    "p95sim": 0.7000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89-performance-3-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T00:48:54.030Z",
+    "clean": true,
+    "ok": true,
+    "max": 286.90000000596046,
+    "runMax": [
+      21.400000005960464,
+      221.5,
+      286.90000000596046
+    ],
+    "p95R": 1.9000000059604645,
+    "p95sim": 0.7000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89R-performance-1-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T01:00:52.378Z",
+    "clean": true,
+    "ok": true,
+    "max": 410.40000000596046,
+    "runMax": [
+      22.099999994039536,
+      361.30000001192093,
+      410.40000000596046
+    ],
+    "p95R": 2.199999988079071,
+    "p95sim": 0.9000000059604645,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89R-performance-2-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T01:01:03.700Z",
+    "clean": true,
+    "ok": true,
+    "max": 345.5,
+    "runMax": [
+      26,
+      327.40000000596046,
+      345.5
+    ],
+    "p95R": 2.2999999821186066,
+    "p95sim": 0.9000000059604645,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G89R-performance-3-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T01:01:13.774Z",
+    "clean": true,
+    "ok": true,
+    "max": 19.80000001192093,
+    "runMax": [
+      19.80000001192093,
+      16.900000005960464,
+      14
+    ],
+    "p95R": 1.7999999821186066,
+    "p95sim": 0.7000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-performance-test-results-1.json",
+    "suite": "performance",
+    "at": "2026-12-31T02:12:53.216Z",
+    "clean": true,
+    "ok": true,
+    "max": 311.40000000596046,
+    "runMax": [
+      16.80000001192093,
+      306.90000000596046,
+      311.40000000596046
+    ],
+    "p95R": 1.800000011920929,
+    "p95sim": 0.699999988079071,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-performance-test-results-2.json",
+    "suite": "performance",
+    "at": "2026-12-31T02:13:01.419Z",
+    "clean": true,
+    "ok": true,
+    "max": 30.19999998807907,
+    "runMax": [
+      30.19999998807907,
+      19.200000017881393,
+      25.400000005960464
+    ],
+    "p95R": 1.800000011920929,
+    "p95sim": 0.7000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-performance-test-results-3.json",
+    "suite": "performance",
+    "at": "2026-12-31T02:13:09.679Z",
+    "clean": true,
+    "ok": true,
+    "max": 369.2000000178814,
+    "runMax": [
+      24.899999976158142,
+      325.80000001192093,
+      369.2000000178814
+    ],
+    "p95R": 2.399999976158142,
+    "p95sim": 1.0999999940395355,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-G11-performance-test-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T03:39:14.365Z",
+    "clean": true,
+    "ok": true,
+    "max": 28.30000001192093,
+    "runMax": [
+      22.599999994039536,
+      26.69999998807907,
+      28.30000001192093
+    ],
+    "p95R": 2.0999999940395355,
+    "p95sim": 0.800000011920929,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-performance-rerun-results.json",
+    "suite": "performance",
+    "at": "2026-12-31T04:49:10.424Z",
+    "clean": true,
+    "ok": true,
+    "max": 478.19999998807907,
+    "runMax": [
+      28.599999994039536,
+      478.19999998807907,
+      372.2999999821186
+    ],
+    "p95R": 3.100000023841858,
+    "p95sim": 1.0999999940395355,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-kernel-test-results.json",
+    "suite": "all",
+    "at": "2026-12-31T04:49:41.988Z",
+    "clean": true,
+    "ok": true,
+    "max": 23.599999994039536,
+    "runMax": [
+      23.599999994039536,
+      20.30000001192093,
+      19.400000005960464
+    ],
+    "p95R": 2.5,
+    "p95sim": 1,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g12-g13-baseline-all-results.json",
+    "suite": "all",
+    "at": "2026-12-31T06:35:47.234Z",
+    "clean": true,
+    "ok": true,
+    "max": 468.19999998807907,
+    "runMax": [
+      37.400000005960464,
+      30,
+      468.19999998807907
+    ],
+    "p95R": 2.7999999821186066,
+    "p95sim": 1.100000023841858,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-explorer-test-results.json",
+    "suite": "all",
+    "at": "2026-12-31T07:04:35.878Z",
+    "clean": true,
+    "ok": true,
+    "max": 29.69999998807907,
+    "runMax": [
+      29.69999998807907,
+      19.600000023841858,
+      20.099999994039536
+    ],
+    "p95R": 2.399999976158142,
+    "p95sim": 1,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-performance-run-1.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:26:49.595Z",
+    "clean": false,
+    "ok": false,
+    "max": 593.4000000059605,
+    "runMax": [
+      37,
+      470.69999998807907,
+      593.4000000059605
+    ],
+    "p95R": 6,
+    "p95sim": 2.2999999821186066,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [
+      "frame watchdog below 500ms",
+      "performance FPS/frame watchdog failed",
+      "performance correctness regression"
+    ],
+    "errors": []
+  },
+  {
+    "file": "01-g13-performance-run-2.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:27:10.286Z",
+    "clean": true,
+    "ok": true,
+    "max": 362.10000002384186,
+    "runMax": [
+      35.80000001192093,
+      362.10000002384186,
+      36.30000001192093
+    ],
+    "p95R": 5.699999988079071,
+    "p95sim": 2.2000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-performance-run-3.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:27:26.778Z",
+    "clean": false,
+    "ok": false,
+    "max": 512.4000000059605,
+    "runMax": [
+      23.900000005960464,
+      334.40000000596046,
+      512.4000000059605
+    ],
+    "p95R": 2.5999999940395355,
+    "p95sim": 1.2000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [
+      "frame watchdog below 500ms",
+      "performance FPS/frame watchdog failed",
+      "performance correctness regression"
+    ],
+    "errors": []
+  },
+  {
+    "file": "01-g13-performance-run-4.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:27:43.753Z",
+    "clean": true,
+    "ok": true,
+    "max": 30.80000001192093,
+    "runMax": [
+      30.80000001192093,
+      26.900000005960464,
+      23.599999994039536
+    ],
+    "p95R": 2.4000000059604645,
+    "p95sim": 1.0999999940395355,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-performance-run-5.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:27:53.826Z",
+    "clean": true,
+    "ok": true,
+    "max": 488.7000000178814,
+    "runMax": [
+      26.700000017881393,
+      488.7000000178814,
+      340.19999998807907
+    ],
+    "p95R": 2.2999999821186066,
+    "p95sim": 0.8999999761581421,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-acceptance-run-1.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:38:07.434Z",
+    "clean": true,
+    "ok": true,
+    "max": 24.099999994039536,
+    "runMax": [
+      19.899999976158142,
+      24.099999994039536,
+      19.69999998807907
+    ],
+    "p95R": 2,
+    "p95sim": 0.7999999821186066,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-acceptance-run-2.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:38:15.360Z",
+    "clean": true,
+    "ok": true,
+    "max": 30.099999994039536,
+    "runMax": [
+      21.599999994039536,
+      27.900000005960464,
+      30.099999994039536
+    ],
+    "p95R": 2,
+    "p95sim": 0.800000011920929,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-acceptance-run-3.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:38:23.694Z",
+    "clean": true,
+    "ok": true,
+    "max": 19.599999994039536,
+    "runMax": [
+      19.599999994039536,
+      18.100000023841858,
+      16
+    ],
+    "p95R": 1.800000011920929,
+    "p95sim": 0.800000011920929,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-acceptance-run-4.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:38:31.595Z",
+    "clean": true,
+    "ok": true,
+    "max": 18.30000001192093,
+    "runMax": [
+      18.19999998807907,
+      17.400000005960464,
+      18.30000001192093
+    ],
+    "p95R": 1.5999999940395355,
+    "p95sim": 0.699999988079071,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-acceptance-run-5.json",
+    "suite": "performance",
+    "at": "2026-12-31T11:38:39.361Z",
+    "clean": true,
+    "ok": true,
+    "max": 28.799999982118607,
+    "runMax": [
+      28.799999982118607,
+      17.30000001192093,
+      27.099999994039536
+    ],
+    "p95R": 2,
+    "p95sim": 0.7999999821186066,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-all-1.json",
+    "suite": "all",
+    "at": "2026-12-31T11:39:30.900Z",
+    "clean": true,
+    "ok": true,
+    "max": 24.200000017881393,
+    "runMax": [
+      24.200000017881393,
+      18.799999982118607,
+      15.599999994039536
+    ],
+    "p95R": 1.7999999821186066,
+    "p95sim": 0.800000011920929,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-g13-agent25-all-2.json",
+    "suite": "all",
+    "at": "2026-12-31T11:45:15.226Z",
+    "clean": true,
+    "ok": true,
+    "max": 35.5,
+    "runMax": [
+      27.5,
+      35.5,
+      27.5
+    ],
+    "p95R": 2.399999976158142,
+    "p95sim": 0.9000000059604645,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-all-1.json",
+    "suite": "all",
+    "at": "2026-12-31T11:53:10.022Z",
+    "clean": true,
+    "ok": true,
+    "max": 29.5,
+    "runMax": [
+      28.600000023841858,
+      29.5,
+      21.799999982118607
+    ],
+    "p95R": 2.5999999940395355,
+    "p95sim": 1,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-all-2.json",
+    "suite": "all",
+    "at": "2026-12-31T11:59:11.030Z",
+    "clean": true,
+    "ok": true,
+    "max": 28.299999982118607,
+    "runMax": [
+      28.299999982118607,
+      25.299999982118607,
+      20.19999998807907
+    ],
+    "p95R": 2.5,
+    "p95sim": 1,
+    "heap": 0,
+    "broad": 0,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-perf-1.json",
+    "suite": "performance",
+    "at": "2026-12-31T12:05:18.665Z",
+    "clean": true,
+    "ok": true,
+    "max": 27.19999998807907,
+    "runMax": [
+      24.5,
+      25.80000001192093,
+      27.19999998807907
+    ],
+    "p95R": 2.5,
+    "p95sim": 1.0999999940395355,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-perf-2.json",
+    "suite": "performance",
+    "at": "2026-12-31T12:05:33.309Z",
+    "clean": true,
+    "ok": true,
+    "max": 34.099999994039536,
+    "runMax": [
+      34.099999994039536,
+      31.599999994039536,
+      32.19999998807907
+    ],
+    "p95R": 2.7000000178813934,
+    "p95sim": 1.0999999940395355,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-perf-3.json",
+    "suite": "performance",
+    "at": "2026-12-31T12:05:46.441Z",
+    "clean": true,
+    "ok": true,
+    "max": 34.5,
+    "runMax": [
+      34.5,
+      26.599999994039536,
+      34
+    ],
+    "p95R": 3,
+    "p95sim": 1,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-perf-4.json",
+    "suite": "performance",
+    "at": "2026-12-31T12:05:58.723Z",
+    "clean": true,
+    "ok": true,
+    "max": 24.599999994039536,
+    "runMax": [
+      24.599999994039536,
+      22.200000017881393,
+      22.5
+    ],
+    "p95R": 2.4000000059604645,
+    "p95sim": 1.199999988079071,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [],
+    "errors": []
+  },
+  {
+    "file": "01-lead-g13-perf-5.json",
+    "suite": "performance",
+    "at": "2026-12-31T12:06:15.109Z",
+    "clean": false,
+    "ok": false,
+    "max": 569.1000000238419,
+    "runMax": [
+      33.099999994039536,
+      569.1000000238419,
+      484.7999999821186
+    ],
+    "p95R": 2.7999999821186066,
+    "p95sim": 1.2000000178813934,
+    "heap": 0,
+    "broad": 1,
+    "assert": 16,
+    "fail": [
+      "frame watchdog below 500ms",
+      "performance FPS/frame watchdog failed",
+      "performance correctness regression"
+    ],
+    "errors": []
+  }
+]

@@ -1699,6 +1699,7 @@
   }
 
   function resetForNewRun(map, phase) {
+    releaseStaticWorldCache();
     const oldStickPointerId = touchUI.stickPointerId;
     touchUI.stickPointerId = null;
     if (oldStickPointerId !== null && canvas.hasPointerCapture(oldStickPointerId)) canvas.releasePointerCapture(oldStickPointerId);
@@ -1850,21 +1851,127 @@
       context.lineTo(obstacle.x + obstacle.w - 8, obstacle.y + obstacle.h - 8);
       context.stroke();
     }
-    if (debug) {
-      context.strokeStyle = '#ff6b57';
-      context.lineWidth = 2;
-      context.strokeRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
-      context.fillStyle = '#ffd0c9';
-      context.font = '14px monospace';
-      context.textAlign = 'left';
-      context.fillText(obstacle.id, obstacle.x + 3, obstacle.y - 4);
-    }
+    if (debug) drawObstacleDebug(context, obstacle);
+  }
+
+  function drawObstacleDebug(context, obstacle) {
+    context.strokeStyle = '#ff6b57';
+    context.lineWidth = 2;
+    context.strokeRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+    context.fillStyle = '#ffd0c9';
+    context.font = '14px monospace';
+    context.textAlign = 'left';
+    context.fillText(obstacle.id, obstacle.x + 3, obstacle.y - 4);
   }
 
   function visible(obstacle, margin = 100) {
     const halfW = VIEW_W / camera.zoom / 2 + margin;
     const halfH = VIEW_H / camera.zoom / 2 + margin;
     return obstacle.x + obstacle.w >= camera.x - halfW && obstacle.x <= camera.x + halfW && obstacle.y + obstacle.h >= camera.y - halfH && obstacle.y <= camera.y + halfH;
+  }
+  const STATIC_CACHE_CHUNK = 512;
+  const staticWorldCache = { map: null, key: '', roads: [], alleys: [], decorations: [], obstacles: [] };
+  const staticCacheStats = { builds: 0, hits: 0, draws: 0, releases: 0, peakEntries: 0 };
+  function overlapsArea(rect, area) {
+    return rect.x + rect.w >= area.x && rect.x <= area.x + area.w && rect.y + rect.h >= area.y && rect.y <= area.y + area.h;
+  }
+  function getStaticView(map, area) {
+    if (staticWorldCache.map !== map) {
+      releaseStaticWorldCache();
+      staticWorldCache.map = map;
+    }
+    const startX = Math.floor(area.x / STATIC_CACHE_CHUNK);
+    const startY = Math.floor(area.y / STATIC_CACHE_CHUNK);
+    const endX = Math.floor((area.x + Math.max(0, area.w - 0.001)) / STATIC_CACHE_CHUNK);
+    const endY = Math.floor((area.y + Math.max(0, area.h - 0.001)) / STATIC_CACHE_CHUNK);
+    const key = `${startX},${startY},${endX},${endY}`;
+    if (staticWorldCache.key === key) {
+      staticCacheStats.hits += 1;
+      return staticWorldCache;
+    }
+    const chunkArea = {
+      x: startX * STATIC_CACHE_CHUNK,
+      y: startY * STATIC_CACHE_CHUNK,
+      w: Math.min(WORLD_W, (endX + 1) * STATIC_CACHE_CHUNK) - startX * STATIC_CACHE_CHUNK,
+      h: Math.min(WORLD_H, (endY + 1) * STATIC_CACHE_CHUNK) - startY * STATIC_CACHE_CHUNK
+    };
+    staticWorldCache.roads = map.roads.filter(item => overlapsArea(item, chunkArea));
+    staticWorldCache.alleys = (map.alleys || []).filter(item => overlapsArea(item, chunkArea));
+    staticWorldCache.decorations = (map.decorations || []).filter(item => item.visualBounds && overlapsArea(item.visualBounds, chunkArea));
+    staticWorldCache.obstacles = map.obstacles.filter(item => overlapsArea(item, chunkArea));
+    staticWorldCache.key = key;
+    staticCacheStats.builds += 1;
+    const entries = staticWorldCache.roads.length + staticWorldCache.alleys.length + staticWorldCache.decorations.length + staticWorldCache.obstacles.length;
+    staticCacheStats.peakEntries = Math.max(staticCacheStats.peakEntries, entries);
+    return staticWorldCache;
+  }
+  function drawStaticWorld(context, area, view) {
+    context.save();
+    context.fillStyle = '#293033';
+    context.fillRect(area.x, area.y, area.w, area.h);
+    context.fillStyle = '#343b3d';
+    for (const road of view.roads) context.fillRect(road.x, road.y, road.w, road.h);
+    context.strokeStyle = 'rgba(214,190,107,0.24)';
+    context.lineWidth = 4;
+    context.setLineDash([36, 30]);
+    for (const road of view.roads) {
+      context.beginPath();
+      if (road.kind === 'vertical') {
+        context.moveTo(road.x + road.w / 2, road.y);
+        context.lineTo(road.x + road.w / 2, road.y + road.h);
+      } else {
+        context.moveTo(road.x, road.y + road.h / 2);
+        context.lineTo(road.x + road.w, road.y + road.h / 2);
+      }
+      context.stroke();
+    }
+    context.setLineDash([]);
+    context.fillStyle = '#2b3134';
+    for (const alley of view.alleys) {
+      context.fillRect(alley.x, alley.y, alley.w, alley.h);
+    }
+    const plaza = PLAZA_DISTRICT;
+    if (overlapsArea(plaza, area)) {
+      context.fillStyle = '#3d4748';
+      context.fillRect(plaza.x, plaza.y, plaza.w, plaza.h);
+      context.strokeStyle = 'rgba(185,205,195,0.12)';
+      context.lineWidth = 2;
+      for (let x = plaza.x; x <= plaza.x + plaza.w; x += 80) {
+        context.beginPath(); context.moveTo(x, plaza.y); context.lineTo(x, plaza.y + plaza.h); context.stroke();
+      }
+      for (let y = plaza.y; y <= plaza.y + plaza.h; y += 80) {
+        context.beginPath(); context.moveTo(plaza.x, y); context.lineTo(plaza.x + plaza.w, y); context.stroke();
+      }
+    }
+    context.fillStyle = 'rgba(120,116,104,0.45)';
+    for (const decoration of view.decorations) {
+      const bounds = decoration.visualBounds;
+      context.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+    }
+    for (const obstacle of view.obstacles) drawObstacle(context, obstacle, false);
+    context.restore();
+  }
+  function releaseStaticWorldCache() {
+    staticWorldCache.map = null;
+    staticWorldCache.key = '';
+    staticWorldCache.roads = [];
+    staticWorldCache.alleys = [];
+    staticWorldCache.decorations = [];
+    staticWorldCache.obstacles = [];
+    staticCacheStats.releases += 1;
+  }
+  function renderStaticWorld() {
+    const halfW = VIEW_W / camera.zoom / 2 + 100;
+    const halfH = VIEW_H / camera.zoom / 2 + 100;
+    const area = {
+      x: Math.max(0, camera.x - halfW),
+      y: Math.max(0, camera.y - halfH),
+      w: Math.min(WORLD_W, camera.x + halfW) - Math.max(0, camera.x - halfW),
+      h: Math.min(WORLD_H, camera.y + halfH) - Math.max(0, camera.y - halfH)
+    };
+    const view = getStaticView(runController.map, area);
+    drawStaticWorld(ctx, area, view);
+    staticCacheStats.draws += 1;
   }
   function renderWorld() {
     const { cssW, cssH, dpr, fit, offsetX, offsetY } = renderState;
@@ -1875,46 +1982,8 @@
     ctx.translate(offsetX + VIEW_W * fit / 2, offsetY + VIEW_H * fit / 2);
     ctx.scale(fit * camera.zoom, fit * camera.zoom);
     ctx.translate(-camera.x, -camera.y);
-    ctx.fillStyle = '#293033';
-    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-    ctx.fillStyle = '#343b3d';
-    for (const road of runController.map.roads) ctx.fillRect(road.x, road.y, road.w, road.h);
-    ctx.strokeStyle = 'rgba(214,190,107,0.24)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([36, 30]);
-    for (const road of runController.map.roads) {
-      ctx.beginPath();
-      if (road.kind === 'vertical') {
-        ctx.moveTo(road.x + road.w / 2, road.y);
-        ctx.lineTo(road.x + road.w / 2, road.y + road.h);
-      } else {
-        ctx.moveTo(road.x, road.y + road.h / 2);
-        ctx.lineTo(road.x + road.w, road.y + road.h / 2);
-      }
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#2b3134';
-    for (const alley of runController.map.alleys || []) ctx.fillRect(alley.x, alley.y, alley.w, alley.h);
-    {
-      const plaza = PLAZA_DISTRICT;
-      ctx.fillStyle = '#3d4748';
-      ctx.fillRect(plaza.x, plaza.y, plaza.w, plaza.h);
-      ctx.strokeStyle = 'rgba(185,205,195,0.12)';
-      ctx.lineWidth = 2;
-      for (let x = plaza.x; x <= plaza.x + plaza.w; x += 80) {
-        ctx.beginPath(); ctx.moveTo(x, plaza.y); ctx.lineTo(x, plaza.y + plaza.h); ctx.stroke();
-      }
-      for (let y = plaza.y; y <= plaza.y + plaza.h; y += 80) {
-        ctx.beginPath(); ctx.moveTo(plaza.x, y); ctx.lineTo(plaza.x + plaza.w, y); ctx.stroke();
-      }
-    }
-    ctx.fillStyle = 'rgba(120,116,104,0.45)';
-    for (const decoration of runController.map.decorations || []) {
-      const bounds = decoration.visualBounds;
-      if (bounds) ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
-    }
-    for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
+    renderStaticWorld();
+    if (debugVisible) for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacleDebug(ctx, obstacle);
     if (testEntitiesVisible) for (const entity of testEntities) drawCharacter(ctx, entity.kind, entity.x, entity.y, entity.radius, 0);
 
     if (debugVisible || camera.stage === 'enter' || camera.stage === 'target') {
@@ -2929,6 +2998,12 @@
     },
     runReplayMatrix(options = {}) { return runReplayMatrix(options); },
     runPerformance(options = {}) { return runStressFixture(options); },
+    getStaticCacheStats() {
+      return {
+        entries: staticWorldCache.roads.length + staticWorldCache.alleys.length + staticWorldCache.decorations.length + staticWorldCache.obstacles.length,
+        ...staticCacheStats
+      };
+    },
     runSpawnFacingRegression(seedCount = 12) { return spawnFacingSuite(seedCount); },
     async runAll(options = {}) {
       const full = Boolean(options && Number.isFinite(options.maxSeeds));
@@ -3127,6 +3202,7 @@
       return result;
     },
     resetLive() {
+      releaseStaticWorldCache();
       simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed });
       camera = new Camera(runController.map);
       input.reset();

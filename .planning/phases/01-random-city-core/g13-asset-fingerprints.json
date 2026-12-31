@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-12-31T12:26:58.500Z",
+  "files": [
+    {
+      "file": "feicheng-shichao/assets/ASSETS.json",
+      "bytes": 3104,
+      "sha256": "9C37C06B3D198D6115D8EBBAB8B1A3D9BF60B0468E03A7885BBDD6EB8C26CA2F"
+    },
+    {
+      "file": "feicheng-shichao/assets/background.svg",
+      "bytes": 2865,
+      "sha256": "D1F3F4027641BEBC2EF20015D910705DDCB92ADB408E2EC8A1BD26FC10468B34"
+    },
+    {
+      "file": "feicheng-shichao/assets/hero.svg",
+      "bytes": 2701,
+      "sha256": "34A129331B53D201A6B702DDE212EC43AE4ACD93218A7E7DE40AF3E41B85EB37"
+    },
+    {
+      "file": "feicheng-shichao/assets/enemy.svg",
+      "bytes": 2123,
+      "sha256": "3C27027B78447E87EE3EBEFB70E3A64F37C6B7A2DA1F8AEB0F1EAEAA4F0074CF"
+    },
+    {
+      "file": "feicheng-shichao/assets/pickup.svg",
+      "bytes": 1665,
+      "sha256": "2C48E9056196F33FB792C0CBB6E97765D8D433F9C152D6D9B8AA71E9FA27CAB4"
+    },
+    {
+      "file": "feicheng-shichao/game.js",
+      "bytes": 204083,
+      "sha256": "95440EF599EAC2C42C914D43A1F3606C44A11FF8D1A084DB3EF301CF18296D84"
+    },
+    {
+      "file": "feicheng-shichao/dist/index.html",
+      "bytes": 218160,
+      "sha256": "BF9FDC6952A0019E6CEA47730BA26848B1544826D5AD6B97A9CA0358E2EDB714"
+    },
+    {
+      "file": "feicheng-shichao/export/phase1-city-core.html",
+      "bytes": 218160,
+      "sha256": "BF9FDC6952A0019E6CEA47730BA26848B1544826D5AD6B97A9CA0358E2EDB714"
+    },
+    {
+      "file": "feicheng-shichao/export/phase1-skeleton.html",
+      "bytes": 218160,
+      "sha256": "BF9FDC6952A0019E6CEA47730BA26848B1544826D5AD6B97A9CA0358E2EDB714"
+    }
+  ]
+}

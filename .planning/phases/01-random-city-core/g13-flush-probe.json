@@ -1,0 +1,489 @@
+{
+  "generatedAt": "2026-12-31T12:17:55.891Z",
+  "browser": "159.0.8154.113",
+  "report": {
+    "report": {
+      "performanceAssertions": 16,
+      "assertions": [
+        {
+          "name": "100 normal fixtures",
+          "pass": true
+        },
+        {
+          "name": "20 heavy fixtures",
+          "pass": true
+        },
+        {
+          "name": "50 pooled projectiles",
+          "pass": true
+        },
+        {
+          "name": "three measured runs",
+          "pass": true
+        },
+        {
+          "name": "five second warmup and ten second samples",
+          "pass": true
+        },
+        {
+          "name": "real navigation and cast queries",
+          "pass": true
+        },
+        {
+          "name": "p95 simulation under budget",
+          "pass": true
+        },
+        {
+          "name": "p95 update under budget",
+          "pass": true
+        },
+        {
+          "name": "p95 render under budget",
+          "pass": true
+        },
+        {
+          "name": "one-second-window FPS at least 30",
+          "pass": true
+        },
+        {
+          "name": "no unexplained queue drop",
+          "pass": true
+        },
+        {
+          "name": "no contact cap or initial overlap",
+          "pass": true
+        },
+        {
+          "name": "no NaN state",
+          "pass": true
+        },
+        {
+          "name": "frame watchdog below 500ms",
+          "pass": true
+        },
+        {
+          "name": "static broad phase reused",
+          "pass": true
+        },
+        {
+          "name": "continuous projectile contacts observed",
+          "pass": true
+        }
+      ],
+      "failures": [],
+      "normalFixtures": 100,
+      "heavyFixtures": 20,
+      "projectileFixtures": 50,
+      "realCastOrPathQueries": 469800,
+      "enemyPaths": 324000,
+      "playerCasts": 10800,
+      "projectileCasts": 135000,
+      "p95SimMs": 1.0999999940395355,
+      "p95UpdateMs": 0.9000000059604645,
+      "p95RenderMs": 2.5999999940395355,
+      "averageSimMs": 0.584333333240615,
+      "averageUpdateMs": 0.4600000000331137,
+      "averageRenderMs": 1.5883333333995606,
+      "p95AliveCount": 170,
+      "p95CastsMs": 0.20000001788139343,
+      "fpsMin": 337.8378377924849,
+      "instantFpsMin": 23.09468823124631,
+      "fpsWindowSeconds": 1,
+      "fpsWindowFrames": 60,
+      "fpsWindowCount": 30,
+      "maxFrameMs": 43.29999998211861,
+      "dropLEvents": 0,
+      "duplicateShotEvents": 0,
+      "firedShotContacts": 816,
+      "expiredShotEvents": 1203,
+      "queueLength": 50,
+      "activeTouchPoints": 0,
+      "contactCapEvents": 0,
+      "initialOverlapEvents": 0,
+      "NaNStateCount": 0,
+      "warmupTicks": 300,
+      "sampleTicks": 600,
+      "runs": [
+        {
+          "run": 1,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 33.80000001192093,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 723
+        },
+        {
+          "run": 2,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 29.19999998807907,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 723
+        },
+        {
+          "run": 3,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 43.29999998211861,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 723
+        }
+      ],
+      "heapDeltaBytes": 0,
+      "postGCDeltaBytes": null,
+      "broadPhaseBuilds": 1,
+      "timingModel": "measured isolated fixed-step simulation plus real Canvas 2D rendering; fpsMin is the worst one-second window where one second means 60 consecutive measured frames (FIXED_HZ); raw per-frame instant fps is retained as instantFpsMin; not a claim about vsync/OS scheduling"
+    },
+    "log": [
+      {
+        "label": "trivial",
+        "start": 0,
+        "duration": 188.19999998807907
+      },
+      {
+        "mode": "sync",
+        "rep": 0,
+        "invoke": 0,
+        "duration": 6429.300000011921,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 1,
+        "invoke": 0,
+        "duration": 7223.5999999940395,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 2,
+        "invoke": 0,
+        "duration": 6850.600000023842,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 3,
+        "invoke": 0,
+        "duration": 6997,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 4,
+        "invoke": 0,
+        "duration": 6937.800000011921,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 5,
+        "invoke": 0,
+        "duration": 7094.699999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 0,
+        "invoke": 2.199999988079071,
+        "duration": 6998,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 1,
+        "invoke": 24.099999994039536,
+        "duration": 7502.4000000059605,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 2,
+        "invoke": 2,
+        "duration": 7084.199999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 3,
+        "invoke": 2.300000011920929,
+        "duration": 6990.199999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 4,
+        "invoke": 1.7999999821186066,
+        "duration": 7214.4000000059605,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 5,
+        "invoke": 2.800000011920929,
+        "duration": 6648.299999982119,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 0,
+        "invoke": 0,
+        "duration": 6825.600000023842,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 1,
+        "invoke": 0,
+        "duration": 6750.699999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 2,
+        "invoke": 0,
+        "duration": 6788.4000000059605,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 3,
+        "invoke": 0,
+        "duration": 7191.299999982119,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 4,
+        "invoke": 0,
+        "duration": 6896.699999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "sync",
+        "rep": 5,
+        "invoke": 0,
+        "duration": 6835.5999999940395,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 0,
+        "invoke": 4.199999988079071,
+        "duration": 6862.4000000059605,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 1,
+        "invoke": 6.0999999940395355,
+        "duration": 6867.0999999940395,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 2,
+        "invoke": 1.7999999821186066,
+        "duration": 6663.300000011921,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 3,
+        "invoke": 2.5,
+        "duration": 6979.699999988079,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 4,
+        "invoke": 9.099999994039536,
+        "duration": 7422.5,
+        "heap": 10000000
+      },
+      {
+        "mode": "raf",
+        "rep": 5,
+        "invoke": 3.4000000059604645,
+        "duration": 11168.700000017881,
+        "heap": 10000000
+      }
+    ],
+    "heapAfter": 10000000
+  },
+  "log": [
+    {
+      "label": "trivial",
+      "start": 0,
+      "duration": 188.19999998807907
+    },
+    {
+      "mode": "sync",
+      "rep": 0,
+      "invoke": 0,
+      "duration": 6429.300000011921,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 1,
+      "invoke": 0,
+      "duration": 7223.5999999940395,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 2,
+      "invoke": 0,
+      "duration": 6850.600000023842,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 3,
+      "invoke": 0,
+      "duration": 6997,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 4,
+      "invoke": 0,
+      "duration": 6937.800000011921,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 5,
+      "invoke": 0,
+      "duration": 7094.699999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 0,
+      "invoke": 2.199999988079071,
+      "duration": 6998,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 1,
+      "invoke": 24.099999994039536,
+      "duration": 7502.4000000059605,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 2,
+      "invoke": 2,
+      "duration": 7084.199999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 3,
+      "invoke": 2.300000011920929,
+      "duration": 6990.199999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 4,
+      "invoke": 1.7999999821186066,
+      "duration": 7214.4000000059605,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 5,
+      "invoke": 2.800000011920929,
+      "duration": 6648.299999982119,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 0,
+      "invoke": 0,
+      "duration": 6825.600000023842,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 1,
+      "invoke": 0,
+      "duration": 6750.699999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 2,
+      "invoke": 0,
+      "duration": 6788.4000000059605,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 3,
+      "invoke": 0,
+      "duration": 7191.299999982119,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 4,
+      "invoke": 0,
+      "duration": 6896.699999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "sync",
+      "rep": 5,
+      "invoke": 0,
+      "duration": 6835.5999999940395,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 0,
+      "invoke": 4.199999988079071,
+      "duration": 6862.4000000059605,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 1,
+      "invoke": 6.0999999940395355,
+      "duration": 6867.0999999940395,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 2,
+      "invoke": 1.7999999821186066,
+      "duration": 6663.300000011921,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 3,
+      "invoke": 2.5,
+      "duration": 6979.699999988079,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 4,
+      "invoke": 9.099999994039536,
+      "duration": 7422.5,
+      "heap": 10000000
+    },
+    {
+      "mode": "raf",
+      "rep": 5,
+      "invoke": 3.4000000059604645,
+      "duration": 11168.700000017881,
+      "heap": 10000000
+    }
+  ]
+}
