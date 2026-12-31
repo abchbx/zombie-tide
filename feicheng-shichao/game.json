@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "template": "collector",
+  "title": "废城尸潮",
+  "slots": {
+    "hero": { "file": "assets/hero.svg", "label": "幸存者（程序绘制）", "size": [256, 256], "transparent": true },
+    "enemy": { "file": "assets/enemy.svg", "label": "普通僵尸测试实体（程序绘制）", "size": [256, 256], "transparent": true },
+    "obstacle": { "file": "assets/pickup.svg", "label": "掩体底座（程序绘制）", "size": [256, 256], "transparent": true },
+    "landmark": { "file": "assets/background.svg", "label": "城市地标底座（程序绘制）", "size": [256, 256], "transparent": true }
+  },
+  "rules": {
+    "heroSpeed": 120,
+    "heroRadius": 16,
+    "worldWidth": 5120,
+    "worldHeight": 3840,
+    "fixedHz": 60,
+    "maxCatchUpSteps": 5,
+    "wallDeltaCapMs": 100,
+    "cameraLookAhead": 96,
+    "cameraFocusHalfLife": 0.1,
+    "cameraStoppedHalfLife": 0.35,
+    "cameraAheadSeconds": 0.12
+  },
+  "orientation": "landscape"
+}
