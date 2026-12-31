@@ -1,0 +1,856 @@
+{
+  "generatedAt": "2026-12-31T12:42:45.831Z",
+  "traceFile": "g13-attribution-trace-2.trace.json",
+  "categoriesRequested": [
+    "gpu",
+    "viz",
+    "toplevel",
+    "ipc",
+    "cc",
+    "blink",
+    "benchmark",
+    "renderer.scheduler"
+  ],
+  "baselineCategoriesPresent": {
+    "gpu": true,
+    "viz": false,
+    "ipc": false,
+    "benchmark": false
+  },
+  "extra": {
+    "browser": "159.0.8154.113",
+    "report": {
+      "performanceAssertions": 16,
+      "assertions": [
+        {
+          "name": "100 normal fixtures",
+          "pass": true
+        },
+        {
+          "name": "20 heavy fixtures",
+          "pass": true
+        },
+        {
+          "name": "50 pooled projectiles",
+          "pass": true
+        },
+        {
+          "name": "three measured runs",
+          "pass": true
+        },
+        {
+          "name": "five second warmup and ten second samples",
+          "pass": true
+        },
+        {
+          "name": "real navigation and cast queries",
+          "pass": true
+        },
+        {
+          "name": "p95 simulation under budget",
+          "pass": true
+        },
+        {
+          "name": "p95 update under budget",
+          "pass": true
+        },
+        {
+          "name": "p95 render under budget",
+          "pass": true
+        },
+        {
+          "name": "one-second-window FPS at least 30",
+          "pass": true
+        },
+        {
+          "name": "no unexplained queue drop",
+          "pass": true
+        },
+        {
+          "name": "no contact cap or initial overlap",
+          "pass": true
+        },
+        {
+          "name": "no NaN state",
+          "pass": true
+        },
+        {
+          "name": "frame watchdog below 500ms",
+          "pass": true
+        },
+        {
+          "name": "static broad phase reused",
+          "pass": true
+        },
+        {
+          "name": "continuous projectile contacts observed",
+          "pass": true
+        }
+      ],
+      "failures": [],
+      "normalFixtures": 100,
+      "heavyFixtures": 20,
+      "projectileFixtures": 50,
+      "realCastOrPathQueries": 469800,
+      "enemyPaths": 324000,
+      "playerCasts": 10800,
+      "projectileCasts": 135000,
+      "p95SimMs": 0.9000000059604645,
+      "p95UpdateMs": 0.699999988079071,
+      "p95RenderMs": 2,
+      "averageSimMs": 0.5870000004602803,
+      "averageUpdateMs": 0.4660000001059638,
+      "averageRenderMs": 1.557277777493,
+      "p95AliveCount": 170,
+      "p95CastsMs": 0.20000001788139343,
+      "fpsMin": 376.4115433436283,
+      "instantFpsMin": 23.31002330678465,
+      "fpsWindowSeconds": 1,
+      "fpsWindowFrames": 60,
+      "fpsWindowCount": 30,
+      "maxFrameMs": 42.900000005960464,
+      "dropLEvents": 0,
+      "duplicateShotEvents": 0,
+      "firedShotContacts": 945,
+      "expiredShotEvents": 1131,
+      "queueLength": 50,
+      "activeTouchPoints": 0,
+      "contactCapEvents": 0,
+      "initialOverlapEvents": 0,
+      "NaNStateCount": 0,
+      "warmupTicks": 300,
+      "sampleTicks": 600,
+      "runs": [
+        {
+          "run": 1,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 32.39999997615814,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 742
+        },
+        {
+          "run": 2,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 40.599999994039536,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 742
+        },
+        {
+          "run": 3,
+          "warmupTicks": 300,
+          "sampleTicks": 600,
+          "maxFrameMs": 42.900000005960464,
+          "activeProjectiles": 50,
+          "queuedProjectiles": 742
+        }
+      ],
+      "heapDeltaBytes": 0,
+      "postGCDeltaBytes": null,
+      "broadPhaseBuilds": 1,
+      "timingModel": "measured isolated fixed-step simulation plus real Canvas 2D rendering; fpsMin is the worst one-second window where one second means 60 consecutive measured frames (FIXED_HZ); raw per-frame instant fps is retained as instantFpsMin; not a claim about vsync/OS scheduling"
+    },
+    "metricsDeltas": {
+      "Timestamp": 7.22609999999986,
+      "AudioHandlers": 0,
+      "AudioWorkletProcessors": 0,
+      "Documents": -3,
+      "Frames": -3,
+      "JSEventListeners": 0,
+      "LayoutObjects": -5,
+      "MediaKeySessions": 0,
+      "MediaKeys": 0,
+      "Nodes": -12,
+      "Resources": 0,
+      "ContextLifecycleStateObservers": -6,
+      "V8PerContextDatas": -2,
+      "WorkerGlobalScopes": 0,
+      "UACSSResources": 0,
+      "RTCPeerConnections": 0,
+      "ResourceFetchers": -3,
+      "AdSubframes": 0,
+      "DetachedScriptStates": -2,
+      "ArrayBufferContents": 3,
+      "LayoutCount": 0,
+      "RecalcStyleCount": 0,
+      "LayoutDuration": 0,
+      "RecalcStyleDuration": 0,
+      "DevToolsCommandDuration": 7.129169,
+      "ScriptDuration": 0.006596,
+      "V8CompileDuration": 0,
+      "TaskDuration": 7.208363,
+      "TaskOtherDuration": 0.072598,
+      "ThreadTime": 6.789116,
+      "ProcessTime": 7.882092,
+      "JSHeapUsedSize": 12555960,
+      "JSHeapTotalSize": 56188928,
+      "FirstMeaningfulPaint": 0,
+      "DomContentLoaded": 0,
+      "NavigationStart": 0
+    },
+    "longestTop": [
+      {
+        "us": 706701,
+        "stack": [
+          {
+            "fn": "drawCharacter",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 1750,
+            "column": 24
+          },
+          {
+            "fn": "render",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2841,
+            "column": 21
+          },
+          {
+            "fn": "runStressFixture",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2723,
+            "column": 27
+          },
+          {
+            "fn": "runPerformance",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 3007,
+            "column": 18
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 0
+          },
+          {
+            "fn": "evaluate",
+            "url": "",
+            "line": 364,
+            "column": 10
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 1
+          },
+          {
+            "fn": "(root)",
+            "url": "",
+            "line": 0,
+            "column": -1
+          }
+        ]
+      },
+      {
+        "us": 603900,
+        "stack": [
+          {
+            "fn": "arc",
+            "url": "",
+            "line": 0,
+            "column": -1
+          },
+          {
+            "fn": "drawCharacter",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 1750,
+            "column": 24
+          },
+          {
+            "fn": "render",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2841,
+            "column": 21
+          },
+          {
+            "fn": "runStressFixture",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2723,
+            "column": 27
+          },
+          {
+            "fn": "runPerformance",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 3007,
+            "column": 18
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 0
+          },
+          {
+            "fn": "evaluate",
+            "url": "",
+            "line": 364,
+            "column": 10
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 1
+          },
+          {
+            "fn": "(root)",
+            "url": "",
+            "line": 0,
+            "column": -1
+          }
+        ]
+      },
+      {
+        "us": 582343,
+        "stack": [
+          {
+            "fn": "fill",
+            "url": "",
+            "line": 0,
+            "column": -1
+          },
+          {
+            "fn": "drawCharacter",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 1750,
+            "column": 24
+          },
+          {
+            "fn": "render",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2841,
+            "column": 21
+          },
+          {
+            "fn": "runStressFixture",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 2723,
+            "column": 27
+          },
+          {
+            "fn": "runPerformance",
+            "url": "file:///D:/Personal/game/.worktrees/phase1-performance/feicheng-shichao/dist/index.html",
+            "line": 3007,
+            "column": 18
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 0
+          },
+          {
+            "fn": "evaluate",
+            "url": "",
+            "line": 364,
+            "column": 10
+          },
+          {
+            "fn": "(anonymous)",
+            "url": "",
+            "line": 1,
+            "column": 1
+          },
+          {
+            "fn": "(root)",
+            "url": "",
+            "line": 0,
+            "column": -1
+          }
+        ]
+      }
+    ]
+  },
+  "processes": {
+    "gpuService": 11808,
+    "gpuMainTid": 5184,
+    "rendererMain": 11808,
+    "readbackTid": 16116
+  },
+  "samples": {
+    "readback": {
+      "name": "RasterImplementation::ReadbackImagePixels",
+      "pid": 11808,
+      "tid": 16116,
+      "ts": 258515091688,
+      "dur": 230707,
+      "tdur": 7830
+    },
+    "gpuTask": {
+      "name": "RendererMainThread",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258515092278,
+      "dur": 225830,
+      "tdur": 217550
+    },
+    "readbackPercentThreadWall": 3.393915225805892,
+    "gpuPercentThreadWall": 96.3335252180844
+  },
+  "timeline": [
+    {
+      "args": {},
+      "cat": "gpu",
+      "dur": 230707,
+      "name": "RasterImplementation::ReadbackImagePixels",
+      "ph": "X",
+      "pid": 11808,
+      "tdur": 7830,
+      "tid": 16116,
+      "ts": 258515091688,
+      "tts": 6716214
+    },
+    {
+      "args": {},
+      "cat": "gpu",
+      "dur": 226438,
+      "name": "ImplementationBase::WaitForCmd",
+      "ph": "X",
+      "pid": 11808,
+      "tdur": 3702,
+      "tid": 16116,
+      "ts": 258515091852,
+      "tts": 6716376
+    },
+    {
+      "args": {},
+      "cat": "gpu",
+      "dur": 226432,
+      "name": "CommandBufferHelper::Finish",
+      "ph": "X",
+      "pid": 11808,
+      "tdur": 3697,
+      "tid": 16116,
+      "ts": 258515091857,
+      "tts": 6716380
+    },
+    {
+      "args": {
+        "end": 1216,
+        "start": 1216
+      },
+      "cat": "gpu",
+      "dur": 226386,
+      "name": "CommandBufferProxyImpl::WaitForGetOffset",
+      "ph": "X",
+      "pid": 11808,
+      "tdur": 3661,
+      "tid": 16116,
+      "ts": 258515091898,
+      "tts": 6716414
+    },
+    {
+      "args": {},
+      "cat": "gpu",
+      "dur": 225830,
+      "name": "RendererMainThread",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 217550,
+      "tid": 5184,
+      "ts": 258515092278,
+      "tts": 830724
+    },
+    {
+      "args": {},
+      "cat": "gpu,toplevel.flow",
+      "dur": 225827,
+      "name": "CommandBuffer::Flush",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 217548,
+      "tid": 5184,
+      "ts": 258515092280,
+      "tts": 830725
+    },
+    {
+      "args": {
+        "put_offset": 1216
+      },
+      "cat": "gpu",
+      "dur": 225814,
+      "name": "CommandBufferStub::OnAsyncFlush",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 217535,
+      "tid": 5184,
+      "ts": 258515092292,
+      "tts": 830737
+    },
+    {
+      "args": {
+        "raster_id": 29
+      },
+      "cat": "gpu",
+      "dur": 56504,
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 56154,
+      "tid": 5184,
+      "ts": 258515092552,
+      "tts": 830992
+    },
+    {
+      "args": {
+        "raster_id": 30
+      },
+      "cat": "gpu",
+      "dur": 55089,
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 54508,
+      "tid": 5184,
+      "ts": 258515149365,
+      "tts": 887451
+    },
+    {
+      "args": {
+        "raster_id": 31
+      },
+      "cat": "gpu",
+      "dur": 57872,
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 56258,
+      "tid": 5184,
+      "ts": 258515204762,
+      "tts": 942262
+    },
+    {
+      "args": {
+        "raster_id": 32
+      },
+      "cat": "gpu",
+      "dur": 45142,
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "ph": "X",
+      "pid": 812,
+      "tdur": 44723,
+      "tid": 5184,
+      "ts": 258515262960,
+      "tts": 998842
+    }
+  ],
+  "raster": [
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513269298,
+      "dur": 56255,
+      "tdur": 54105,
+      "args": {
+        "raster_id": 19
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          56242,
+          54098,
+          258513269303,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513383459,
+      "dur": 57372,
+      "tdur": 55101,
+      "args": {
+        "raster_id": 23
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          57362,
+          55094,
+          258513383464,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513441219,
+      "dur": 56046,
+      "tdur": 54596,
+      "args": {
+        "raster_id": 24
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          56028,
+          54580,
+          258513441234,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513497849,
+      "dur": 53238,
+      "tdur": 52802,
+      "args": {
+        "raster_id": 25
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          53203,
+          52796,
+          258513497853,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513554758,
+      "dur": 61307,
+      "tdur": 58359,
+      "args": {
+        "raster_id": 27
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          61294,
+          58351,
+          258513554764,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258513616997,
+      "dur": 57364,
+      "tdur": 55649,
+      "args": {
+        "raster_id": 28
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          57352,
+          55641,
+          258513617004,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258515092552,
+      "dur": 56504,
+      "tdur": 56154,
+      "args": {
+        "raster_id": 29
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          56492,
+          56147,
+          258515092557,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258515149365,
+      "dur": 55089,
+      "tdur": 54508,
+      "args": {
+        "raster_id": 30
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          55079,
+          54502,
+          258515149369,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258515204762,
+      "dur": 57872,
+      "tdur": 56258,
+      "args": {
+        "raster_id": 31
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          57861,
+          56251,
+          258515204766,
+          812,
+          5184
+        ]
+      ]
+    },
+    {
+      "name": "RasterDecoderImpl::DoRasterCHROMIUM",
+      "pid": 812,
+      "tid": 5184,
+      "ts": 258515262960,
+      "dur": 45142,
+      "tdur": 44723,
+      "args": {
+        "raster_id": 32
+      },
+      "children": [
+        [
+          "RasterDecoderImpl::DoRasterCHROMIUM::Deserializing",
+          45129,
+          44715,
+          258515262966,
+          812,
+          5184
+        ]
+      ]
+    }
+  ],
+  "topology": [
+    [
+      11808,
+      ""
+    ]
+  ],
+  "probe": {
+    "first": {
+      "label": "trivial",
+      "start": 0,
+      "duration": 188.19999998807907
+    },
+    "syncNormal": [
+      6429.300000011921,
+      7223.5999999940395,
+      6850.600000023842,
+      6997,
+      6937.800000011921,
+      7094.699999988079,
+      6825.600000023842,
+      6750.699999988079,
+      6788.4000000059605,
+      7191.299999982119,
+      6896.699999988079,
+      6835.5999999940395
+    ],
+    "rafCalls": [
+      [
+        2.199999988079071,
+        6998
+      ],
+      [
+        24.099999994039536,
+        7502.4000000059605
+      ],
+      [
+        2,
+        7084.199999988079
+      ],
+      [
+        2.300000011920929,
+        6990.199999988079
+      ],
+      [
+        1.7999999821186066,
+        7214.4000000059605
+      ],
+      [
+        2.800000011920929,
+        6648.299999982119
+      ],
+      [
+        4.199999988079071,
+        6862.4000000059605
+      ],
+      [
+        6.0999999940395355,
+        6867.0999999940395
+      ],
+      [
+        1.7999999821186066,
+        6663.300000011921
+      ],
+      [
+        2.5,
+        6979.699999988079
+      ],
+      [
+        9.099999994039536,
+        7422.5
+      ],
+      [
+        3.4000000059604645,
+        11168.700000017881
+      ]
+    ]
+  },
+  "timing": {
+    "perFrame": "2849–2861",
+    "tailCalculation": "2850–2855",
+    "tailScreenshot": "2867",
+    "windowFps": "2884–2898",
+    "windowAssertion": "2913",
+    "timingNote": "2937",
+    "sampleRunBudget": "2720–2722",
+    "screenshotMethod": "2252",
+    "runtimeFpsWindow": "3737–3752",
+    "sourceLines": {
+      "2252": "        renders[kind] = surface.toDataURL('image/png');",
+      "2720": "    const warmupTicks = 5 * FIXED_HZ;",
+      "2721": "    const sampleTicks = 10 * FIXED_HZ;",
+      "2722": "    const runs = 3;",
+      "2849": "        const simStart = performance.now();",
+      "2855": "        const totalDuration = simDuration + renderDuration;",
+      "2867": "      if (run === runs - 1) screenshotData = surface.toDataURL('image/png');",
+      "2874": "    const updateSummary = summarize(updateMs);",
+      "2876": "    const castSummary = summarize(castsMs);",
+      "2894": "          fpsWindowSamples.push(FIXED_HZ / (bucketMs / 1000));",
+      "2913": "      { name: 'one-second-window FPS at least 30', pass: fpsMin >= 30 },",
+      "2917": "      { name: 'frame watchdog below 500ms', pass: maxFrameMs < 500 },",
+      "2919": "      { name: 'continuous projectile contacts observed', pass: firedShotContacts > 0 }",
+      "2934": "      heapDeltaBytes: heapStart !== null && heapEnd !== null ? heapEnd - heapStart : null,",
+      "2935": "      postGCDeltaBytes: null,"
+    }
+  }
+}

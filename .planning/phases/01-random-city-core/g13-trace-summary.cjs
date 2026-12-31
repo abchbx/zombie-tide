@@ -1,0 +1,21 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const base=__dirname;
+function read(name){return JSON.parse(fs.readFileSync(path.join(base,name),'utf8'));}
+const g=read('g13-attribution-trace-2.json'); const e=read('g13-attribution-trace-2.trace.json').traceEvents;
+const p=read('g13-attribution-trace-1.trace.json').traceEvents;
+const at=(pid,tid,from,to)=>e.filter(x=>x.pid===pid&&(tid==null||x.tid===tid)&&x.ts>=from&&x.ts<=to&&x.dur).map(x=>[x.name,x.dur,x.tdur??null,x.ts,x.pid,x.tid]).sort((a,b)=>b[1]-a[1]);
+const names=p.filter(x=>x.dur).reduce((a,x)=>{(a[x.name]??=[]).push(x);return a;}, {});
+const readback=e.find(x=>x.name==='RasterImplementation::ReadbackImagePixels'&&x.dur>150000);
+const gpu=e.filter(x=>x.name==='RendererMainThread'&&x.pid!==readback.pid&&x.dur>150000).sort((a,b)=>b.dur-a.dur)[0];
+const reportPath='/dist/index.html';
+const renderer=e.find(x=>x.name==='TracingStartedInBrowser')?.args?.data?.frames.find(x=>x.url?.endsWith(reportPath))?.processId;
+const timeline=e.filter(x=>x.ts>=readback.ts-1000&&x.ts<=readback.ts+readback.dur+1000 && ((x.pid===readback.pid&&x.tid===readback.tid&&/^(RasterImplementation::ReadbackImagePixels|ImplementationBase::WaitForCmd|CommandBufferHelper::Finish|CommandBufferProxyImpl::WaitForGetOffset)$/.test(x.name)) || (x.pid===gpu.pid&&x.tid===gpu.tid&&/^(RendererMainThread|CommandBuffer::Flush|CommandBufferStub::OnAsyncFlush|RasterDecoderImpl::DoRasterCHROMIUM)$/.test(x.name))) && x.dur&&x.dur>40000).sort((a,b)=>a.ts-b.ts);
+const result={generatedAt:new Date().toISOString(),traceFile:'g13-attribution-trace-2.trace.json',categoriesRequested:['gpu','viz','toplevel','ipc','cc','blink','benchmark','renderer.scheduler'],baselineCategoriesPresent:{gpu:!!names.GPUTask,viz:!!names['Scheduler::RunTask'],ipc:!!names['GpuChannel::ExecuteDeferredRequest'],benchmark:!!names['RasterImplementation::ReadbackImagePixels']},extra:{browser:g.browser,report:g.report,metricsDeltas:g.metrics.deltas,longestTop:g.profile.longest.slice(0,3)},processes:{gpuService:readback.pid,gpuMainTid:gpu.tid,rendererMain:renderer,readbackTid:readback.tid},samples:{readback:{name:readback.name,pid:readback.pid,tid:readback.tid,ts:readback.ts,dur:readback.dur,tdur:readback.tdur},gpuTask:{name:gpu.name,pid:gpu.pid,tid:gpu.tid,ts:gpu.ts,dur:gpu.dur,tdur:gpu.tdur},readbackPercentThreadWall:readback.tdur/readback.dur*100,gpuPercentThreadWall:gpu.tdur/gpu.dur*100},timeline};
+result.raster=e.filter(x=>x.name==='RasterDecoderImpl::DoRasterCHROMIUM'&&x.dur>40000).map(x=>({name:x.name,pid:x.pid,tid:x.tid,ts:x.ts,dur:x.dur,tdur:x.tdur,args:x.args,children:at(x.pid,x.tid,x.ts,x.ts+x.dur).slice(1,9)}));
+result.topology=e.filter(x=>x.name==='TracingStartedInBrowser'&&x.args?.data?.frames?.length).flatMap(x=>x.args.data.frames.map(f=>[f.processId,f.name]));
+const probe=read('g13-flush-probe.json').report.log;result.probe={first:probe[0],syncNormal:probe.filter(x=>x.mode==='sync').map(x=>x.duration),rafCalls:probe.filter(x=>x.mode==='raf').map(x=>[x.invoke,x.duration]),anomaly:probe.find(x=>x.invoke>1000)};
+const native=fs.readFileSync(path.join(base,'../../../feicheng-shichao/game.js'),'utf8').split(/\r?\n/);
+ result.timing={perFrame:'2849–2861',tailCalculation:'2850–2855',tailScreenshot:'2867',windowFps:'2884–2898',windowAssertion:'2913',timingNote:'2937',sampleRunBudget:'2720–2722',screenshotMethod:'2252',runtimeFpsWindow:'3737–3752',sourceLines:Object.fromEntries([2720,2721,2722,2252,2849,2855,2867,2874,2876,2894,2913,2917,2919,2934,2935].map(n=>[n,native[n-1]]))};
+fs.writeFileSync(path.join(base,'g13-trace-2-summary.json'),JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify({report:g.report.runs.map(x=>[x.run,x.maxFrameMs]),readback:result.samples.readback,gpu:result.samples.gpuTask,ratios:result.samples,rasterCount:result.raster.length,probe:result.probe},null,2));

@@ -24,8 +24,9 @@ const metricsObject = m => Object.fromEntries((m.metrics || []).map(x => [x.name
   await page.goto(pathToFileURL(path.join(PROJECT,'dist/index.html')).href+'#test',{waitUntil:'load'});
   await page.waitForFunction(()=>window.__phase1Test?.ready);
   const cdp=await page.context().newCDPSession(page);
-  const events=[];
-  await cdp.send('Tracing.start',{transferMode:'ReturnAsStream',traceConfig:{recordMode:'recordUntilFull',includedCategories:['-*','devtools.timeline','disabled-by-default-devtools.timeline','disabled-by-default-devtools.timeline.frame','blink.user_timing','v8','v8.gc','loading']}});
+  // Optional category expansion for a separate diagnostic; the baseline retains its exact category set.
+  const extra=process.argv.includes('--gpu-detail');
+  await cdp.send('Tracing.start',{transferMode:'ReturnAsStream',traceConfig:{recordMode:'recordUntilFull',includedCategories:['-*','devtools.timeline','disabled-by-default-devtools.timeline','disabled-by-default-devtools.timeline.frame','blink.user_timing','v8','v8.gc','loading',...(extra?['gpu','viz','toplevel','ipc','cc','blink','benchmark','renderer.scheduler']:[])]}});
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval',{interval:100});
   await cdp.send('Performance.enable');
@@ -52,7 +53,7 @@ const metricsObject = m => Object.fromEntries((m.metrics || []).map(x => [x.name
   // Top calls are derived from a declared time window selected by the measured max frame, not sampled by guesswork.
   const traceEvents=trace.traceEvents||[]; const kinds={}; for(const e of traceEvents) kinds[e.ph||'?']=(kinds[e.ph||'?']||0)+1;
   const samples=await page.evaluate(()=>window.__trace);
-  const out={generatedAt:new Date().toISOString(),browser:await browser.version(),report,metrics:{before,after,deltas:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-(before[k]||0)]))},profile:{totalSampledUs:[...byId.values()].reduce((a,b)=>a+b,0),longest},trace:{metadata:trace.metadata,kinds,eventCount:traceEvents.length,OpenJSInterpreterOrCanvas:[...new Set(traceEvents.filter(e=>/draw|interpret|render|GC|Sweep|Mark|Minor|Major/.test(e.name)&&!/Resource/.test(e.name)).map(e=>e.name))].slice(0,100)},raf:samples};
+  const out={generatedAt:new Date().toISOString(),browser:await browser.version(),categories:trace.traceEvents?.find(e=>e.name==='TracingStartedInBrowser')?.args?.traceConfig,extra,report,metrics:{before,after,deltas:Object.fromEntries(Object.keys(after).map(k=>[k,after[k]-(before[k]||0)]))},profile:{totalSampledUs:[...byId.values()].reduce((a,b)=>a+b,0),longest},trace:{metadata:trace.metadata,kinds,eventCount:traceEvents.length,OpenJSInterpreterOrCanvas:[...new Set(traceEvents.filter(e=>/draw|interpret|render|GC|Sweep|Mark|Minor|Major/.test(e.name)&&!/Resource/.test(e.name)).map(e=>e.name))].slice(0,100)},raf:samples};
   fs.writeFileSync(OUT,JSON.stringify(out,null,2));
   fs.writeFileSync(OUT.replace(/\.json$/,'.profile.json'),JSON.stringify(profile));
   fs.writeFileSync(OUT.replace(/\.json$/,'.trace.json'),JSON.stringify(trace));
