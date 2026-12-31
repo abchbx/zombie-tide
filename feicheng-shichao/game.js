@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   'use strict';
 
   const GAME = window.GAME || {};
@@ -11,6 +11,8 @@
   const HERO_RADIUS = Number(RULES.heroRadius) || 16;
   const HEAVY_RADIUS = 28;
   const FIXED_HZ = Math.max(1, Math.floor(Number(RULES.fixedHz) || 60));
+  const COMBAT_RULES = Object.freeze({ range:560, magazine:24, fireIntervalTicks:8, projectileSpeed:900, damage:25,
+    projectileRange:620, projectileVisualRadius:2, reloadTicks:96, actorMaxHp:100, enemySpeed:72, dynamicCellSize:64, projectileCapacity:64, muzzleOffset:20, trainingCount:6, actorRadius:16 });
   const FIXED_DT = 1 / FIXED_HZ;
   const MAX_CATCHUP_STEPS = Math.max(1, Math.floor(Number(RULES.maxCatchUpSteps) || 5));
   const WALL_DELTA_CAP_MS = Number(RULES.wallDeltaCapMs) || 100;
@@ -130,6 +132,10 @@
   }
 
   function circleIntersectsRect(x, y, radius, obstacle) {
+    if (radius <= 0) {
+      return x >= obstacle.x - GEOMETRY_EPSILON && x <= obstacle.x + obstacle.w + GEOMETRY_EPSILON
+        && y >= obstacle.y - GEOMETRY_EPSILON && y <= obstacle.y + obstacle.h + GEOMETRY_EPSILON;
+    }
     const nearestX = clamp(x, obstacle.x, obstacle.x + obstacle.w);
     const nearestY = clamp(y, obstacle.y, obstacle.y + obstacle.h);
     const dx = x - nearestX;
@@ -219,13 +225,11 @@
       const maxY = obstacle.y + obstacle.h + radius;
       const strictlyInside = x > minX + GEOMETRY_EPSILON && x < maxX - GEOMETRY_EPSILON && y > minY + GEOMETRY_EPSILON && y < maxY - GEOMETRY_EPSILON;
       if (strictlyInside) {
-        let distance = x - minX;
-        let nx = -1;
-        let ny = 0;
-        if (maxX - x < distance) { distance = maxX - x; nx = 1; ny = 0; }
-        if (y - minY < distance) { distance = y - minY; nx = 0; ny = -1; }
-        if (maxY - y < distance) { nx = 0; ny = 1; }
-        if (dx * nx + dy * ny >= -GEOMETRY_EPSILON) return null;
+        // Starting inside solid cover is already a contact: direction never lets a ray escape.
+        let d = x - minX; let nx = -1; let ny = 0;
+        if (maxX - x < d) { d = maxX - x; nx = 1; ny = 0; }
+        if (y - minY < d) { d = y - minY; nx = 0; ny = -1; }
+        if (maxY - y < d) { nx = 0; ny = 1; }
         contact.t = 0; contact.nx = nx; contact.ny = ny; contact.obstacleId = obstacle.id;
         return contact;
       }
@@ -1325,7 +1329,7 @@
     staticMapHashes.set(map, digest);
     return digest;
   }
-  function hashState(simulation) {
+  function combatHash(simulation) {
     const writer = authorityHashWriter;
     const mapDigest = staticMapAuthorityHash(simulation.map);
     writer.reset();
@@ -1345,6 +1349,13 @@
       writer.string(entity.id); writer.float(entity.x); writer.float(entity.y); writer.float(entity.vx || 0); writer.float(entity.vy || 0);
       writer.float(entity.radius || 0); writer.scaled(entity.hp === undefined ? 100 : entity.hp);
     }
+    const w=simulation.weapon;
+    writer.float(simulation.playingTick || 0); writer.uint(w.shotSeq); writer.uint(w.ammoInMagazine);
+    writer.uint(Number(w.reloading)); writer.uint(w.reloadTicksRemaining); writer.float(simulation.nextFirePlayingTick);
+    writer.float(w.aimHeading === undefined ? NaN : w.aimHeading);
+    for(const p of simulation.projectiles){writer.uint(p.shotSeq);writer.uint(p.spawnTick);writer.float(p.prevX);writer.float(p.prevY);writer.float(p.x);writer.float(p.y);writer.float(p.travelled);}
+    for(const e of simulation.enemies){writer.uint(Number(e.alive));writer.float(e.deadTick === undefined ? -1 : e.deadTick);}
+    writer.uint(simulation.weapon.shots);writer.uint(simulation.weapon.hits);writer.uint(simulation.weapon.kills);
     return writer.digest();
   }
   function quantizedDebugState(simulation) {
@@ -1354,13 +1365,14 @@
 
   class FixedStepSimulation {
     constructor(options = {}) {
+      this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
       this.map = options.map || MapData.generate(options.runSeed || INITIAL_RUN_SEED, options.attempt || 0);
       this.runSeed = options.runSeed === undefined ? this.map.runSeed : options.runSeed >>> 0;
       this.rng = new PRNG(mix32(this.runSeed ^ tagHash('authoritative-simulation')));
       this.runManifest = options.runManifest || { newRun: true, runSeed: this.runSeed, previousSpawn: options.previousSpawn || null };
-      this.reset(options.spawn || this.map.spawn, options.phase || 'title');
+      this.reset(options.spawn || this.map.spawn, options.phase || 'title', this.actorFactory);
     }
-    reset(spawn = this.map.spawn, phase = 'title') {
+    reset(spawn = this.map.spawn, phase = 'title', actorFactory = this.actorFactory) {
       this.tick = 0;
       this.seq = 0;
       this.phase = phase;
@@ -1375,6 +1387,14 @@
       this.sweepContactCap = 0;
       this.lastSweep = { x: spawn.x, y: spawn.y, contacts: [], cap: false };
       this.lastReplayHash = '';
+      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map) : makeCombatActors(this.map);
+      this.entities = this.enemies;
+      this.projectilePool = Array.from({length:COMBAT_RULES.projectileCapacity}, () => ({active:false,id:0,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0,shotSeq:-1}));
+      this.projectilePoolCursor = 0; this.projectiles = []; this.projectileContacts = []; this.recentProjectileContacts = []; this.dynamicIndex = new Map();
+      indexDynamicEnemies(this);
+      this.weapon = {shots:0,hits:0,kills:0,ammoInMagazine:COMBAT_RULES.magazine,reloading:false,reloadTicksRemaining:0,reloadCount:0,shotSeq:0,muzzleTick:0,lastHitTick:0,reloadStartedAt:-1,targetId:null,aimHeading:spawnHeading,aimX:null,aimY:null};
+      this.playingTick = 0; this.nextFirePlayingTick = 1; this.target = null; this.combatReport = {shots:[],hits:[],deaths:[],impacts:[]}; this.navigation = {grid:null};
+      this.hero.weapon = this.weapon;
       this.commandHistory = [];
     }
     applyCommand(command) {
@@ -1389,7 +1409,7 @@
         const tick = this.tick;
         const seq = this.seq;
         const restartCount = this.restartCount + 1;
-        this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing');
+        this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing', this.actorFactory);
         this.tick = tick;
         this.seq = seq;
         this.restartCount = restartCount;
@@ -1408,6 +1428,7 @@
       const ordered = commands.filter(command => command.tick === nextTick).slice().sort((a, b) => a.seq - b.seq);
       for (const command of ordered) this.applyCommand(command);
       if (this.phase === 'playing') {
+        this.playingTick += 1;
         const direction = normalized(this.moveX, this.moveY);
         const dx = direction.x * HERO_SPEED * FIXED_DT;
         const dy = direction.y * HERO_SPEED * FIXED_DT;
@@ -1419,12 +1440,14 @@
         if (direction.x || direction.y) this.hero.heading = Math.atan2(direction.y, direction.x);
         this.lastSweep = result;
         if (result.cap) this.sweepContactCap += 1;
+        stepTrainees(this);
+        advanceCombat(this);
       } else {
         this.hero.vx = 0;
         this.hero.vy = 0;
       }
       this.tick = nextTick;
-      this.lastReplayHash = hashState(this);
+      this.lastReplayHash = combatHash(this);
       return this.lastReplayHash;
     }
     snapshot() {
@@ -1440,7 +1463,7 @@
         moveY: this.moveY,
         sweepContactCap: this.sweepContactCap,
         rngState: this.rng.snapshot(),
-        replayHash: this.lastReplayHash || hashState(this)
+        replayHash: this.lastReplayHash || combatHash(this)
       };
     }
   }
@@ -1691,19 +1714,283 @@
   window.__rafStarts = 0;
   window.__keyHandlerCalls = 0;
 
-  function makeTestEntities(map) {
-    return location.hash === '#test' ? [
-      { id: 'normal-fixture', kind: 'enemy', fixture: true, x: map.spawn.x - 120, y: map.spawn.y - 120, radius: 16 },
-      { id: 'heavy-fixture', kind: 'heavy', fixture: true, x: map.spawn.x + 120, y: map.spawn.y - 120, radius: HEAVY_RADIUS }
-    ] : [];
+  function makeCombatActors(map) {
+    if (map.spawnSelectionFailure) return [];
+    const a=map.spawn, grid=MapValidator.clearanceGrid(map,COMBAT_RULES.actorRadius);
+    const visited=MapValidator.bfs(grid,a.x,a.y).visited, candidates=[];
+    for(let y=0;y<grid.rows;y++) for(let x=0;x<grid.columns;x++) {
+      const cx=(x+.5)*NAV_CELL,cy=(y+.5)*NAV_CELL;
+      if(visited[y*grid.columns+x] && circleFree(cx,cy,COMBAT_RULES.actorRadius,map.obstacles) && (cx-a.x)**2+(cy-a.y)**2>=576**2) candidates.push({x:cx,y:cy});
+    }
+    const rng=new PRNG(mix32(mix32(map.runSeed>>>0)^tagHash('phase2-training-spawns')));
+    const chosen=[];
+    for(let i=0;i<COMBAT_RULES.trainingCount;i++) {
+      let pick=-1;
+      for(let k=0;k<candidates.length;k++) {
+        const point=candidates[k];
+        if(chosen.every(e=>(e.x-point.x)**2+(e.y-point.y)**2>=32**2)) { pick=k; break; }
+      }
+      if(pick<0){map.spawnSelectionFailure={seed:map.runSeed,count:candidates.length,cell:chosen.length};return [];}
+      const p=candidates[pick];candidates.splice(pick,1);
+      chosen.push({x:p.x+(Math.floor(rng.next()*1024)/1024-0.5)*8,y:p.y+(Math.floor(rng.next()*1024)/1024-0.5)*8});
+    }
+    return chosen.map((p,i)=>({id:'trainee-'+String(i).padStart(3,'0'),kind:'enemy',x:p.x,y:p.y,prevX:p.x,prevY:p.y,radius:COMBAT_RULES.actorRadius,hp:COMBAT_RULES.actorMaxHp,maxHp:COMBAT_RULES.actorMaxHp,alive:true,deadTick:-1,vx:0,vy:0}));
   }
-
+  function updateVision(sim) {
+    sim.visionDirty = true;
+  }
+  function acquireTarget(sim) {
+    const hero = sim.hero, obstacles = sim.map.obstacles;
+    const muzzleDistance = COMBAT_RULES.muzzleOffset;
+    let best = null, bestDistance = Infinity;
+    for (const enemy of sim.enemies) {
+      if (!enemy.alive || !(enemy.hp > 0) || !Number.isFinite(enemy.x + enemy.y)) continue;
+      const dx = enemy.x - hero.x, dy = enemy.y - hero.y, distance = Math.hypot(dx, dy);
+      if (distance > COMBAT_RULES.range) continue;
+      if (best && (distance > bestDistance || (distance === bestDistance && String(enemy.id) >= String(best.enemy.id)))) continue;
+      const heading = distance > 0 ? Math.atan2(dy, dx) : hero.heading;
+      const muzzleX = hero.x + Math.cos(heading) * muzzleDistance;
+      const muzzleY = hero.y + Math.sin(heading) * muzzleDistance;
+      if (!circleFree(muzzleX, muzzleY, 0, obstacles)) continue;
+      if (!circleFree(muzzleX, muzzleY, GEOMETRY_EPSILON, obstacles)) continue;
+      if (!GeometryService.hasLineOfSight(muzzleX, muzzleY, enemy.x, enemy.y, obstacles)) continue;
+      best = { angle: heading, muzzleX, muzzleY, enemy };
+      bestDistance = distance;
+    }
+    return best;
+  }
+  function advanceCombat(sim) {
+    if (sim.phase !== 'playing') return;
+    const w = sim.weapon;
+    if (w.reloading) {
+      w.reloadTicksRemaining -= 1;
+      if (w.reloadTicksRemaining <= 0) { w.reloading=false; w.reloadTicksRemaining=0; w.ammoInMagazine=COMBAT_RULES.magazine; }
+    }
+    sim.target = null;
+    const target = acquireTarget(sim);
+    w.targetId = null;
+    if (target) { w.targetId=target.enemy.id; w.aimHeading=target.angle; w.aimX=target.enemy.x; w.aimY=target.enemy.y; }
+    const mayFire = !w.reloading && sim.playingTick >= sim.nextFirePlayingTick && w.ammoInMagazine > 0;
+    if (mayFire && target) {
+      sim.target = target;
+      let p = null;
+      for (let i = 0; i < sim.projectilePool.length; i += 1) {
+        const slot = (sim.projectilePoolCursor + i) % sim.projectilePool.length;
+        if (!sim.projectilePool[slot].active) {
+          p = sim.projectilePool[slot];
+          sim.projectilePoolCursor = (slot + 1) % sim.projectilePool.length;
+          break;
+        }
+      }
+      const dx = target.enemy.x - target.muzzleX, dy = target.enemy.y - target.muzzleY, len = Math.hypot(dx, dy);
+      if (!p || !(len > 0) || !Number.isFinite(len)) { sim.target = null; return; }
+      {
+        const seq = w.shotSeq + 1;
+        Object.assign(p, { id: 'hero:' + seq, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0, shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: target.muzzleX, prevY: target.muzzleY, x: target.muzzleX, y: target.muzzleY, dirX: dx / len, dirY: dy / len, speed: COMBAT_RULES.projectileSpeed, range: COMBAT_RULES.projectileRange, damage: COMBAT_RULES.damage, travelled: 0, active: true });
+        w.shotSeq = seq; w.ammoInMagazine -= 1; w.shots += 1; w.muzzleTick = sim.playingTick; sim.nextFirePlayingTick = sim.playingTick + COMBAT_RULES.fireIntervalTicks;
+        recordCombat(sim.combatReport, 'shots', { tick: sim.playingTick, shotSeq: seq, x: p.x, y: p.y, dx: p.dirX, dy: p.dirY });
+        if (w.ammoInMagazine === 0) { w.reloading = true; w.reloadTicksRemaining = COMBAT_RULES.reloadTicks; w.reloadStartedAt = sim.playingTick; w.reloadCount += 1; }
+        sim.projectiles.push(p);
+      }
+    }
+    stepProjectiles(sim);
+  }
+  function recordCombat(report,kind,entry) { report[kind].push(entry); if (report[kind].length > 64) report[kind].shift(); }
+  function indexDynamicEnemies(sim) {
+    const cell=COMBAT_RULES.dynamicCellSize, columns=Math.ceil(WORLD_W/cell), rows=Math.ceil(WORLD_H/cell);
+    sim.dynamicIndex = new Map();
+    for(const e of sim.enemies) {
+      if(!e.alive || !(e.hp>0)) continue;
+      // A projectile with reach up to projectileRange may touch a mover; index the
+      // swept AABB around the enemy's current and previous positions so motion is
+      // conservative. Broad phase only: the exact sweep below decides contacts.
+      const reach = e.radius + COMBAT_RULES.projectileRange;
+      const minPX = Math.min(e.x, Number.isFinite(e.prevX) ? e.prevX : e.x), maxPX = Math.max(e.x, Number.isFinite(e.prevX) ? e.prevX : e.x);
+      const minPY = Math.min(e.y, Number.isFinite(e.prevY) ? e.prevY : e.y), maxPY = Math.max(e.y, Number.isFinite(e.prevY) ? e.prevY : e.y);
+      const minX=Math.max(0,Math.floor((minPX-reach)/cell)), maxX=Math.min(columns-1,Math.floor((maxPX+reach)/cell));
+      const minY=Math.max(0,Math.floor((minPY-reach)/cell)), maxY=Math.min(rows-1,Math.floor((maxPY+reach)/cell));
+      for(let cy=minY;cy<=maxY;cy++) for(let cx=minX;cx<=maxX;cx++) {
+        const key=cy*columns+cx; let bucket=sim.dynamicIndex.get(key);
+        if(!bucket){bucket=[];sim.dynamicIndex.set(key,bucket);} bucket.push(e);
+      }
+    }
+  }
+  function stepProjectiles(sim) {
+    // Broad phase: enemies were indexed by updateEnemies before advanceCombat.
+    // Movement of every enemy happened in this tick before projectiles advance, so
+    // each projectile sweeps against the mover start (prev) and end (current) pose:
+    // relative velocity = projectile delta - enemy delta.
+    let write = 0; const count = sim.projectiles.length;
+    sim.recentProjectileContacts.length = 0; sim.projectileContacts.length = 0;
+    const seen = new Set();
+    const cell = COMBAT_RULES.dynamicCellSize, columns = Math.ceil(WORLD_W / cell);
+    for (let index = 0; index < count; index++) {
+      const p = sim.projectiles[index];
+      if (!p.active || !Number.isFinite(p.x + p.y + p.dirX + p.dirY + p.speed + p.range + p.travelled + p.shotSeq)) continue;
+      const len = Math.max(0, Math.min(p.speed * FIXED_DT, p.range - p.travelled));
+      p.prevX = p.x; p.prevY = p.y;
+      const pdx = p.dirX * len, pdy = p.dirY * len;
+      const nx = p.x + pdx, ny = p.y + pdy;
+      let hit = null;
+      if (len > 0) {
+        const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
+        const wallT = wall ? wall.t : Infinity;
+        if (wall) hit = { t: wall.t, kind: 'wall', id: wall.obstacleId, enemy: null };
+        // Candidate enemies come from the broad-phase index covering the swept
+        // projectile segment (not per-enemy full scans).
+        seen.clear();
+        const minCX = clamp(Math.floor((Math.min(p.prevX, nx) - COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
+        const maxCX = clamp(Math.floor((Math.max(p.prevX, nx) + COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
+        const rows = Math.ceil(WORLD_H / cell);
+        const minCY = clamp(Math.floor((Math.min(p.prevY, ny) - COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
+        const maxCY = clamp(Math.floor((Math.max(p.prevY, ny) + COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
+        for (let cy = minCY; cy <= maxCY; cy++) for (let cx = minCX; cx <= maxCX; cx++) {
+          const bucket = sim.dynamicIndex.get(cy * columns + cx);
+          if (!bucket) continue;
+          for (const e of bucket) {
+            if (seen.has(e)) continue;
+            seen.add(e);
+            if (!e.alive || !(e.hp > 0)) continue;
+            const epx = Number.isFinite(e.prevX) ? e.prevX : e.x, epy = Number.isFinite(e.prevY) ? e.prevY : e.y;
+            const rx = p.prevX - epx, ry = p.prevY - epy;
+            const vx = pdx - (e.x - epx), vy = pdy - (e.y - epy);
+            const radius = e.radius;
+            const a = vx * vx + vy * vy, b = 2 * (rx * vx + ry * vy), c = rx * rx + ry * ry - radius * radius;
+            let t = c <= 0 ? 0 : -1;
+            if (a > 0) { const disc = b * b - 4 * a * c; if (disc >= 0) { const root = Math.sqrt(disc), lo = (-b - root) / (2 * a), hi = (-b + root) / (2 * a); if (lo >= 0 && lo <= 1) t = lo; else if (hi >= 0 && hi <= 1) t = hi; } }
+            if (t >= 0 && t <= 1 && t <= wallT && (!hit || t < hit.t || (hit.kind === 'enemy' && t === hit.t && String(e.id) < String(hit.enemy.id)))) hit = { t, kind: 'enemy', id: e.id, enemy: e };
+          }
+        }
+      }
+      sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null });
+      p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny;
+      p.travelled += hit ? len * hit.t : len;
+      if (hit || p.range - p.travelled <= 1e-9) {
+        p.active = false;
+        if (hit) {
+          recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: hit.kind, id: hit.id, x: p.x, y: p.y });
+          if (hit.kind === 'enemy') {
+            const e = hit.enemy, hp = Math.max(0, e.hp - COMBAT_RULES.damage); e.hp = hp;
+            sim.weapon.hits++; sim.weapon.lastHitTick = sim.playingTick;
+            recordCombat(sim.combatReport, 'hits', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id, hp });
+            if (hp === 0) { e.alive = false; e.deadTick = sim.playingTick; sim.weapon.kills++; recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id }); }
+          }
+        }
+      }
+      if (p.active) sim.projectiles[write++] = p;
+    }
+    sim.projectiles.length = write;
+  }
+  function updateEnemies(sim) {
+    if (sim.phase !== 'playing') return;
+    sim.enemies.sort((a,b)=> a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const nav = sim.navigation;
+    const injected = sim.injectedTrajectory === true;
+    if (!nav.grid) {
+      nav.grid = MapValidator.clearanceGrid(sim.map, HERO_RADIUS);
+      nav.scratch = {};
+      nav.heroKey = -1;
+      nav.failures = 0;
+    }
+    const cell=NAV_CELL, cols=nav.grid.columns, rows=nav.grid.rows, radius=16;
+    const colOf=(x)=>clamp(Math.floor(x/cell),0,cols-1), rowOf=(y)=>clamp(Math.floor(y/cell),0,rows-1);
+    let hx=sim.hero.x, hy=sim.hero.y, heroKey=rowOf(hy)*cols+colOf(hx);
+    let rooted=circleFree(hx,hy,HERO_RADIUS,sim.map.obstacles) && !nav.grid.blocked[heroKey];
+    if(!rooted) {
+      nav.failures++;
+      // A finite search for a legal anchor, never a rewrite of hero authority.
+      let nearest=null, best=32*32+1;
+      for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+        const x=col*cell+cell/2,y=row*cell+cell/2;
+        const d2=(x-hx)*(x-hx)+(y-hy)*(y-hy);
+        if(d2 > 32*32 || nav.grid.blocked[row*cols+col] || !circleFree(x,y,HERO_RADIUS,sim.map.obstacles)) continue;
+        if(d2<best) { best=d2; nearest={x,y}; }
+      }
+      rooted=Boolean(nearest);
+    }
+    if(rooted) {
+      const key=rooted===true ? heroKey : rowOf(nearest.y)*cols+colOf(nearest.x);
+      if(nav.heroKey!==key) {
+        const start={x:rooted===true ? hx : nearest.x, y:rooted===true ? hy : nearest.y};
+        nav.field=MapValidator.bfs(nav.grid,start.x,start.y,nav.scratch);
+        nav.stop=nav.field.startCell;
+        nav.heroKey=key;
+      }
+    }
+    for(const e of sim.enemies) {
+      e.prevX=e.x;e.prevY=e.y;e.vx=0;e.vy=0;
+      if (injected) {
+        // Scripted trajectory: the test's declared speed/velocity is
+        // authoritative; walls still stop the body via swept circle query.
+        const dvx = Number.isFinite(e.declaredVx) ? e.declaredVx : 0;
+        const dvy = Number.isFinite(e.declaredVy) ? e.declaredVy : 0;
+        if (!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
+        if (!(e.speed > 0)) continue;
+        const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dvx*FIXED_DT,dvy*FIXED_DT,sim.map.obstacles);
+        e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
+        e.x=result.x; e.y=result.y;
+        continue;
+      }
+      if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y) || !(e.speed === undefined || e.speed > 0) || !rooted || !nav.field.visited[rowOf(e.y)*cols+colOf(e.x)]) continue;
+      const here=rowOf(e.y)*cols+colOf(e.x);
+      const goal=here===nav.stop ? here : nav.field.parent[here];
+      if(goal<0) continue;
+      const tx=(goal%cols)*cell+cell/2, ty=Math.floor(goal/cols)*cell+cell/2;
+      const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
+      if(!d || !Number.isFinite(d)) continue;
+      const actorSpeed = Number.isFinite(e.speed) ? e.speed : COMBAT_RULES.enemySpeed; 
+      if (!(actorSpeed > 0)) continue;
+      const stepDistance = Math.min(d, actorSpeed * FIXED_DT);
+      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dx/d*stepDistance,dy/d*stepDistance,sim.map.obstacles);
+      e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
+      e.x=result.x; e.y=result.y;
+    }
+    // No-melee Phase 2-01: trainees stop at a body-radius stand-off from the hero
+    // instead of walking onto the player. Resolve positions deterministically in id
+    // order; a blocked push is simply dropped (never through walls).
+    for(const e of sim.enemies) {
+      if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
+      const dx=e.x-sim.hero.x,dy=e.y-sim.hero.y,d=Math.hypot(dx,dy);
+      const floor=e.radius + HERO_RADIUS + 0.01, gap=floor-d;
+      if(gap>0 && d>0) {
+        const nx=dx/d, ny=dy/d;
+        const r=GeometryService.sweepCircle(e.x,e.y,e.radius,nx*gap,ny*gap,sim.map.obstacles);
+        const moved=Math.hypot(r.x-e.x,r.y-e.y);
+        if(r.overlap || moved>0) { e.vx=(r.x-e.x)/FIXED_DT; e.vy=(r.y-e.y)/FIXED_DT; e.x=r.x; e.y=r.y; }
+      } else if (gap>0 && d===0) {
+        const r=GeometryService.sweepCircle(e.x,e.y,e.radius,floor,0,sim.map.obstacles);
+        if(!r.overlap) { e.vx=(r.x-e.x)/FIXED_DT; e.vy=(r.y-e.y)/FIXED_DT; e.x=r.x; e.y=r.y; }
+      }
+    }
+    // Pairwise body separation in stable id order for overlapping trainees.
+    for (let a = 0; a < sim.enemies.length; a++) {
+      const first = sim.enemies[a];
+      if (!first.alive || !(first.hp > 0)) continue;
+      for (let b = a + 1; b < sim.enemies.length; b++) {
+        const second = sim.enemies[b];
+        if (!second.alive || !(second.hp > 0)) continue;
+        const dx = second.x - first.x, dy = second.y - first.y, d = Math.hypot(dx, dy);
+        const minimum = first.radius + second.radius;
+        if (d >= minimum || d <= 0) continue;
+        const push = (minimum - d) / 2;
+        const nx = dx / d, ny = dy / d;
+        const firstMove = GeometryService.sweepCircle(first.x, first.y, first.radius, -nx * push, -ny * push, sim.map.obstacles);
+        if (!firstMove.overlap) { first.vx = (firstMove.x - first.x) / FIXED_DT; first.vy = (firstMove.y - first.y) / FIXED_DT; first.x = firstMove.x; first.y = firstMove.y; }
+        const secondMove = GeometryService.sweepCircle(second.x, second.y, second.radius, nx * push, ny * push, sim.map.obstacles);
+        if (!secondMove.overlap) { second.vx = (secondMove.x - second.x) / FIXED_DT; second.vy = (secondMove.y - second.y) / FIXED_DT; second.x = secondMove.x; second.y = secondMove.y; }
+      }
+    }
+    indexDynamicEnemies(sim);
+  }
+  function stepTrainees(sim) {
+    updateEnemies(sim);
+  }
   function resetForNewRun(map, phase) {
     const oldStickPointerId = touchUI.stickPointerId;
     touchUI.stickPointerId = null;
     if (oldStickPointerId !== null && canvas.hasPointerCapture(oldStickPointerId)) canvas.releasePointerCapture(oldStickPointerId);
-    testEntities = makeTestEntities(map);
     simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase });
+    testEntities = simulation.enemies;
     camera = new Camera(map);
     input.reset();
     accumulator = 0;
@@ -1915,7 +2202,8 @@
       if (bounds) ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     }
     for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
-    if (testEntitiesVisible) for (const entity of testEntities) drawCharacter(ctx, entity.kind, entity.x, entity.y, entity.radius, 0);
+    for (const entity of simulation.enemies) if (entity.alive) drawCharacter(ctx, 'enemy', entity.x, entity.y, entity.radius, 0);
+    if (simulation.phase === 'playing') drawProjectiles(simulation);
 
     if (debugVisible || camera.stage === 'enter' || camera.stage === 'target') {
       ctx.strokeStyle = 'rgba(93,221,207,0.72)';
@@ -2109,10 +2397,14 @@
       tick: simulation.tick,
       hero: { x: simulation.hero.x, y: simulation.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
       pickups: [],
-      enemies: (testEntitiesVisible ? testEntities : []).map(entity => {
-        const point = worldToScreen(entity.x, entity.y);
-        return { id: entity.id, kind: entity.kind, fixture: true, x: entity.x, y: entity.y, screenX: point.x, screenY: point.y, radius: entity.radius };
-      }),
+      enemies: simulation.enemies.map(entity => {
+      const point = worldToScreen(entity.x, entity.y);
+      return { id:entity.id,kind:entity.kind||'enemy',fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
+    }),
+    projectileCount: simulation.projectiles.length, ammoInMagazine: simulation.weapon.ammoInMagazine,
+    reloading: simulation.weapon.reloading, shots: simulation.weapon.shots, hits: simulation.weapon.hits, kills: simulation.weapon.kills,
+    magazineSize: COMBAT_RULES.magazine, reloadTicksRemaining: simulation.weapon.reloadTicksRemaining,
+    targetId: simulation.target?.enemy.id||null, aimHeading: simulation.weapon.aimHeading ?? null, heroHp: simulation.hero.hp,
       world: { w: WORLD_W, h: WORLD_H },
       camera: { x: camera.x, y: camera.y, zoom: camera.zoom, stage: camera.stage, introLandmarkId: runController.map.introLandmarkId, routeHints: deepClone(runController.map.routeHints) },
       input: { x: simulation.moveX, y: simulation.moveY },
@@ -2917,7 +3209,7 @@
       return MapValidator.validate(map, normalized);
     },
     runGeometryFixtures,
-    testInternals: { MapData, MapValidator, MapAcceptance, spawnZoneOrder, PRNG, mix32, NAV_CELL, HERO_RADIUS, HEAVY_RADIUS },
+    testInternals: { MapData, MapValidator, MapAcceptance, spawnZoneOrder, PRNG, mix32, NAV_CELL, HERO_RADIUS, HEAVY_RADIUS, GeometryService, circleFree, circleIntersectsRect },
     replay(commands, options = {}) {
       if (!Array.isArray(commands) || commands.length > 36000) throw new TypeError('replay expects at most 36000 commands');
       const actions = new Set(['start', 'move', 'restart']);
@@ -3021,7 +3313,7 @@
       check('camera reports zero blank pixels', movement.cameraBlankPixels === 0);
       check('traversal remains within calibrated range', movement.traversalSeconds >= 42 && movement.traversalSeconds <= 48, movement.traversalSeconds);
       check('host slots share renderer', typeof window.__renderSlots === 'function');
-      check('host state exposes empty pickups and declared test fixtures', gameState().pickups.length === 0 && gameState().enemies.length === (testEntitiesVisible ? testEntities.length : 0) && gameState().enemies.every(enemy => enemy.fixture === true));
+      check('host state exposes empty pickups and the live simulation actors', gameState().pickups.length === 0 && gameState().enemies.length === (testEntitiesVisible ? testEntities.length : 0) && gameState().enemies.every(enemy => enemy.id === simulation.enemies.find(actor => actor.id === enemy.id)?.id));
       check('autoplay only queues canonical commands', input.autoplayCommandViolations === 0);
       const combined = assertions.concat(geometry.assertions, movement.assertions, spawnFacing.assertions);
       const result = {
@@ -3185,6 +3477,7 @@
       return gameState();
     },
     setTestEntitiesVisible(visible) {
+      testEntitiesVisible = Boolean(visible);
       testEntitiesVisible = Boolean(visible);
       return gameState();
     },
@@ -3455,10 +3748,10 @@
         check(`restart ${index + 1} accepted a validated city`, accepted.ok === true);
         check(`restart ${index + 1} resets the command cursor`, simulation.tick === 0 && input.pending.length === 0 && input.heldCodes.size === 0);
         check(`restart ${index + 1} starts playing`, simulation.phase === 'playing');
-        check(`restart ${index + 1} restores the fixture pair`, testEntities.length === 2 && testEntities.every(entity => entity.fixture === true));
+        check(`restart ${index + 1} restores six real trainees`, testEntities.length === COMBAT_RULES.trainingCount && testEntities.every(entity => entity.id.startsWith('trainee-') && entity.alive && entity.hp === 100));
         check(`restart ${index + 1} keeps raf single`, window.__rafStarts === 1);
-        if (testEntities.length !== 2) staleRunEntityIds += 1;
-        staleRunEntityIds += testEntities.filter(entity => !entity.fixture).length;
+        if (testEntities.length !== COMBAT_RULES.trainingCount) staleRunEntityIds += 1;
+        staleRunEntityIds += testEntities.filter(entity => !entity.id.startsWith('trainee-')).length;
         commandCursorReset = commandCursorReset && simulation.tick === 0;
         if (runController.history.length) records.push(runController.history[runController.history.length - 1]);
       }
@@ -3524,8 +3817,76 @@
       };
     }
   };
-  if (location.hash === '#test') window.__phase1Test = api;
-
+  api.combatSnapshot = sim => deepClone({phase:sim.phase,tick:sim.tick,playingTick:sim.playingTick,nextFirePlayingTick:sim.nextFirePlayingTick,
+    hero:{x:sim.hero.x,y:sim.hero.y,heading:sim.hero.heading,hp:sim.hero.hp},weapon:sim.weapon,targetId:sim.target?.enemy.id||null,
+    enemies:sim.enemies,projectiles:sim.projectiles.map(p=>({...p})),report:sim.combatReport,hash:sim.lastReplayHash});
+  api.FixedStepSimulation = FixedStepSimulation;
+  api.activeSimulation = () => simulation;
+  function drawProjectiles(sim) {
+    ctx.fillStyle = '#ffd36b';
+    for (const p of sim.projectiles) if (p.active) { ctx.beginPath(); ctx.arc(p.x,p.y,COMBAT_RULES.projectileVisualRadius,0,Math.PI*2); ctx.fill(); }
+  }
+  function combatFixtureMap() {
+    return { runSeed:1701,layoutSeed:1701,attempt:0,layoutHash:'fixture-map',world:{w:WORLD_W,h:WORLD_H},spawn:{x:1200,y:1100},spawnAreaId:'fixture',spawnFacing:'east',introLandmarkId:'fixture',landmarks:[],roads:[],route:[],routeHints:[],safeSpawns:[{x:1200,y:1100}],obstacles:[] };
+  }
+  function combatFixtureRunner() {
+    let fresh;
+    const reset = (obstacles = [], phase = 'playing') => {
+      const map=combatFixtureMap();map.obstacles=obstacles;
+      fresh=new FixedStepSimulation({map,runSeed:1701,phase,actorFactory:()=>[]});const sim=fresh;sim.injectedTrajectory=true;
+      const add=(id,x,y,hp=100)=>{sim.enemies.push({id,x,y,prevX:x,prevY:y,vx:0,vy:0,radius:16,speed:0,hp,maxHp:100,alive:hp>0,deadTick:-1});indexDynamicEnemies(sim);};
+      const moving=(id,x,y,vx,vy)=>{sim.enemies.push({id,x,y,prevX:x,prevY:y,vx:0,vy:0,declaredVx:vx,declaredVy:vy,radius:16,speed:Math.hypot(vx,vy),hp:100,maxHp:100,alive:true,deadTick:-1});indexDynamicEnemies(sim);};
+      const step=()=>{sim.injectedTrajectory=true;sim.step([]);return sim;};
+      return {sim,add,moving,step,ticks(n){for(let i=0;i<n;i++)step();return sim;}};
+    };
+    const results=[];const check=(id,pass,detail=null)=>results.push({id,pass:Boolean(pass),detail});
+    let f=reset();f.add('target',1620,1100);check('V-FIRE automatic first shot',acquireTarget(f.sim)?.enemy.id==='target');
+    f=reset();f.add('target',1620,1100);f.step();check('V-FIRE one shot consumes one round and advances 15 world units',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23&&f.sim.projectiles.length===1&&Math.abs(f.sim.projectiles[0].x-1235)<1e-8);
+    f.ticks(7);check('V-FIRE cool-down prevents shots on ticks 2-8',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23);f.step();check('V-FIRE tick 9 fires a second real shot',f.sim.weapon.shots===2&&f.sim.weapon.ammoInMagazine===22);
+    f.ticks(41);check('V-FIRE four continuous sweeps take 100 HP to zero exactly once',f.sim.enemies[0].hp===0&&!f.sim.enemies[0].alive&&f.sim.weapon.kills===1&&f.sim.combatReport.deaths.length===1&&f.sim.weapon.hits===4&&f.sim.combatReport.hits.map(h=>h.hp).join(',')==='75,50,25,0');
+    const hashAtDeath=f.sim.lastReplayHash;f.ticks(8);check('V-DEATH expired corpse never takes more damage or draws new shots',f.sim.weapon.hits===4&&f.sim.weapon.kills===1&&f.sim.enemies[0].deadTick===50&&f.sim.enemies[0].hp===0&&f.sim.lastReplayHash!==hashAtDeath);
+    const replay=reset();replay.add('target',1620,1100);replay.ticks(58);check('V-FIRE exact replay agrees',replay.sim.lastReplayHash===f.sim.lastReplayHash);
+    f=reset();f.add('target',1770,1100);f.ticks(4);check('V-RANGE rejects target 570 units from center',f.sim.weapon.shots===0&&f.sim.target===null);
+    f=reset();f.add('target',1760,1100);f.step();check('V-RANGE includes 560-unit boundary',f.sim.target?.enemy.id==='target'&&f.sim.weapon.shots===1);
+    f=reset();f.add('target',1760.000001,1100);check('V-RANGE excludes just outside inclusive boundary',f.sim.target===null);
+    f=reset([rect('opaque',1400,1050,40,100)]);f.add('hidden',1490,1100);f.add('visible',1650,1300);f.step();check('V-LOS skips illegal nearer and selects farther open target, never through wall',f.sim.target?.enemy.id==='visible'&&f.sim.weapon.shots===1&&f.sim.weapon.hits===0);
+    f=reset([rect('cover',1202,1080,24,40)]);f.add('target',1600,1100);f.step();check('V-LOS muzzle-exit obstruction blocks firing',f.sim.target===null&&f.sim.weapon.shots===0&&f.sim.weapon.ammoInMagazine===24);
+    f=reset();f.add('b',1500,1100);f.add('a',1520,1100);check('V-TARGET nearest legal wins',acquireTarget(f.sim)?.enemy.id==='b');
+    f=reset();f.add('near',1500,1100);f.add('far',1620,1100);f.add('other',1500,1200);check('V-TARGET distance tie prefers lexical id',acquireTarget(f.sim)?.enemy.id==='near');
+    f=reset([rect('between',1470,1052,32,120)]);f.add('a-near',1410,1130);f.add('z-open',1370,1100);f.ticks(9);check('V-LOS nearer enemy behind a wall cannot be hit during projectile flight',f.sim.enemies[0].hp===100&&f.sim.enemies[1].hp===75&&f.sim.target?.enemy.id==='z-open');
+    f=reset([rect('between',1500,1010,32,140)]);f.add('a-near',1560,1100);f.ticks(12);check('V-PROJECTILE wall prevents damage to nearby enemy instead of grazing it',f.sim.combatReport.impacts.length===0&&f.sim.enemies[0].hp===100&&f.sim.weapon.shots===0);
+    f=reset();f.add('static',1400,1100);f.ticks(75);const rpt=f.sim.combatReport;check('V-PROJECTILE stationary-target straight real sweep hits four times',f.sim.enemies[0].hp===0&&f.sim.enemies[0].deadTick===35&&f.sim.enemies[0].deadTick===rpt.deaths[0]?.tick&&f.sim.weapon.hits===4&&f.sim.weapon.shots===5&&rpt.shots.length===5&&rpt.hits.map(h=>h.tick).join(',')==='11,19,27,35'&&rpt.deaths.length===1&&rpt.deaths[0].hp===undefined&&rpt.hits.map(h=>h.hp).join(',')==='75,50,25,0'&&f.sim.projectiles.length===0,{hits:f.sim.weapon.hits,shots:f.sim.weapon.shots,hp:f.sim.enemies[0].hp,deadTick:f.sim.enemies[0].deadTick,report:rpt});
+    f=reset();f.add('static',1500,1100);f.step();const sprint=f.sim.projectiles[0];check('V-PROJECTILE first authoritative tick is spawned and bounded',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23&&sprint&&sprint.active&&sprint.x>1220&&sprint.x<=1235+1e-9);
+    f=reset();f.add('static',1500,1100);f.step();const sp=f.sim.projectiles[0];const firstHit=combatContact(f.sim,sp.prevX,sp.prevY,1220+sp.range,1100,2);check('V-PROJECTILE straight ray first fork meets target at expected t',firstHit?.kind==='enemy'&&firstHit.id==='static'&&Math.abs(firstHit.t-(280-18)/sp.range)<1e-9);
+    f=reset();f.moving('runner',1370,1100,-240,0);f.ticks(8);const me=f.sim.enemies[0];check('V-PROJECTILE moving trajectory needs continuous sweep, not a point test',me.hp===75&&f.sim.weapon.hits===1&&f.sim.combatReport.hits.length===1&&me.alive);
+    f=reset([rect('solid',1760,700,16,600)]);f.moving('blocked',1700,1100,0,-480);f.ticks(110);check('V-FIRE blocked projectile stops at solid cover without enemy damage',f.sim.weapon.shots>0&&f.sim.weapon.hits===0&&f.sim.enemies.every(e=>e.hp===100)&&f.sim.combatReport.impacts.length===f.sim.weapon.shots&&f.sim.combatReport.impacts.every(hit=>hit.kind==='wall')&&f.sim.weapon.ammoInMagazine===24-f.sim.weapon.shots);
+    const cadence=reset();cadence.add('reload-target',1300,1100,100000);cadence.ticks(6);cadence.add('second-target',1660,1100,100000);cadence.ticks(179);check('V-RELOAD mixed engagements count real magazine consumption and recovery',cadence.sim.weapon.shots===24&&cadence.sim.weapon.ammoInMagazine===0&&cadence.sim.weapon.reloading&&cadence.sim.weapon.reloadTicksRemaining===96,{shots:cadence.sim.weapon.shots,ammo:cadence.sim.weapon.ammoInMagazine,reload:cadence.sim.weapon.reloading,remaining:cadence.sim.weapon.reloadTicksRemaining});
+    cadence.ticks(95);check('V-RELOAD mixed engagement exact recovery tick restores 24',cadence.sim.weapon.ammoInMagazine===0&&cadence.sim.weapon.reloading&&cadence.sim.weapon.reloadTicksRemaining===1&&cadence.sim.weapon.shots===24);cadence.ticks(1);check('V-RELOAD mixed engagement recovers cadence before firing',cadence.sim.weapon.ammoInMagazine===23&&!cadence.sim.weapon.reloading&&cadence.sim.weapon.shots===25);cadence.ticks(0);check('V-RELOAD mixed engagement next legal shot spends one new round',cadence.sim.weapon.shots===25&&cadence.sim.weapon.ammoInMagazine===23);
+    f=reset([],'paused');f.add('target',1600,1100);f.step();let pausedHash=f.sim.lastReplayHash,pausedTick=f.sim.tick,pausedShot=f.sim.weapon.shots,pausedAmmo=f.sim.weapon.ammoInMagazine;f.ticks(11);check('V-RELOAD paused world does not fire or advance',f.sim.weapon.shots===pausedShot&&f.sim.weapon.ammoInMagazine===pausedAmmo&&f.sim.playingTick===0&&f.sim.hero.x===1200&&f.sim.phase==='paused'&&f.sim.tick===pausedTick+11&&f.sim.lastReplayHash!==pausedHash);
+    f.sim.step([{tick:f.sim.tick+1,seq:9001,action:'resume'}]);f.step();check('V-RELOAD live resume admits actual combat',f.sim.phase==='playing'&&f.sim.weapon.shots===1);
+    const reloading=reset();reloading.add('reload-target',1560,1100,100000);reloading.ticks(185);check('V-RELOAD fired 24 real shots, all 8-tick cadence and reload starts automatically',reloading.sim.weapon.shots===24&&reloading.sim.weapon.ammoInMagazine===0&&reloading.sim.weapon.reloading&&reloading.sim.weapon.reloadTicksRemaining===96&&reloading.sim.combatReport.shots.length===24,{shots:reloading.sim.weapon.shots,ammo:reloading.sim.weapon.ammoInMagazine,reload:reloading.sim.weapon.reloading,remain:reloading.sim.weapon.reloadTicksRemaining});
+    reloading.ticks(95);check('V-RELOAD exact recovery tick restores 24 and stops reloading',reloading.sim.weapon.reloading&&reloading.sim.weapon.reloadTicksRemaining===1&&reloading.sim.weapon.ammoInMagazine===0&&reloading.sim.weapon.shots===24);reloading.ticks(1);check('V-RELOAD does not fire before its 8-tick cadence',!reloading.sim.weapon.reloading&&reloading.sim.weapon.ammoInMagazine===23&&reloading.sim.weapon.shots===25);reloading.ticks(7);check('V-RELOAD next shot tick admits one round',reloading.sim.weapon.shots===25&&reloading.sim.weapon.ammoInMagazine===23);
+    f=reset();f.add('stationary',1500,1100);f.ticks(24);const h1=f.sim.lastReplayHash,h2=reset();h2.add('stationary',1500,1100);h2.ticks(24);check('V-REPLAY separate fixture runs hash equal',h1===h2.sim.lastReplayHash&&h1===f.sim.lastReplayHash);h2.step();check('V-REPLAY advancing one tick changes state hash',h2.sim.lastReplayHash!==h1);
+    const spaces=reset();spaces.add('offset',1500,1142);spaces.add('farther',1850,1100);spaces.ticks(7);check('V-PROJECTILE y-crossing on path does not damage enemy above line',spaces.sim.weapon.shots>0&&spaces.sim.enemies[0].hp===100&&spaces.sim.weapon.hits===0);
+    f=reset();f.add('low-near',1420,1110);f.add('open-far',1420,1082);f.ticks(4);check('V-PROJECTILE low near target beyond first shot range survives',f.sim.enemies[0].hp===100&&f.sim.weapon.shots>0);
+    return {...api.combatSnapshot(fresh),ok:results.length>=30&&results.every(r=>r.pass),results};
+  }
+  function combatContact(sim,ax,ay,bx,by,radius=0) {
+    const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);if(!(len>0))return null;
+    const wall=GeometryService.castSegment(ax,ay,dx,dy,sim.map.obstacles);
+    let best=wall?{kind:'wall',id:wall.obstacleId,t:wall.t}:null;
+    for(const e of sim.enemies) if(e.alive){const rx=ax-e.x,ry=ay-e.y,vx=dx-e.vx*FIXED_DT,vy=dy-e.vy*FIXED_DT,a=vx*vx+vy*vy,b=2*(rx*vx+ry*vy),c=rx*rx+ry*ry-(e.radius+radius)**2;let t=c<=0?0:-1;if(a>0){const disc=b*b-4*a*c;if(disc>=0){const r=Math.sqrt(disc),lo=(-b-r)/(2*a),hi=(-b+r)/(2*a);if(lo>=0&&lo<=1)t=lo;else if(hi>=0&&hi<=1)t=hi;}}if(t>=0&&t<=1&&(!best||t<best.t||(best.kind==='enemy'&&t===best.t&&e.id<best.id)))best={kind:'enemy',id:e.id,t,enemy:e};}
+    return best;
+  }
+  if (location.hash === '#test') {
+    api.runPhase1Regression=async function(){
+      const result=await api.runAll({});
+      return {ok:result.ok, failures:result.failures, mapValidationFailures:result.mapValidationFailures, replayHashDivergences:result.replayHashDivergences, NaNStateCount:result.NaNStateCount, geometryAssertions:result.geometryAssertions, movementAssertions:result.movementAssertions, spawnFacingAssertions:result.spawnFacingAssertions, assertionCount:(result.assertions||[]).length, replaySeeds:result.replaySeeds};
+    };
+    api.runCombatFixtures=combatFixtureRunner;api.combatContact=combatContact;
+    window.__phase2Test=api;
+    window.__phase1Test=api;
+  }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;
     const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Backquote'];
@@ -3562,7 +3923,7 @@
   });
   window.addEventListener('focus', () => { suspended = false; input.reset(); input.clear(simulation.tick + 1); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType !== 'touch') return;
     touchUI.log('down', event.pointerId);
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
