@@ -45,7 +45,7 @@
 - **弹道构筑与地图几何联动** — 多重弹、穿透、弹射必须服务站位和路线选择；次数、命中去重与伤害预算需在需求/计划中明确，不能默认无限穿透或反弹。
 
 **Defer (v2+；均需新决策，不是当前承诺):**
-- 多地图、多模式、多难度，更多角色、主武器、敌人和 Boss。
+- 多地图、多模式、多难度，更多角色、主武器、敌人与 Boss。
 - 局外解锁、永久成长、种子分享、每日挑战、账号、后端、联机与全球排行榜。
 - TS-10 玩家暂停/失焦产品行为、手动瞄准、触控布局选项、减少动态效果、本地最佳纪录当前只属于待确认建议，不应混入上述已确认范围；后台恢复时清理输入和避免时钟跳跃属于技术健壮性，不自动等于新增玩家暂停功能。
 
@@ -85,7 +85,7 @@
 **Research flag:** **需要深入研究**，以可执行原型确定双路线验证、clearance、固定步补步上限（研究中有 5 与 6 两种候选）和确定性哈希方案。
 
 ### Phase 2: 战斗与移动垂直切片
-**Rationale:** 世界契约稳定后，先用最少敌种证明“移动 → 找射界 → 自动射击 → 换弹 → 击杀”真实成立，再扩成八波，可把目标选择、弹道与输入问题限制在小闭环。  
+**Rationale:** 世界契约稳定后，先用最少敌种证明“移动 → 找射界 → 自动射击 → 换弹 → 击杀”真实成立，再扩成八波，可把目标选择、弹道与输入问题限制在小闭环内。  
 **Delivers:** 键盘/Pointer 统一输入、跟随镜头与屏幕 HUD 坐标、可移动玩家、动态空间索引、基础行尸与喷吐者、最近可见自动步枪、弹匣/无限后备/自动换弹、双方弹道、统一伤害、最小战斗反馈和只发生产命令的专用 `__autoplay`。  
 **Addresses:** TS-01、TS-07、TS-09、DF-02、DF-03，并最小化接入 TS-04/TS-06 所需事件；不新增手动瞄准。  
 **Avoids:** Pitfall 2 弹道/冲撞几何漂移、3 自动瞄准错误、4 近战和喷吐卡死、7 坐标混用、8 输入抽象、10 全量扫描、11 自动验收假阳性。  
@@ -93,7 +93,7 @@
 **Research flag:** **可跳过通用研究阶段**，复用 Phase 1 已证实契约与成熟 Canvas/输入模式；但不能跳过上述专项回归。
 
 ### Phase 3: 八波成长与 Boss
-**Rationale:** 只有垂直切片的 DPS、承伤、命中和经验产出可信后，才能调校波次和构筑；Boss 和结局应建立在同一战斗/几何/时钟规则上，而不是独立脚本演示。  
+**Rationale:** 只有垂直切片的 DPS、承伤、命中和经验产出可信后，才能调校波次与构筑；Boss 和结局应建立在同一战斗/几何/时钟规则上，而不是独立脚本演示。  
 **Delivers:** 行尸、疾行者、重装者、喷吐者完整差异；8 波 `WAVE_TABLE`、5 秒休整、经验/医疗掉落、过波回血、三选一及基础属性/多重弹/穿透/弹射；Boss 冲撞/召唤/AoE 与阶段预警；`won/lost`、死亡三项统计和新 seed 新图重开。  
 **Addresses:** TS-02、TS-03、TS-04、TS-05 与 DF-04，完成全部已确认单局玩法闭环。  
 **Avoids:** Pitfall 1 Boss 通道、2 穿透/弹射/冲撞、4 峰值拥堵、5 数值与休整失衡、6 全状态重置，以及无上限实体导致的 Pitfall 10。  
@@ -106,13 +106,13 @@
 **Addresses:** TS-06、TS-07、TS-08、TS-09 的双端完成度；不新增 TS-10 玩家暂停、音量设置或自定义摇杆，除非用户另行确认。  
 **Avoids:** Pitfall 6 后台恢复、7 镜头/DPR/输入偏移、8 页面滚动与粘指、9 音频解锁/voice 泄漏、10 高 DPR 和全图绘制。  
 **Risk gate:** 双指摇杆 + 选卡互不抢占，`pointerup/pointercancel/lostpointercapture/blur/visibilitychange` 后输入归零，页面 `scrollX/scrollY` 保持 0；DPR 1/2/3、地图四角和 resize 后坐标一致；真实手势后音频为 running，静音无新 voice，重开/后台恢复后 context 和 voice 基线稳定。  
-**Research flag:** **需要针对性深入研究**，集中核实目标移动浏览器的 Pointer Events、safe-area、地址栏/dvh 与 AudioContext 中断恢复差异；桌面 Web 横屏结果不能替代该研究。
+**Research flag:** **需要针对性深入研究**，集中核实目标移动浏览器的 Pointer Events、safe-area、地址栏/dvh 与 AudioContext 中断恢复；桌面 Web 横屏结果不能替代该研究。
 
 ### Phase 5: 性能、完整验收与单文件导出
 **Rationale:** 最后阶段不是补做核心系统，而是用固定证据链验证最终版本，在峰值负载、完整一局、重开 soak、目标触控设备与离线导出物上签收。  
 **Delivers:** 第 8 波峰值性能调优、完整确定性与回归报告、桌面和 touch-landscape 工坊报告、真实手机检查、最终 `game_studio_build`、`<24 MiB` 的 `dist/index.html` 与 `game_studio_export` 产物及归档证据。  
 **Uses:** `node --check game.js` → `game_studio_build` → `game_studio_playtest`（Web + TapTap/WeChat 横屏）→ 必要 preview/真机 → `game_studio_export`；不用手写脚本拼 HTML，不用临时 rules 冒充正式平衡。  
-**Addresses:** PROJECT 的双端 playtest 和单文件交付要求，并对 Phase 1–4 的所有已确认需求做最终回归。  
+**Addresses:** PROJECT 的双端 playtest 与单文件交付要求，并对 Phase 1–4 的所有已确认需求做最终回归。  
 **Avoids:** Pitfall 1 固定 seed 漏检、4 峰值寻路、5 完整局假时长、6 soak、8/9 实机、10 高峰性能、11 错版/假 clean。  
 **Risk gate:** 峰值压力建议用设计峰值 1.5 倍并至少覆盖 100 敌人/300 弹丸同屏 60 秒；记录 P50/P95/P99 帧时、long task、池水位和 path jobs，完整局及重开后对象回基线。工坊 clean 至少满足 `errors=0`、外部请求 `0`、`heroOffScreen=0`、出现过 `playing`、采样 `fps.min>=30`；`taptap` 为 `852×393` touch、`wechat` 为 `844×390` touch。单次工具上限 60 秒，必须与完整八波真实时长证据分列；核查 `buildCurrent=true`，最终导出 HTML 断网打开可开始、胜败与重开。  
 **Research flag:** **可跳过通用研究阶段**，工坊路径已由本地源码核验；但性能 profile、真机和完整对局是强制验证，不是可省略的“标准步骤”。
