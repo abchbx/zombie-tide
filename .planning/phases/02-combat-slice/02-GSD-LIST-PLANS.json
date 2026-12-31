@@ -1,0 +1,11 @@
+﻿{
+  "phase": "2",
+  "phase_dir": ".planning/phases/02-combat-slice",
+  "plan_count": 3,
+  "has_plans": true,
+  "plans": [
+    ".planning/phases/02-combat-slice/02-01-PLAN.md",
+    ".planning/phases/02-combat-slice/02-02-PLAN.md",
+    ".planning/phases/02-combat-slice/02-03-PLAN.md"
+  ]
+}

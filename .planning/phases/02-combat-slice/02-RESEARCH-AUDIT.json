@@ -1,0 +1,55 @@
+{
+  "phase": 2,
+  "kind": "research-preflight-revisions",
+  "status": "resolved_by_independently_checked_consolidation",
+  "blockers": 0,
+  "warnings": 0,
+  "revisions": [
+    {
+      "revision": 0,
+      "hash_object": "7066b3d19b945c2f8bf47487492f1a15eddd30fa",
+      "blockers": 2,
+      "warnings": 1,
+      "issues": [
+        "User Constraints did not copy actual CONTEXT D-01–D-15; semantics of D-01/02/03/05/06/08/10/13/14 changed.",
+        "Weapon/exemplar parameters drifted to damage=20, bulletRange=560, HP=60 instead of D-07 damage=25, projectileRange=620, HP=100.",
+        "CURRENT source anchors and command/tick sequencing mismatched the actual game.js; QueueProjectile and tick order were incorrectly described."
+      ],
+      "disposition": "Rejected as planning facts; sent back for source-grounded correction."
+    },
+    {
+      "revision": 1,
+      "observed_hashes": ["fab84f4599e25c0640bc38abf5167b801126484a", "64611f5aa59a263b6c8bf665e1f191cedc4ab3df"],
+      "retained_draft_snapshot": "02-RESEARCH.rejected-2.md",
+      "blockers": 2,
+      "warnings": 1,
+      "issues": [
+        "Observed rejection content introduced 30Hz logic and unrelated RFGM requirement/Boss/t6 material instead of the six actual Phase 2 requirements.",
+        "Follow-on drift still contained unsupported CURRENT symbols, platform preset assumptions and assertion fixtures (including KIMI_DISABLE and debug route claims) not supported by the current 3726-line game.js or installed playtest contract.",
+        "Agent self-reported zero issues did not replace source comparison; the consolidated alternative preserves CONTEXT literally and uses the actually read APIs."
+      ],
+      "disposition": "Rejected intermediate research material; not used as planner facts. The rejected snapshot is a historical revision record, not a canonical contract."
+    }
+  ],
+  "accepted": {
+    "canonical_path": "02-RESEARCH.md",
+    "checked_consolidated_path": "02-RESEARCH-CONSOLIDATED.md",
+    "hash_object": "aaee2b4d9657011ca2c0df0976fae48a447cfedf",
+    "independent_checker": "phase2-research-check (generic-agent workaround / openspec_reviewer)",
+    "independent_report": "02-RESEARCH-CONSOLIDATED-CHECK.json",
+    "status": "passed",
+    "blockers": [],
+    "warnings": [],
+    "decision_ids": ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-10", "D-11", "D-12", "D-13", "D-14", "D-15"],
+    "requirement_ids": ["INPUT-02", "INPUT-03", "COMBAT-01", "COMBAT-02", "COMBAT-03", "COMBAT-04"],
+    "verbatim_context_copy": "Locked decisions, Agent discretion, Specific Ideas and Deferred Ideas extracted with regex literal replacement from actual CONTEXT; decisions not regenerated.",
+    "checked_source": "Current worktree feicheng-shichao/game.js, 3726 lines; current game.json fixedHz=60; no implementation or test execution during research.",
+    "canonical_copy_identity_matches_consolidated": true
+  },
+  "historical_execution_debts": {
+    "G-12": "27/29/27 <30, 852×393 touch:true, default15s valid re-runs",
+    "G-13": "665.4000000059605 >500ms; prior later samples cannot erase it",
+    "classification": "Future implementation/playtest obligations, not a permitted planning-waiver or silent pass"
+  },
+  "note": "Research input correction is not one of the maximum three independent PLAN checker revision rounds. PLAN generation is separately required to satisfy an immutable commit + independent checker union verdict before state/roadmap completion."
+}
