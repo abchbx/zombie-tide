@@ -15,7 +15,7 @@
       "source": "template",
       "appliedAt": "2026-12-30T15:43:26.772Z",
       "license": "MIT (bundled template art, original to dsh-game-studio)",
-      "sha256": "13ea7eab8e55d6721946fa59cc6298bb7f0a08c26b637bfa48dc38838a4ba8306"
+      "sha256": "13ea7eab8e55d672194a6fa59cc6298bb7f0a08c26b837262623a58cf9fb58f1"
     },
     "pickup": {
       "slot": "pickup",

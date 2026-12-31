@@ -968,7 +968,7 @@
       let bestDistance = Infinity;
       for (const landmark of map.landmarks) {
         if (landmark.areaOnly) continue;
-        for (const point of [{ x: landmark.focusX, y: landmark.y - 64 }, { x: landmark.focusX, y: landmark.y + landmark.h + 64 }, { x: landmark.x - 64, y: landmark.focusY }, { x: landmark.x + landmark.w, y: landmark.focusY }]) {
+        for (const point of [{ x: landmark.focusX, y: landmark.y - 64 }, { x: landmark.focusX, y: landmark.y + landmark.h + 64 }, { x: landmark.x - 64, y: landmark.focusY }, { x: landmark.x + landmark.w + 64, y: landmark.focusY }]) {
           const distance = Math.hypot(point.x - spawn.x, point.y - spawn.y);
           if (distance < bestDistance) {
             bestDistance = distance;
@@ -1733,7 +1733,10 @@
   }
   function screenToWorld(x, y) {
     const scale = renderState.fit * camera.zoom;
-    return { x: (x - renderState.offsetX - VIEW_W * renderState.fit / 2) / scale + camera.x, y: (y - renderState.offsetY - VIEW_H * renderState.fit / 2) / scale + camera.y };
+    return {
+      x: (x - renderState.offsetX - VIEW_W * renderState.fit / 2) / scale + camera.x,
+      y: (y - renderState.offsetY - VIEW_H * renderState.fit / 2) / scale + camera.y
+    };
   }
 
   function drawCharacter(context, kind, x, y, radius, heading = 0) {
@@ -1861,7 +1864,7 @@
   function visible(obstacle, margin = 100) {
     const halfW = VIEW_W / camera.zoom / 2 + margin;
     const halfH = VIEW_H / camera.zoom / 2 + margin;
-    return obstacle.x + obstacle.w >= camera.x - halfW && obstacle.x <= camera.x + halfW && obstacle.y + obstacle.h >= camera.y - halfH && obstacle.y + obstacle.h <= camera.y + halfH;
+    return obstacle.x + obstacle.w >= camera.x - halfW && obstacle.x <= camera.x + halfW && obstacle.y + obstacle.h >= camera.y - halfH && obstacle.y <= camera.y + halfH;
   }
   function renderWorld() {
     const { cssW, cssH, dpr, fit, offsetX, offsetY } = renderState;
@@ -2891,7 +2894,7 @@
       const expectedHeading = sector * Math.PI / 4;
       const pass = sim.hero.heading === expectedHeading;
       sectorCases.push({ spawnFacing, sector, expectedHeading, actualHeading: sim.hero.heading, pass });
-      check(`legal facing ${spawnFacing} maps to actual heading`, pass, sectorCases[sector]);
+      check(`legal facing ${spawnFacing} maps to actual heading`, pass, sectorCases[sectorCases.length - 1]);
     }
     const defaultMap = Object.assign({}, accepted.map);
     delete defaultMap.spawnFacing;
@@ -3401,7 +3404,7 @@
       const summarize = (values) => {
         if (!values.length) return { p50: 0, p95: 0, max: 0 };
         const sorted = values.slice().sort((a, b) => a - b);
-        return { p50: roundTo(sorted[Math.floor(sorted.length * 0.5)], 3), p95: roundTo(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95)], 3)), max: roundTo(sorted[sorted.length - 1], 3) };
+        return { p50: roundTo(sorted[Math.floor(sorted.length * 0.5)], 3), p95: roundTo(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))], 3), max: roundTo(sorted[sorted.length - 1], 3) };
       };
       const seedAssertions = [
         { name: 'tested seeds equals requested', pass: seedRunState.finished && seedRunState.tested === seedRunState.count },

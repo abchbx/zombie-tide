@@ -1,0 +1,1393 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>废城尸潮</title>
+<style>html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}</style></head><body><canvas id="game" tabindex="0"></canvas>
+<script>window.addEventListener("keydown",function(e){if(e.key==="Escape")try{parent.postMessage({type:"dsh-wall-escape"},"*")}catch(_){}});window.GAME={"title":"废城尸潮","rules":{"duration":60,"hearts":3,"heroSpeed":120,"heroRadius":16,"worldWidth":5120,"worldHeight":3840,"fixedHz":60,"maxCatchUpSteps":5,"cameraLookAhead":96,"cameraFocusHalfLife":0.1,"cameraStoppedHalfLife":0.35},"slots":{"hero":{"tile":false,"custom":false},"enemy":{"tile":false,"custom":false},"pickup":{"tile":false,"custom":false},"background":{"tile":true,"custom":false}},"assets":{"hero":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPCEtLSBMaXR0bGUgcm91bmQgYWR2ZW50dXJlciwgZmFjaW5nIHRoZSB2aWV3ZXIuIEZsYXQgY2FydG9vbiwgZGFyayBvdXRsaW5lLiAtLT4KICA8IS0tIEdyb3VuZCBzaGFkb3cgLS0+CiAgPGVsbGlwc2UgY3g9IjEyOCIgY3k9IjIyOCIgcng9IjU4IiByeT0iMTYiIGZpbGw9IiMxZjRkMmUiIG9wYWNpdHk9IjAuMzUiLz4KICA8IS0tIEJhY2twYWNrIC0tPgogIDxyZWN0IHg9IjU2IiB5PSIxMjAiIHdpZHRoPSI0MCIgaGVpZ2h0PSI1MiIgcng9IjEyIiBmaWxsPSIjZThhMTNjIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxwYXRoIGQ9Ik01NiAxMzJoNDAiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPCEtLSBMZWdzIC0tPgogIDxyZWN0IHg9Ijg2IiB5PSIxNjgiIHdpZHRoPSIyNiIgaGVpZ2h0PSI0NCIgcng9IjEyIiBmaWxsPSIjMmY2YjRmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxyZWN0IHg9IjEzNCIgeT0iMTY4IiB3aWR0aD0iMjYiIGhlaWdodD0iNDQiIHJ4PSIxMiIgZmlsbD0iIzJmNmI0ZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiLz4KICA8IS0tIEJvb3RzIC0tPgogIDxyZWN0IHg9Ijc4IiB5PSIxOTgiIHdpZHRoPSI0MiIgaGVpZ2h0PSIyMiIgcng9IjEwIiBmaWxsPSIjN2E0YTJiIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxyZWN0IHg9IjEyOCIgeT0iMTk4IiB3aWR0aD0iNDIiIGhlaWdodD0iMjIiIHJ4PSIxMCIgZmlsbD0iIzdhNGEyYiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiLz4KICA8IS0tIEJvZHkgLS0+CiAgPHBhdGggZD0iTTc2IDk2YzAtMjYgMjAtNDYgNDYtNDZoMTJjMjYgMCA0NiAyMCA0NiA0NnY2MmMwIDIyLTE2IDQwLTM4IDQyaC0yOGMtMjItMi0zOC0yMC0zOC00MnoiIGZpbGw9IiNlODVkM2QiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+CiAgPCEtLSBCZWx0IC0tPgogIDxyZWN0IHg9Ijc2IiB5PSIxNTAiIHdpZHRoPSIxMDQiIGhlaWdodD0iMTQiIGZpbGw9IiMyYjFiMTIiLz4KICA8cmVjdCB4PSIxMTgiIHk9IjE0OCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjE4IiByeD0iNCIgZmlsbD0iI2YyYzE0ZSIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIFNjYXJmIGtub3QgLS0+CiAgPHBhdGggZD0iTTk2IDk4YzggOCAyMCAxMiAzMiAxMnMyNC00IDMyLTEybC0xMCAxOGMtNiA2LTE2IDgtMjIgOHMtMTYtMi0yMi04eiIgZmlsbD0iIzNmOGY1YSIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjciLz4KICA8IS0tIEFybXMgLS0+CiAgPHJlY3QgeD0iNDQiIHk9IjEwOCIgd2lkdGg9IjMwIiBoZWlnaHQ9IjU0IiByeD0iMTUiIGZpbGw9IiNlODVkM2QiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+CiAgPHJlY3QgeD0iMTgyIiB5PSIxMDgiIHdpZHRoPSIzMCIgaGVpZ2h0PSI1NCIgcng9IjE1IiBmaWxsPSIjZTg1ZDNkIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxjaXJjbGUgY3g9IjU5IiBjeT0iMTcwIiByPSIxNCIgZmlsbD0iI2Y3ZDlhOCIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiLz4KICA8Y2lyY2xlIGN4PSIxOTciIGN5PSIxNzAiIHI9IjE0IiBmaWxsPSIjZjdkOWE4IiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDwhLS0gSGVhZCAtLT4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSI4MiIgcj0iNDIiIGZpbGw9IiNmN2Q5YTgiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+CiAgPCEtLSBFeWVzIC0tPgogIDxlbGxpcHNlIGN4PSIxMTIiIGN5PSI3OCIgcng9IjYiIHJ5PSI4IiBmaWxsPSIjMmIxYjEyIi8+CiAgPGVsbGlwc2UgY3g9IjE0NiIgY3k9Ijc4IiByeD0iNiIgcnk9IjgiIGZpbGw9IiMyYjFiMTIiLz4KICA8Y2lyY2xlIGN4PSIxMTQiIGN5PSI3NSIgcj0iMi40IiBmaWxsPSIjZmZmZmZmIi8+CiAgPGNpcmNsZSBjeD0iMTQ4IiBjeT0iNzUiIHI9IjIuNCIgZmlsbD0iI2ZmZmZmZiIvPgogIDwhLS0gQ2hlZWtzIC0tPgogIDxjaXJjbGUgY3g9Ijk4IiBjeT0iOTIiIHI9IjciIGZpbGw9IiNmMDhhNmUiIG9wYWNpdHk9IjAuOCIvPgogIDxjaXJjbGUgY3g9IjE1OCIgY3k9IjkyIiByPSI3IiBmaWxsPSIjZjA4YTZlIiBvcGFjaXR5PSIwLjgiLz4KICA8IS0tIE1vdXRoIC0tPgogIDxwYXRoIGQ9Ik0xMTggOTZjNCA1IDE2IDUgMjAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gSGF0IC0tPgogIDxwYXRoIGQ9Ik04NCA2NmMwLTIwIDE2LTM2IDM2LTM2aDE2YzIwIDAgMzYgMTYgMzYgMzZ2MTRIODR6IiBmaWxsPSIjM2Y4ZjVhIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxyZWN0IHg9Ijc4IiB5PSI3MiIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxNiIgcng9IjgiIGZpbGw9IiMyZjZiNGYiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+Cjwvc3ZnPgo=","enemy":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPCEtLSBHcnVtcHkgc3Bpa3kgYmxvYi4gRmxhdCBjYXJ0b29uLCBkYXJrIG91dGxpbmUuIC0tPgogIDxlbGxpcHNlIGN4PSIxMjgiIGN5PSIyMzAiIHJ4PSI2MiIgcnk9IjE0IiBmaWxsPSIjMWY0ZDJlIiBvcGFjaXR5PSIwLjM1Ii8+CiAgPCEtLSBTcGlrZXMgLS0+CiAgPHBhdGggZD0iTTEyOCAyNmwxNCAzNC0zOCA4eiIgZmlsbD0iIzVhNGE4ZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNNzQgNTJsMzAgMjAtMzAgMjR6IiBmaWxsPSIjNWE0YThmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xODIgNTJsLTMwIDIwIDMwIDI0eiIgZmlsbD0iIzVhNGE4ZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTk2IDExNmwtMzAgNiAxMiAzMHoiIGZpbGw9IiM1YTRhOGYiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTYwIDExNmwzMCA2LTEyIDMweiIgZmlsbD0iIzVhNGE4ZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8IS0tIEJvZHkgLS0+CiAgPHBhdGggZD0iTTc4IDgyYzAtMzggMjQtNTggNTAtNThzNTAgMjAgNTAgNThjMCA2MC0yMiA4OC01MCA4OHMtNTAtMjgtNTAtODh6IiBmaWxsPSIjOGE3NGQ2IiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDwhLS0gQmVsbHkgLS0+CiAgPGVsbGlwc2UgY3g9IjEyOCIgY3k9IjE1MCIgcng9IjI4IiByeT0iMjIiIGZpbGw9IiNjM2I0ZjAiIG9wYWNpdHk9IjAuODUiLz4KICA8IS0tIEV5ZXMgLS0+CiAgPHBhdGggZD0iTTk2IDEwNGM4LTEwIDE2LTEwIDIyIDAiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTM4IDEwNGM2LTEwIDE0LTEwIDIyIDAiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMDciIGN5PSIxMTIiIHI9IjYiIGZpbGw9IiMyYjFiMTIiLz4KICA8Y2lyY2xlIGN4PSIxNDkiIGN5PSIxMTIiIHI9IjYiIGZpbGw9IiMyYjFiMTIiLz4KICA8IS0tIEFuZ3J5IGJyb3dzIC0tPgogIDxwYXRoIGQ9Ik05NCA5MGwyMCA2IiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTE2MiA5MGwtMjAgNiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gTW91dGggLS0+CiAgPHBhdGggZD0iTTExMiAxMzZjMTItMTAgMjItMTAgMzIgMCIgZmlsbD0iIzJiMWIxMiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gVGVldGggLS0+CiAgPHBhdGggZD0iTTExOCAxMzZsNSA5IDUtOSA1IDkgNS05IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPCEtLSBGZWV0IC0tPgogIDxlbGxpcHNlIGN4PSIxMDAiIGN5PSIyMDgiIHJ4PSIyMiIgcnk9IjE2IiBmaWxsPSIjNWE0YThmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDxlbGxpcHNlIGN4PSIxNTYiIGN5PSIyMDgiIHJ4PSIyMiIgcnk9IjE2IiBmaWxsPSIjNWE0YThmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgo8L3N2Zz4K","pickup":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+CiAgPCEtLSBHbG93aW5nIHBhcGVyIGxhbnRlcm4uIEZsYXQgY2FydG9vbiwgZGFyayBvdXRsaW5lLiAtLT4KICA8IS0tIFNvZnQgZ2xvdyAtLT4KICA8Y2lyY2xlIGN4PSIxMjgiIGN5PSIxNDIiIHI9Ijg0IiBmaWxsPSIjZmZkNjZiIiBvcGFjaXR5PSIwLjI4Ii8+CiAgPGNpcmNsZSBjeD0iMTI4IiBjeT0iMTQyIiByPSI2MCIgZmlsbD0iI2ZmYzk0ZCIgb3BhY2l0eT0iMC40Ii8+CiAgPCEtLSBIYW5naW5nIHN0cmluZyAtLT4KICA8bGluZSB4MT0iMTI4IiB5MT0iMTYiIHgyPSIxMjgiIHkyPSI0NiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gVG9wIGNhcCAtLT4KICA8cmVjdCB4PSI5MiIgeT0iNDQiIHdpZHRoPSI3MiIgaGVpZ2h0PSIxOCIgcng9IjgiIGZpbGw9IiNlODVkM2QiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+CiAgPCEtLSBSaWJzIC0tPgogIDxwYXRoIGQ9Ik0xMTIgNjBjMCA0MiAxNiA2OCAxNiA5NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk4YTJiIiBzdHJva2Utd2lkdGg9IjYiLz4KICA8cGF0aCBkPSJNMTQ0IDYwYzAgNDItMTYgNjgtMTYgOTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2Q5OGEyYiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPHBhdGggZD0iTTEyOCA2MHY5NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZDk4YTJiIiBzdHJva2Utd2lkdGg9IjYiLz4KICA8IS0tIExhbnRlcm4gYm9keSAtLT4KICA8cGF0aCBkPSJNODggNjJjMCA1NCAxOCA4NCA0MCA4NHM0MC0zMCA0MC04NGMwLTYtOC0xMi0yMC0xMmgtNDBjLTEyIDAtMjAgNi0yMCAxMnoiIGZpbGw9IiNmZmM5NGQiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI4Ii8+CiAgPHBhdGggZD0iTTg4IDY2aDgwIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTkyIDE0NmMwIDggOCAxMiAxNCAxMmg0NGM2IDAgMTQtNCAxNC0xMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDwhLS0gQm90dG9tIGNhcCAtLT4KICA8cmVjdCB4PSI5NCIgeT0iMTUwIiB3aWR0aD0iNjgiIGhlaWdodD0iMTYiIHJ4PSI4IiBmaWxsPSIjZTg1ZDNkIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iOCIvPgogIDwhLS0gVGFzc2VsIC0tPgogIDxsaW5lIHgxPSIxMjgiIHkxPSIxNjYiIHgyPSIxMjgiIHkyPSIxOTIiIHN0cm9rZT0iI2U4NWQzZCIgc3Ryb2tlLXdpZHRoPSI4IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTIwIDE5MmM0IDEyIDEyIDEyIDE2IDB6IiBmaWxsPSIjZTg1ZDNkIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDwhLS0gSW5uZXIgZ2xvdyAtLT4KICA8ZWxsaXBzZSBjeD0iMTI4IiBjeT0iMTE2IiByeD0iMjIiIHJ5PSIzMCIgZmlsbD0iI2ZmZjNjNCIgb3BhY2l0eT0iMC45Ii8+Cjwvc3ZnPgo=","background":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPCEtLSBUb3AtZG93biBncmFzcyBtZWFkb3cgdGlsZS4gT3BhcXVlLCBzZWFtbGVzczsgZGV0YWlscyBrZXB0IGNsZWFyIG9mIGVkZ2VzLiAtLT4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzdmYmY1YSIvPgogIDwhLS0gU29mdCBtb3R0bGluZyAtLT4KICA8Y2lyY2xlIGN4PSI4MCIgY3k9IjkwIiByPSI3MCIgZmlsbD0iIzc0YjE1MSIgb3BhY2l0eT0iMC43Ii8+CiAgPGNpcmNsZSBjeD0iNDMwIiBjeT0iMTIwIiByPSI4MCIgZmlsbD0iIzhhYzg2NiIgb3BhY2l0eT0iMC42Ii8+CiAgPGNpcmNsZSBjeD0iMTIwIiBjeT0iNDIwIiByPSI5MCIgZmlsbD0iIzhhYzg2NiIgb3BhY2l0eT0iMC41Ii8+CiAgPGNpcmNsZSBjeD0iNDAwIiBjeT0iNDAwIiByPSI3MCIgZmlsbD0iIzc0YjE1MSIgb3BhY2l0eT0iMC43Ii8+CiAgPGNpcmNsZSBjeD0iMjU2IiBjeT0iMjU2IiByPSIxMjAiIGZpbGw9IiM3NmIzNTIiIG9wYWNpdHk9IjAuMzUiLz4KICA8IS0tIEJsYWRlcyBvZiBncmFzcyAtLT4KICA8ZyBzdHJva2U9IiM1ZTlhNDEiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBmaWxsPSJub25lIiBvcGFjaXR5PSIwLjg1Ij4KICAgIDxwYXRoIGQ9Ik05MCAxNjBjOC0xNCA2LTI2IDAtMzQiLz4KICAgIDxwYXRoIGQ9Ik0xNTAgMzQwYzEwLTE2IDgtMzAgMC00MCIvPgogICAgPHBhdGggZD0iTTM2MCAxOTBjOC0xNCA2LTI2IDAtMzQiLz4KICAgIDxwYXRoIGQ9Ik0zMDAgNDIwYzEwLTE2IDgtMzAgMC00MCIvPgogICAgPHBhdGggZD0iTTQyMCAzMDBjOC0xNCA2LTI2IDAtMzQiLz4KICAgIDxwYXRoIGQ9Ik0xOTAgMjQwYzgtMTQgNi0yNiAwLTM0Ii8+CiAgICA8cGF0aCBkPSJNMzMwIDMzMGM4LTE0IDYtMjYgMC0zNCIvPgogIDwvZz4KICA8IS0tIFBlYmJsZXMgLS0+CiAgPGVsbGlwc2UgY3g9IjIyMCIgY3k9IjE0MCIgcng9IjIwIiByeT0iMTQiIGZpbGw9IiNiOWM0YjAiIHN0cm9rZT0iIzhmOWE4OCIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPGVsbGlwc2UgY3g9IjIzMiIgY3k9IjE0NiIgcng9IjEwIiByeT0iNyIgZmlsbD0iI2NmZDhjNyIgb3BhY2l0eT0iMC45Ii8+CiAgPGVsbGlwc2UgY3g9IjM1MCIgY3k9IjM2MCIgcng9IjE2IiByeT0iMTEiIGZpbGw9IiNiOWM0YjAiIHN0cm9rZT0iIzhmOWE4OCIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgPGVsbGlwc2UgY3g9IjMwMCIgY3k9IjE4MCIgcng9IjEyIiByeT0iOCIgZmlsbD0iI2M0Y2RiYyIgc3Ryb2tlPSIjOGY5YTg4IiBzdHJva2Utd2lkdGg9IjUiLz4KICA8IS0tIEZsb3dlciAxIC0tPgogIDxnPgogICAgPGxpbmUgeDE9IjE1MCIgeTE9IjMwMCIgeDI9IjE1MCIgeTI9IjM1MCIgc3Ryb2tlPSIjM2M3YTJmIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPGNpcmNsZSBjeD0iMTM0IiBjeT0iMjkyIiByPSIxMiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiLz4KICAgIDxjaXJjbGUgY3g9IjE2NiIgY3k9IjI5MiIgcj0iMTIiIGZpbGw9IiNmZmZmZmYiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgICA8Y2lyY2xlIGN4PSIxNTAiIGN5PSIyNzYiIHI9IjEyIiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNiIvPgogICAgPGNpcmNsZSBjeD0iMTUwIiBjeT0iMzA4IiByPSIxMiIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiLz4KICAgIDxjaXJjbGUgY3g9IjE1MCIgY3k9IjI5MiIgcj0iMTAiIGZpbGw9IiNmMmMxNGUiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI1Ii8+CiAgPC9nPgogIDwhLS0gRmxvd2VyIDIgLS0+CiAgPGc+CiAgICA8bGluZSB4MT0iMzkwIiB5MT0iMjUwIiB4Mj0iMzkwIiB5Mj0iMjk0IiBzdHJva2U9IiMzYzdhMmYiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8Y2lyY2xlIGN4PSIzNzYiIGN5PSIyNDQiIHI9IjEwIiBmaWxsPSIjZjdkOWE4IiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNiIvPgogICAgPGNpcmNsZSBjeD0iNDA0IiBjeT0iMjQ0IiByPSIxMCIgZmlsbD0iI2Y3ZDlhOCIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjYiLz4KICAgIDxjaXJjbGUgY3g9IjM5MCIgY3k9IjIzMCIgcj0iMTAiIGZpbGw9IiNmN2Q5YTgiIHN0cm9rZT0iIzJiMWIxMiIgc3Ryb2tlLXdpZHRoPSI2Ii8+CiAgICA8Y2lyY2xlIGN4PSIzOTAiIGN5PSIyNTgiIHI9IjEwIiBmaWxsPSIjZjdkOWE4IiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNiIvPgogICAgPGNpcmNsZSBjeD0iMzkwIiBjeT0iMjQ0IiByPSI5IiBmaWxsPSIjZTg1ZDNkIiBzdHJva2U9IiMyYjFiMTIiIHN0cm9rZS13aWR0aD0iNSIvPgogIDwvZz4KICA8IS0tIEZsb3dlciAzIChzbWFsbCBidWQpIC0tPgogIDxnPgogICAgPGxpbmUgeDE9IjI2MCIgeTE9Ijg2IiB4Mj0iMjYwIiB5Mj0iMTEyIiBzdHJva2U9IiMzYzdhMmYiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8Y2lyY2xlIGN4PSIyNjAiIGN5PSI4MCIgcj0iOSIgZmlsbD0iI2ZmZmZmZiIgc3Ryb2tlPSIjMmIxYjEyIiBzdHJva2Utd2lkdGg9IjUiLz4KICAgIDxjaXJjbGUgY3g9IjI2MCIgY3k9IjgwIiByPSI0LjUiIGZpbGw9IiNmMmMxNGUiLz4KICA8L2c+Cjwvc3ZnPgo="}};</script>
+<script>(() => {
+  'use strict';
+
+  const GAME = window.GAME || {};
+  const RULES = GAME.rules || {};
+  const WORLD_W = Number(RULES.worldWidth) || 5120;
+  const WORLD_H = Number(RULES.worldHeight) || 3840;
+  const VIEW_W = 1280;
+  const VIEW_H = 720;
+  const HERO_SPEED = Number(RULES.heroSpeed) || 120;
+  const HERO_RADIUS = Number(RULES.heroRadius) || 16;
+  const HEAVY_RADIUS = 28;
+  const FIXED_HZ = 60;
+  const FIXED_DT = 1 / FIXED_HZ;
+  const MAX_CATCHUP_STEPS = 5;
+  const WALL_DELTA_CAP_MS = 100;
+  const CONTACT_SKIN = 0.01;
+  const GEOMETRY_EPSILON = 1e-9;
+  const LOOKAHEAD = Number(RULES.cameraLookAhead) || 96;
+  const CAMERA_FOCUS_HALF_LIFE = Number(RULES.cameraFocusHalfLife) || 0.10;
+  const CAMERA_STOPPED_HALF_LIFE = Number(RULES.cameraStoppedHalfLife) || 0.35;
+  const CAMERA_AHEAD_SECONDS = 0.12;
+  const INTRO_TICKS = 60;
+  const INITIAL_RUN_SEED = 0x51c1a2026;
+  const TAU = Math.PI * 2;
+
+  GAME.title = '废城尸潮';
+  GAME.rules = Object.assign({}, RULES, {
+    heroSpeed: HERO_SPEED,
+    heroRadius: HERO_RADIUS,
+    worldWidth: WORLD_W,
+    worldHeight: WORLD_H,
+    fixedHz: FIXED_HZ,
+    maxCatchUpSteps: MAX_CATCHUP_STEPS
+  });
+  window.GAME = GAME;
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const length = (x, y) => Math.hypot(x, y);
+  const roundTo = (value, digits = 9) => {
+    const scale = 10 ** digits;
+    return Math.round(value * scale) / scale;
+  };
+  const normalized = (x, y) => {
+    const magnitude = Math.hypot(x, y);
+    return magnitude > GEOMETRY_EPSILON ? { x: x / magnitude, y: y / magnitude } : { x: 0, y: 0 };
+  };
+  const deepClone = value => JSON.parse(JSON.stringify(value));
+
+  function mix32(value) {
+    let x = value >>> 0;
+    x = Math.imul(x ^ (x >>> 16), 0x21f0aaad);
+    x = Math.imul(x ^ (x >>> 15), 0x735a2d97);
+    return (x ^ (x >>> 15)) >>> 0;
+  }
+
+  function tagHash(text) {
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < text.length; index += 1) {
+      hash ^= text.charCodeAt(index);
+      hash = Math.imul(hash, 0x01000193);
+    }
+    return hash >>> 0;
+  }
+
+  class PRNG {
+    constructor(seed) {
+      let state = mix32(seed >>> 0) || 0x6d2b79f5;
+      this.s = new Uint32Array(4);
+      for (let index = 0; index < 4; index += 1) {
+        state = mix32(state + index + 1);
+        this.s[index] = state;
+      }
+    }
+    nextU32() {
+      const s = this.s;
+      const sum = (s[0] + s[3]) >>> 0;
+      const rotated = ((sum << 7) | (sum >>> 25)) >>> 0;
+      const value = (rotated + s[0]) >>> 0;
+      const t = (s[1] << 9) >>> 0;
+      s[2] ^= s[0];
+      s[3] ^= s[1];
+      s[1] ^= s[2];
+      s[0] ^= s[3];
+      s[2] ^= t;
+      s[3] = ((s[3] << 11) | (s[3] >>> 21)) >>> 0;
+      return value;
+    }
+    next() { return this.nextU32() / 4294967296; }
+    range(min, max) { return min + (max - min) * this.next(); }
+    int(min, maxInclusive) { return min + (this.nextU32() % (maxInclusive - min + 1)); }
+    pick(values) { return values[this.nextU32() % values.length]; }
+    snapshot() { return Array.from(this.s); }
+    fork(tag) { return new PRNG(mix32(this.s[0] ^ tagHash(String(tag)))); }
+  }
+
+  function rect(id, x, y, w, h, kind = 'building', label = '') {
+    return { id, x, y, w, h, kind, label, collider: 'aabb' };
+  }
+
+  function circleIntersectsRect(x, y, radius, obstacle) {
+    const nearestX = clamp(x, obstacle.x, obstacle.x + obstacle.w);
+    const nearestY = clamp(y, obstacle.y, obstacle.y + obstacle.h);
+    const dx = x - nearestX;
+    const dy = y - nearestY;
+    return dx * dx + dy * dy < radius * radius - GEOMETRY_EPSILON;
+  }
+
+  function circleFree(x, y, radius, obstacles) {
+    if (x - radius < 0 || y - radius < 0 || x + radius > WORLD_W || y + radius > WORLD_H) return false;
+    for (const obstacle of obstacles) if (circleIntersectsRect(x, y, radius, obstacle)) return false;
+    return true;
+  }
+
+  const GeometryService = {
+    epsilon: GEOMETRY_EPSILON,
+    contactSkin: CONTACT_SKIN,
+    raycastExpanded(x, y, dx, dy, obstacle, radius) {
+      const minX = obstacle.x - radius;
+      const maxX = obstacle.x + obstacle.w + radius;
+      const minY = obstacle.y - radius;
+      const maxY = obstacle.y + obstacle.h + radius;
+      const strictlyInside = x > minX + GEOMETRY_EPSILON && x < maxX - GEOMETRY_EPSILON && y > minY + GEOMETRY_EPSILON && y < maxY - GEOMETRY_EPSILON;
+      if (strictlyInside) {
+        const distances = [
+          { distance: x - minX, nx: -1, ny: 0 },
+          { distance: maxX - x, nx: 1, ny: 0 },
+          { distance: y - minY, nx: 0, ny: -1 },
+          { distance: maxY - y, nx: 0, ny: 1 }
+        ].sort((a, b) => a.distance - b.distance);
+        const normal = distances[0];
+        if (dx * normal.nx + dy * normal.ny < -GEOMETRY_EPSILON) {
+          return { t: 0, nx: normal.nx, ny: normal.ny, id: obstacle.id };
+        }
+        return null;
+      }
+      let enter = -Infinity;
+      let exit = Infinity;
+      let nx = 0;
+      let ny = 0;
+      const axes = [
+        { p: x, d: dx, min: minX, max: maxX, xAxis: true },
+        { p: y, d: dy, min: minY, max: maxY, xAxis: false }
+      ];
+      for (const axis of axes) {
+        if (Math.abs(axis.d) <= GEOMETRY_EPSILON) {
+          if (axis.p < axis.min - GEOMETRY_EPSILON || axis.p > axis.max + GEOMETRY_EPSILON) return null;
+          continue;
+        }
+        let near = (axis.min - axis.p) / axis.d;
+        let far = (axis.max - axis.p) / axis.d;
+        let nearNx = axis.xAxis ? -1 : 0;
+        let nearNy = axis.xAxis ? 0 : -1;
+        if (near > far) {
+          [near, far] = [far, near];
+          nearNx = -nearNx;
+          nearNy = -nearNy;
+        }
+        if (near > enter) {
+          enter = near;
+          nx = nearNx;
+          ny = nearNy;
+        }
+        exit = Math.min(exit, far);
+        if (enter - exit > GEOMETRY_EPSILON) return null;
+      }
+      if (exit < -GEOMETRY_EPSILON || enter > 1 + GEOMETRY_EPSILON) return null;
+      const t = clamp(enter, 0, 1);
+      if ((nx !== 0 || ny !== 0) && dx * nx + dy * ny >= -GEOMETRY_EPSILON) return null;
+      return { t, nx, ny, id: obstacle.id };
+    },
+    firstHit(x, y, dx, dy, obstacles, radius) {
+      const hits = [];
+      for (const obstacle of obstacles) {
+        const hit = this.raycastExpanded(x, y, dx, dy, obstacle, radius);
+        if (hit) hits.push(hit);
+      }
+      hits.sort((a, b) => a.t - b.t || String(a.id).localeCompare(String(b.id)));
+      return hits[0] || null;
+    },
+    sweepCircle(x, y, radius, dx, dy, obstacles, maxContacts = 3) {
+      let px = x;
+      let py = y;
+      let remainingX = dx;
+      let remainingY = dy;
+      let contactTimeBase = 0;
+      let contactTimeSpan = 1;
+      const contacts = [];
+      let cap = false;
+      for (let iteration = 0; iteration < maxContacts; iteration += 1) {
+        if (Math.hypot(remainingX, remainingY) <= GEOMETRY_EPSILON) {
+          remainingX = 0;
+          remainingY = 0;
+          break;
+        }
+        const hit = this.firstHit(px, py, remainingX, remainingY, obstacles, radius);
+        if (!hit) {
+          px += remainingX;
+          py += remainingY;
+          remainingX = 0;
+          remainingY = 0;
+          break;
+        }
+        px += remainingX * hit.t + hit.nx * CONTACT_SKIN;
+        py += remainingY * hit.t + hit.ny * CONTACT_SKIN;
+        const globalTime = contactTimeBase + hit.t * contactTimeSpan;
+        contacts.push({ t: globalTime, localT: hit.t, id: hit.id, nx: hit.nx, ny: hit.ny });
+        contactTimeBase = globalTime;
+        contactTimeSpan *= 1 - hit.t;
+        remainingX *= 1 - hit.t;
+        remainingY *= 1 - hit.t;
+        const into = remainingX * hit.nx + remainingY * hit.ny;
+        if (into < 0) {
+          remainingX -= into * hit.nx;
+          remainingY -= into * hit.ny;
+        }
+      }
+      if (Math.hypot(remainingX, remainingY) > GEOMETRY_EPSILON) {
+        const overflow = this.firstHit(px, py, remainingX, remainingY, obstacles, radius);
+        if (overflow) cap = true;
+        else {
+          px += remainingX;
+          py += remainingY;
+        }
+      }
+      return { x: px, y: py, contacts, cap };
+    },
+    circleCast(x, y, radius, dx, dy, obstacles) {
+      const hits = [];
+      for (const obstacle of obstacles) {
+        const hit = this.raycastExpanded(x, y, dx, dy, obstacle, radius);
+        if (hit) hits.push(Object.assign({ obstacleId: obstacle.id }, hit));
+      }
+      hits.sort((a, b) => a.t - b.t || String(a.obstacleId).localeCompare(String(b.obstacleId)));
+      return hits;
+    },
+    segmentCast(x, y, dx, dy, obstacles) {
+      return this.circleCast(x, y, 0, dx, dy, obstacles);
+    },
+    capsuleCast(x, y, radius, dx, dy, obstacles) {
+      return this.circleCast(x, y, radius, dx, dy, obstacles);
+    },
+    circleFree
+  };
+
+  function expandRect(source, padding) {
+    return { x: source.x - padding, y: source.y - padding, w: source.w + padding * 2, h: source.h + padding * 2 };
+  }
+  function overlaps(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  class MapData {
+    static generate(runSeed = INITIAL_RUN_SEED, attempt = 0) {
+      const layoutSeed = mix32((runSeed >>> 0) ^ Math.imul(attempt + 1, 0x9e3779b1));
+      const rng = new PRNG(layoutSeed).fork('layout');
+      const obstacles = [];
+      const landmarks = [];
+      const roads = [];
+      const border = 64;
+      obstacles.push(rect('ruin-north', 0, 0, WORLD_W, border, 'ruin'));
+      obstacles.push(rect('ruin-south', 0, WORLD_H - border, WORLD_W, border, 'ruin'));
+      obstacles.push(rect('ruin-west', 0, border, border, WORLD_H - border * 2, 'ruin'));
+      obstacles.push(rect('ruin-east', WORLD_W - border, border, border, WORLD_H - border * 2, 'ruin'));
+
+      const verticalRoads = [640, 1600, 3520, 4480];
+      const horizontalRoads = [480, 1440, 1920, 2400, 3360];
+      for (const center of verticalRoads) roads.push({ x: center - 120, y: border, w: 240, h: WORLD_H - border * 2, kind: 'vertical' });
+      for (const center of horizontalRoads) {
+        const half = center === 1920 ? 120 : 96;
+        roads.push({ x: border, y: center - half, w: WORLD_W - border * 2, h: half * 2, kind: 'horizontal' });
+      }
+
+      const landmarkSpecs = [
+        ['hospital', '医院', 1900, 720, 430, 260],
+        ['station', '车站', 3740, 1610, 500, 220],
+        ['gas-station', '加油站', 2040, 2600, 390, 230],
+        ['central-monument', '中心广场', 2496, 1856, 128, 128]
+      ];
+      for (const [id, label, x, y, w, h] of landmarkSpecs) {
+        const obstacle = rect(id, x, y, w, h, 'landmark', label);
+        obstacles.push(obstacle);
+        landmarks.push({ id, label, x, y, w, h, focusX: x + w / 2, focusY: y + h / 2 });
+      }
+      landmarks.push({ id: 'central-plaza', label: '中心广场', x: 1840, y: 1560, w: 1440, h: 720, focusX: 2560, focusY: 1920, areaOnly: true });
+
+      const protectedAreas = [
+        { x: 1760, y: 1560, w: 1600, h: 720 },
+        { x: 1800, y: 660, w: 620, h: 390 },
+        { x: 3660, y: 1540, w: 660, h: 360 },
+        { x: 1960, y: 2520, w: 560, h: 390 },
+        { x: 1760, y: 1320, w: 1600, h: 240 }
+      ];
+      const xCells = [[96, 520], [880, 1480], [1840, 3280], [3760, 4360], [4720, 5024]];
+      const yCells = [[96, 384], [576, 1344], [1560, 1800], [2040, 2304], [2496, 3264], [3456, 3744]];
+      let buildingIndex = 0;
+      for (const [x0, x1] of xCells) {
+        for (const [y0, y1] of yCells) {
+          const cell = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+          if (protectedAreas.some(area => overlaps(cell, area))) continue;
+          const count = rng.next() < 0.58 ? 1 : 2;
+          for (let slot = 0; slot < count; slot += 1) {
+            let placed = false;
+            for (let attemptIndex = 0; attemptIndex < 10 && !placed; attemptIndex += 1) {
+              const quarterTurn = rng.int(0, 3) % 2;
+              const baseW = rng.range(150, Math.min(340, cell.w * 0.72));
+              const baseH = rng.range(110, Math.min(250, cell.h * 0.72));
+              const w = Math.round(quarterTurn ? baseH : baseW);
+              const h = Math.round(quarterTurn ? baseW : baseH);
+              if (w > cell.w - 24 || h > cell.h - 24) continue;
+              const x = Math.round(rng.range(cell.x + 12, cell.x + cell.w - w - 12));
+              const y = Math.round(rng.range(cell.y + 12, cell.y + cell.h - h - 12));
+              const candidate = rect(`building-${buildingIndex}`, x, y, w, h, 'building');
+              if (protectedAreas.some(area => overlaps(candidate, area))) continue;
+              if (roads.some(road => overlaps(candidate, expandRect(road, 20)))) continue;
+              if (obstacles.some(obstacle => overlaps(candidate, expandRect(obstacle, 20)))) continue;
+              obstacles.push(candidate);
+              buildingIndex += 1;
+              placed = true;
+            }
+          }
+        }
+      }
+
+      const coverRng = rng.fork('cover-clusters');
+      const coverCenters = [[1120, 1160], [4040, 1120], [1120, 2840], [4040, 2840], [2880, 3040]];
+      for (const [cx, cy] of coverCenters) {
+        for (let index = 0; index < 3; index += 1) {
+          const w = 48 + coverRng.int(0, 2) * 24;
+          const h = 48 + coverRng.int(0, 2) * 24;
+          const candidate = rect(`cover-${cx}-${cy}-${index}`, cx + (index % 2) * 84, cy + Math.floor(index / 2) * 84, w, h, 'cover');
+          if (!roads.some(road => overlaps(candidate, road)) && !obstacles.some(obstacle => overlaps(candidate, expandRect(obstacle, 12)))) obstacles.push(candidate);
+        }
+      }
+
+      const spawn = { x: 2560, y: 2160 };
+      const safeSpawns = [];
+      for (const x of verticalRoads) {
+        for (const y of horizontalRoads) {
+          const candidate = { x, y };
+          if (circleFree(x, y, HEAVY_RADIUS, obstacles)) safeSpawns.push(candidate);
+        }
+      }
+      safeSpawns.push(spawn, { x: 96, y: 1920 }, { x: 5024, y: 1920 });
+      const route = [
+        { x: 96, y: 1920 },
+        { x: 2240, y: 1920 },
+        { x: 2400, y: 1440 },
+        { x: 2720, y: 1440 },
+        { x: 2880, y: 1920 },
+        { x: 5024, y: 1920 }
+      ];
+      return {
+        runSeed: runSeed >>> 0,
+        layoutSeed,
+        attempt,
+        world: { w: WORLD_W, h: WORLD_H },
+        border,
+        obstacles,
+        landmarks,
+        roads,
+        spawn,
+        safeSpawns,
+        route,
+        rngState: rng.snapshot()
+      };
+    }
+  }
+
+  class MapValidator {
+    static occupancy(map, radius = HERO_RADIUS, cellSize = 16) {
+      const columns = Math.ceil(WORLD_W / cellSize);
+      const rows = Math.ceil(WORLD_H / cellSize);
+      const blocked = new Uint8Array(columns * rows);
+      for (let row = 0; row < rows; row += 1) {
+        const y = Math.min(WORLD_H - 1, row * cellSize + cellSize / 2);
+        for (let column = 0; column < columns; column += 1) {
+          const x = Math.min(WORLD_W - 1, column * cellSize + cellSize / 2);
+          let value = 0;
+          if (x < radius || y < radius || x > WORLD_W - radius || y > WORLD_H - radius) value = 1;
+          else {
+            for (const obstacle of map.obstacles) {
+              if (circleIntersectsRect(x, y, radius, obstacle)) { value = 1; break; }
+            }
+          }
+          blocked[row * columns + column] = value;
+        }
+      }
+      return { blocked, columns, rows, cellSize };
+    }
+    static reachable(map, start, grid) {
+      const columns = grid.columns;
+      const rows = grid.rows;
+      const queue = new Int32Array(columns * rows);
+      const visited = new Uint8Array(columns * rows);
+      const startColumn = clamp(Math.floor(start.x / grid.cellSize), 0, columns - 1);
+      const startRow = clamp(Math.floor(start.y / grid.cellSize), 0, rows - 1);
+      const startIndex = startRow * columns + startColumn;
+      let head = 0;
+      let tail = 0;
+      if (!grid.blocked[startIndex]) {
+        queue[tail++] = startIndex;
+        visited[startIndex] = 1;
+      }
+      const directions = [-1, 1, -columns, columns];
+      while (head < tail) {
+        const index = queue[head++];
+        const column = index % columns;
+        for (const direction of directions) {
+          const next = index + direction;
+          if (next < 0 || next >= visited.length || visited[next] || grid.blocked[next]) continue;
+          if ((direction === -1 && column === 0) || (direction === 1 && column === columns - 1)) continue;
+          visited[next] = 1;
+          queue[tail++] = next;
+        }
+      }
+      return { visited, count: tail };
+    }
+    static validate(map, runSeed = map.runSeed) {
+      const grid = this.occupancy(map, HERO_RADIUS, 16);
+      const reach = this.reachable(map, map.spawn, grid);
+      const spawnFailures = [];
+      for (const spawn of map.safeSpawns) {
+        const column = clamp(Math.floor(spawn.x / grid.cellSize), 0, grid.columns - 1);
+        const row = clamp(Math.floor(spawn.y / grid.cellSize), 0, grid.rows - 1);
+        const index = row * grid.columns + column;
+        if (!circleFree(spawn.x, spawn.y, HERO_RADIUS, map.obstacles) || !reach.visited[index]) spawnFailures.push(spawn);
+      }
+      const routeFailures = map.route.filter(point => {
+        const index = Math.floor(point.y / 16) * grid.columns + Math.floor(point.x / 16);
+        return !circleFree(point.x, point.y, HERO_RADIUS, map.obstacles) || !reach.visited[index];
+      });
+      const uniqueIds = new Set(map.obstacles.map(obstacle => obstacle.id));
+      return {
+        ok: spawnFailures.length === 0 && routeFailures.length === 0 && uniqueIds.size === map.obstacles.length && circleFree(map.spawn.x, map.spawn.y, HERO_RADIUS, map.obstacles),
+        runSeed: runSeed >>> 0,
+        layoutSeed: map.layoutSeed,
+        cellCount: grid.blocked.length,
+        reachableCount: reach.count,
+        safeSpawnCount: map.safeSpawns.length - spawnFailures.length,
+        spawnFailures,
+        routeFailures,
+        obstacleCount: map.obstacles.length,
+        fallbackUsed: 0,
+        attempt: map.attempt,
+        gridSize: 16
+      };
+    }
+  }
+
+  function hashState(simulation) {
+    const buffer = new ArrayBuffer(40);
+    const view = new DataView(buffer);
+    view.setUint32(0, simulation.tick >>> 0, true);
+    view.setUint32(4, simulation.seq >>> 0, true);
+    view.setFloat64(8, simulation.hero.x, true);
+    view.setFloat64(16, simulation.hero.y, true);
+    view.setFloat64(24, simulation.moveX, true);
+    view.setFloat64(32, simulation.moveY, true);
+    const bytes = new Uint8Array(buffer);
+    let first = 0x811c9dc5;
+    let second = 0x9e3779b9;
+    for (const byte of bytes) {
+      first = Math.imul(first ^ byte, 0x01000193);
+      second = Math.imul(second ^ byte, 0x85ebca6b);
+    }
+    return ((first >>> 0).toString(16).padStart(8, '0') + (second >>> 0).toString(16).padStart(8, '0'));
+  }
+
+  class FixedStepSimulation {
+    constructor(options = {}) {
+      this.map = options.map || MapData.generate(options.runSeed || INITIAL_RUN_SEED, options.attempt || 0);
+      this.runSeed = options.runSeed === undefined ? this.map.runSeed : options.runSeed >>> 0;
+      this.rng = new PRNG(mix32(this.runSeed ^ tagHash('authoritative-simulation')));
+      this.reset(options.spawn || this.map.spawn, options.phase || 'title');
+    }
+    reset(spawn = this.map.spawn, phase = 'title') {
+      this.tick = 0;
+      this.seq = 0;
+      this.phase = phase;
+      this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: -Math.PI / 2 };
+      this.moveX = 0;
+      this.moveY = 0;
+      this.sweepContactCap = 0;
+      this.lastSweep = { x: spawn.x, y: spawn.y, contacts: [], cap: false };
+      this.lastReplayHash = '';
+      this.commandHistory = [];
+    }
+    applyCommand(command) {
+      this.seq = Math.max(this.seq, command.seq >>> 0);
+      if (command.action === 'start') {
+        if (this.phase === 'title' || this.phase === 'paused') this.phase = 'playing';
+      } else if (command.action === 'pause') {
+        if (this.phase === 'playing') this.phase = 'paused';
+        else if (this.phase === 'paused') this.phase = 'playing';
+      } else if (command.action === 'restart') {
+        const tick = this.tick;
+        const seq = this.seq;
+        this.reset(this.map.spawn, 'playing');
+        this.tick = tick;
+        this.seq = seq;
+      } else if (command.action === 'move') {
+        const a = Number(command.a) || 0;
+        const b = Number(command.b) || 0;
+        const magnitude = Math.hypot(a, b);
+        this.moveX = magnitude > 1 ? a / magnitude : clamp(a, -1, 1);
+        this.moveY = magnitude > 1 ? b / magnitude : clamp(b, -1, 1);
+      }
+      this.commandHistory.push({ tick: command.tick, seq: command.seq, action: command.action, a: command.a, b: command.b });
+      if (this.commandHistory.length > 240) this.commandHistory.shift();
+    }
+    step(commands = []) {
+      const nextTick = this.tick + 1;
+      const ordered = commands.filter(command => command.tick === nextTick).slice().sort((a, b) => a.seq - b.seq);
+      for (const command of ordered) this.applyCommand(command);
+      if (this.phase === 'playing') {
+        const direction = normalized(this.moveX, this.moveY);
+        const dx = direction.x * HERO_SPEED * FIXED_DT;
+        const dy = direction.y * HERO_SPEED * FIXED_DT;
+        const result = GeometryService.sweepCircle(this.hero.x, this.hero.y, HERO_RADIUS, dx, dy, this.map.obstacles);
+        this.hero.x = clamp(result.x, HERO_RADIUS, WORLD_W - HERO_RADIUS);
+        this.hero.y = clamp(result.y, HERO_RADIUS, WORLD_H - HERO_RADIUS);
+        this.hero.vx = direction.x * HERO_SPEED;
+        this.hero.vy = direction.y * HERO_SPEED;
+        if (direction.x || direction.y) this.hero.heading = Math.atan2(direction.y, direction.x);
+        this.lastSweep = result;
+        if (result.cap) this.sweepContactCap += 1;
+      } else {
+        this.hero.vx = 0;
+        this.hero.vy = 0;
+      }
+      this.tick = nextTick;
+      this.lastReplayHash = hashState(this);
+      return this.lastReplayHash;
+    }
+    snapshot() {
+      return {
+        tick: this.tick,
+        seq: this.seq,
+        phase: this.phase,
+        x: this.hero.x,
+        y: this.hero.y,
+        vx: this.hero.vx,
+        vy: this.hero.vy,
+        moveX: this.moveX,
+        moveY: this.moveY,
+        sweepContactCap: this.sweepContactCap,
+        rngState: this.rng.snapshot(),
+        replayHash: this.lastReplayHash || hashState(this)
+      };
+    }
+  }
+
+  class InputRouter {
+    constructor() {
+      this.heldCodes = new Set();
+      this.pending = [];
+      this.seq = 0;
+      this.lastMoveKey = '';
+      this.autoplayCommandViolations = 0;
+    }
+    static vectorFromCodes(codes) {
+      const held = codes instanceof Set ? codes : new Set(codes);
+      const up = held.has('KeyW') || held.has('ArrowUp');
+      const down = held.has('KeyS') || held.has('ArrowDown');
+      const left = held.has('KeyA') || held.has('ArrowLeft');
+      const right = held.has('KeyD') || held.has('ArrowRight');
+      return { x: Number(right) - Number(left), y: Number(down) - Number(up) };
+    }
+    reset() {
+      this.heldCodes.clear();
+      this.pending.length = 0;
+      this.seq = 0;
+      this.lastMoveKey = '';
+      this.autoplayCommandViolations = 0;
+    }
+    canonical(tick, action, a = 0, b = 0) {
+      return { tick, seq: ++this.seq, action, a, b };
+    }
+    queue(tick, action, a = 0, b = 0) {
+      const command = this.canonical(tick, action, a, b);
+      this.pending.push(command);
+      return command;
+    }
+    queueMove(tick, x, y, source = 'keyboard') {
+      const a = roundTo(x, 6);
+      const b = roundTo(y, 6);
+      const key = `${source}:${a}:${b}`;
+      if (key === this.lastMoveKey) return null;
+      this.lastMoveKey = key;
+      return this.queue(tick, 'move', a, b);
+    }
+    key(tick, code, down) {
+      const wasHeld = this.heldCodes.has(code);
+      if (down) this.heldCodes.add(code);
+      else this.heldCodes.delete(code);
+      if (wasHeld === down) return null;
+      const vector = InputRouter.vectorFromCodes(this.heldCodes);
+      return this.queueMove(tick, vector.x, vector.y);
+    }
+    clear(tick) {
+      this.heldCodes.clear();
+      this.lastMoveKey = '';
+      return this.queueMove(tick, 0, 0, 'clear');
+    }
+    consume(tick) {
+      const commands = this.pending.filter(command => command.tick === tick).sort((a, b) => a.seq - b.seq);
+      this.pending = this.pending.filter(command => command.tick > tick);
+      return commands;
+    }
+  }
+
+  function introFrame(tick) {
+    if (tick < 12) {
+      const mix = (tick + 1) / 12;
+      return { stage: 'enter', mix, zoom: 1 + 0.18 * mix };
+    }
+    if (tick <= 35) return { stage: 'target', mix: 1, zoom: 1.18 };
+    if (tick < INTRO_TICKS) {
+      const mix = 1 - (tick - 35) / 24;
+      return { stage: 'return', mix, zoom: 1 + 0.18 * mix };
+    }
+    return { stage: 'done', mix: 0, zoom: 1 };
+  }
+
+  class Camera {
+    constructor(map) { this.map = map; this.reset(); }
+    reset() {
+      this.x = this.map.spawn.x;
+      this.y = this.map.spawn.y;
+      this.zoom = 1;
+      this.stage = 'idle';
+    }
+    clampToWorld(x, y, zoom) {
+      const halfW = VIEW_W / zoom / 2;
+      const halfH = VIEW_H / zoom / 2;
+      return {
+        x: halfW * 2 >= WORLD_W ? WORLD_W / 2 : clamp(x, halfW, WORLD_W - halfW),
+        y: halfH * 2 >= WORLD_H ? WORLD_H / 2 : clamp(y, halfH, WORLD_H - halfH)
+      };
+    }
+    update(hero, moveX, moveY, dt, tick) {
+      if (tick < INTRO_TICKS) {
+        const frame = introFrame(tick);
+        const focusX = hero.x + (2560 - hero.x) * frame.mix;
+        const focusY = hero.y + (1920 - hero.y) * frame.mix;
+        const clamped = this.clampToWorld(focusX, focusY, frame.zoom);
+        this.x = clamped.x;
+        this.y = clamped.y;
+        this.zoom = frame.zoom;
+        this.stage = frame.stage;
+        return;
+      }
+      const direction = normalized(moveX, moveY);
+      const moving = Math.abs(direction.x) + Math.abs(direction.y) > 0;
+      const targetX = hero.x + direction.x * LOOKAHEAD + hero.vx * CAMERA_AHEAD_SECONDS;
+      const targetY = hero.y + direction.y * LOOKAHEAD + hero.vy * CAMERA_AHEAD_SECONDS;
+      const halfLife = moving ? CAMERA_FOCUS_HALF_LIFE : CAMERA_STOPPED_HALF_LIFE;
+      const blend = 1 - Math.pow(2, -Math.max(0, dt) / halfLife);
+      this.x = lerp(this.x, targetX, blend);
+      this.y = lerp(this.y, targetY, blend);
+      this.zoom = lerp(this.zoom, 1, blend);
+      const clamped = this.clampToWorld(this.x, this.y, this.zoom);
+      this.x = clamped.x;
+      this.y = clamped.y;
+      this.stage = 'follow';
+    }
+  }
+
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const runController = {
+    runSeed: INITIAL_RUN_SEED >>> 0,
+    attempt: 0,
+    map: null,
+    generate(seed = this.runSeed, attempt = this.attempt) {
+      this.runSeed = seed >>> 0;
+      this.attempt = attempt;
+      this.map = MapData.generate(this.runSeed, this.attempt);
+      return this.map;
+    }
+  };
+  runController.generate();
+  let simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed });
+  let camera = new Camera(runController.map);
+  const input = new InputRouter();
+  let accumulator = 0;
+  let lastFrameTime = performance.now();
+  let debugVisible = false;
+  let fps = 60;
+  let fpsSamples = 0;
+  let renderState = { cssW: 1, cssH: 1, dpr: 1, fit: 1, offsetX: 0, offsetY: 0 };
+  let lastHostPost = 0;
+
+  function resize() {
+    const rectBounds = canvas.getBoundingClientRect();
+    const cssW = Math.max(1, rectBounds.width || window.innerWidth);
+    const cssH = Math.max(1, rectBounds.height || window.innerHeight);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const fit = Math.min(cssW / VIEW_W, cssH / VIEW_H);
+    renderState = { cssW, cssH, dpr, fit, offsetX: (cssW - VIEW_W * fit) / 2, offsetY: (cssH - VIEW_H * fit) / 2 };
+  }
+
+  function worldToScreen(x, y, targetCamera = camera) {
+    const scale = renderState.fit * targetCamera.zoom;
+    return {
+      x: renderState.offsetX + (x - targetCamera.x) * scale + VIEW_W * renderState.fit / 2,
+      y: renderState.offsetY + (y - targetCamera.y) * scale + VIEW_H * renderState.fit / 2
+    };
+  }
+  function screenToWorld(x, y) {
+    const scale = renderState.fit * camera.zoom;
+    return {
+      x: (x - renderState.offsetX - VIEW_W * renderState.fit / 2) / scale + camera.x,
+      y: (y - renderState.offsetY - VIEW_H * renderState.fit / 2) / scale + camera.y
+    };
+  }
+
+  function drawCharacter(context, kind, x, y, radius, heading = 0) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(heading);
+    context.fillStyle = 'rgba(0,0,0,0.32)';
+    context.beginPath();
+    context.ellipse(-radius * 0.12, radius * 0.42, radius * 0.95, radius * 0.58, 0, 0, TAU);
+    context.fill();
+    if (kind === 'enemy') {
+      context.fillStyle = '#5f7951';
+      context.strokeStyle = '#26372b';
+      context.lineWidth = Math.max(2, radius * 0.12);
+      context.beginPath();
+      context.arc(0, 0, radius, 0, TAU);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#9db178';
+      context.beginPath();
+      context.arc(radius * 0.30, -radius * 0.22, radius * 0.56, 0, TAU);
+      context.fill();
+      context.fillStyle = '#20251f';
+      context.beginPath();
+      context.arc(radius * 0.55, -radius * 0.40, radius * 0.09, 0, TAU);
+      context.arc(radius * 0.55, -radius * 0.06, radius * 0.09, 0, TAU);
+      context.fill();
+      context.strokeStyle = '#bd6c5f';
+      context.lineWidth = Math.max(2, radius * 0.08);
+      context.beginPath();
+      context.moveTo(radius * 0.70, radius * 0.16);
+      context.lineTo(radius * 0.98, radius * 0.26);
+      context.stroke();
+    } else {
+      context.fillStyle = '#243844';
+      context.fillRect(-radius * 0.94, -radius * 0.56, radius * 0.58, radius * 1.12);
+      context.fillStyle = '#3f8c91';
+      context.strokeStyle = '#15353d';
+      context.lineWidth = Math.max(2, radius * 0.12);
+      context.beginPath();
+      context.arc(0, 0, radius, 0, TAU);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#d6b58c';
+      context.beginPath();
+      context.arc(radius * 0.24, -radius * 0.12, radius * 0.55, 0, TAU);
+      context.fill();
+      context.fillStyle = '#e8c852';
+      context.fillRect(radius * 0.16, -radius * 0.68, radius * 0.45, radius * 0.18);
+      context.fillStyle = '#18262d';
+      context.beginPath();
+      context.arc(radius * 0.53, -radius * 0.25, radius * 0.07, 0, TAU);
+      context.fill();
+      context.strokeStyle = '#a8d9d4';
+      context.lineWidth = Math.max(2, radius * 0.11);
+      context.beginPath();
+      context.moveTo(radius * 0.58, radius * 0.25);
+      context.lineTo(radius * 1.28, radius * 0.25);
+      context.stroke();
+    }
+    context.restore();
+  }
+
+  function drawObstacle(context, obstacle, debug = false) {
+    if (obstacle.kind === 'ruin') {
+      context.fillStyle = '#24282a';
+      context.fillRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+      context.strokeStyle = '#4a4c48';
+      context.lineWidth = 3;
+      const step = 72;
+      if (obstacle.w > obstacle.h) {
+        for (let x = obstacle.x + 12; x < obstacle.x + obstacle.w; x += step) {
+          context.strokeRect(x, obstacle.y + 8, 48, Math.max(12, obstacle.h - 16));
+        }
+      } else {
+        for (let y = obstacle.y + 12; y < obstacle.y + obstacle.h; y += step) {
+          context.strokeRect(obstacle.x + 8, y, Math.max(12, obstacle.w - 16), 48);
+        }
+      }
+    } else if (obstacle.kind === 'landmark') {
+      context.fillStyle = 'rgba(0,0,0,0.28)';
+      context.fillRect(obstacle.x + 14, obstacle.y + 16, obstacle.w, obstacle.h);
+      context.fillStyle = obstacle.id === 'central-monument' ? '#586a6b' : '#48545b';
+      context.fillRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+      context.strokeStyle = '#819093';
+      context.lineWidth = 4;
+      context.strokeRect(obstacle.x + 5, obstacle.y + 5, obstacle.w - 10, obstacle.h - 10);
+      context.fillStyle = '#d2dfd8';
+      context.font = 'bold 30px sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(obstacle.label, obstacle.x + obstacle.w / 2, obstacle.y + obstacle.h / 2);
+    } else {
+      context.fillStyle = 'rgba(0,0,0,0.25)';
+      context.fillRect(obstacle.x + 10, obstacle.y + 12, obstacle.w, obstacle.h);
+      context.fillStyle = obstacle.kind === 'cover' ? '#6a5b47' : '#3f484d';
+      context.fillRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+      context.strokeStyle = obstacle.kind === 'cover' ? '#9a8869' : '#647177';
+      context.lineWidth = 3;
+      context.strokeRect(obstacle.x + 3, obstacle.y + 3, obstacle.w - 6, obstacle.h - 6);
+      context.strokeStyle = 'rgba(210,220,210,0.14)';
+      context.beginPath();
+      context.moveTo(obstacle.x + 8, obstacle.y + 8);
+      context.lineTo(obstacle.x + obstacle.w - 8, obstacle.y + obstacle.h - 8);
+      context.stroke();
+    }
+    if (debug) {
+      context.strokeStyle = '#ff6b57';
+      context.lineWidth = 2;
+      context.strokeRect(obstacle.x, obstacle.y, obstacle.w, obstacle.h);
+      context.fillStyle = '#ffd0c9';
+      context.font = '14px monospace';
+      context.textAlign = 'left';
+      context.fillText(obstacle.id, obstacle.x + 3, obstacle.y - 4);
+    }
+  }
+
+  function visible(obstacle, margin = 100) {
+    const halfW = VIEW_W / camera.zoom / 2 + margin;
+    const halfH = VIEW_H / camera.zoom / 2 + margin;
+    return obstacle.x + obstacle.w >= camera.x - halfW && obstacle.x <= camera.x + halfW && obstacle.y + obstacle.h >= camera.y - halfH && obstacle.y <= camera.y + halfH;
+  }
+
+  function renderWorld() {
+    const { cssW, cssH, dpr, fit, offsetX, offsetY } = renderState;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#111619';
+    ctx.fillRect(0, 0, cssW, cssH);
+    ctx.save();
+    ctx.translate(offsetX + VIEW_W * fit / 2, offsetY + VIEW_H * fit / 2);
+    ctx.scale(fit * camera.zoom, fit * camera.zoom);
+    ctx.translate(-camera.x, -camera.y);
+    ctx.fillStyle = '#293033';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    ctx.fillStyle = '#343b3d';
+    for (const road of runController.map.roads) ctx.fillRect(road.x, road.y, road.w, road.h);
+    ctx.strokeStyle = 'rgba(214,190,107,0.24)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([36, 30]);
+    for (const road of runController.map.roads) {
+      ctx.beginPath();
+      if (road.kind === 'vertical') {
+        ctx.moveTo(road.x + road.w / 2, road.y);
+        ctx.lineTo(road.x + road.w / 2, road.y + road.h);
+      } else {
+        ctx.moveTo(road.x, road.y + road.h / 2);
+        ctx.lineTo(road.x + road.w, road.y + road.h / 2);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#3d4748';
+    ctx.fillRect(1840, 1560, 1440, 720);
+    ctx.strokeStyle = 'rgba(185,205,195,0.12)';
+    ctx.lineWidth = 2;
+    for (let x = 1840; x <= 3280; x += 80) {
+      ctx.beginPath(); ctx.moveTo(x, 1560); ctx.lineTo(x, 2280); ctx.stroke();
+    }
+    for (let y = 1560; y <= 2280; y += 80) {
+      ctx.beginPath(); ctx.moveTo(1840, y); ctx.lineTo(3280, y); ctx.stroke();
+    }
+    for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
+
+    if (debugVisible || camera.stage === 'enter' || camera.stage === 'target') {
+      ctx.strokeStyle = 'rgba(93,221,207,0.72)';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([18, 16]);
+      ctx.beginPath();
+      runController.map.route.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (debugVisible) {
+      const sweep = simulation.lastSweep;
+      ctx.strokeStyle = '#64c7ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(simulation.hero.x, simulation.hero.y, HERO_RADIUS, 0, TAU);
+      ctx.stroke();
+      for (const contact of sweep.contacts || []) {
+        ctx.strokeStyle = '#ffe66d';
+        ctx.beginPath();
+        ctx.moveTo(simulation.hero.x, simulation.hero.y);
+        ctx.lineTo(simulation.hero.x + contact.nx * 80, simulation.hero.y + contact.ny * 80);
+        ctx.stroke();
+      }
+      const casts = GeometryService.segmentCast(simulation.hero.x, simulation.hero.y, 500, -300, runController.map.obstacles);
+      ctx.strokeStyle = '#e684ff';
+      ctx.beginPath();
+      ctx.moveTo(simulation.hero.x, simulation.hero.y);
+      ctx.lineTo(simulation.hero.x + 500, simulation.hero.y - 300);
+      ctx.stroke();
+      ctx.fillStyle = '#e684ff';
+      for (const hit of casts.slice(0, 3)) {
+        ctx.beginPath();
+        ctx.arc(simulation.hero.x + 500 * hit.t, simulation.hero.y - 300 * hit.t, 6, 0, TAU);
+        ctx.fill();
+      }
+    }
+    drawCharacter(ctx, 'hero', simulation.hero.x, simulation.hero.y, HERO_RADIUS, simulation.hero.heading);
+    ctx.restore();
+  }
+
+  function renderHud() {
+    const { cssW, cssH, dpr } = renderState;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(10,17,20,0.82)';
+    ctx.fillRect(18, 16, Math.min(610, cssW - 36), 64);
+    ctx.fillStyle = '#d7e7df';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('废城尸潮 · 城市探索切片', 32, 43);
+    ctx.fillStyle = '#8fb4ad';
+    ctx.font = '14px monospace';
+    ctx.fillText(`seed ${runController.map.layoutSeed}  tick ${simulation.tick}  ${Math.round(fps)} fps`, 32, 66);
+    const controls = 'WASD / 方向键移动 · 松开即停 · Enter 开始 · P 暂停 · ` 几何';
+    ctx.font = '15px sans-serif';
+    const width = ctx.measureText(controls).width + 30;
+    ctx.fillStyle = 'rgba(10,17,20,0.80)';
+    ctx.fillRect((cssW - width) / 2, cssH - 46, width, 32);
+    ctx.fillStyle = '#c2d5ce';
+    ctx.textAlign = 'center';
+    ctx.fillText(controls, cssW / 2, cssH - 24);
+    if (simulation.phase === 'title' || simulation.phase === 'paused') {
+      ctx.fillStyle = 'rgba(4,10,13,0.62)';
+      ctx.fillRect(0, 0, cssW, cssH);
+      const panelW = Math.min(580, cssW - 48);
+      const panelH = 236;
+      const left = (cssW - panelW) / 2;
+      const top = (cssH - panelH) / 2;
+      ctx.fillStyle = '#142329';
+      ctx.fillRect(left, top, panelW, panelH);
+      ctx.strokeStyle = '#4f8f89';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(left + 4, top + 4, panelW - 8, panelH - 8);
+      ctx.fillStyle = '#e3eee8';
+      ctx.font = 'bold 44px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(simulation.phase === 'paused' ? '已暂停' : '废城尸潮', cssW / 2, top + 72);
+      ctx.fillStyle = '#8fc8bd';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('大型废墟城市 · 即起即停 · 连续碰撞', cssW / 2, top + 116);
+      ctx.fillStyle = '#d8c777';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(simulation.phase === 'paused' ? '按 P / Esc 继续' : 'Enter / Space / 点击进入城市', cssW / 2, top + 172);
+      ctx.fillStyle = '#819a94';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('本切片无射击、敌潮、成长或道具', cssW / 2, top + 205);
+    }
+    if (debugVisible) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffcf5c';
+      ctx.font = '14px monospace';
+      ctx.fillText(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 20, 34);
+      ctx.fillText(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 20, 56);
+    }
+  }
+
+  function gameState() {
+    const screen = worldToScreen(simulation.hero.x, simulation.hero.y);
+    const margin = HERO_RADIUS * renderState.fit * camera.zoom;
+    const heroOnScreen = screen.x >= renderState.offsetX - margin && screen.x <= renderState.offsetX + VIEW_W * renderState.fit + margin && screen.y >= renderState.offsetY - margin && screen.y <= renderState.offsetY + VIEW_H * renderState.fit + margin;
+    return {
+      phase: simulation.phase,
+      score: 0,
+      hearts: 3,
+      fps: Math.round(fps),
+      tick: simulation.tick,
+      hero: { x: simulation.hero.x, y: simulation.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
+      pickups: [],
+      enemies: [],
+      world: { w: WORLD_W, h: WORLD_H },
+      camera: { x: camera.x, y: camera.y, zoom: camera.zoom, stage: camera.stage },
+      input: { x: simulation.moveX, y: simulation.moveY },
+      runSeed: runController.runSeed,
+      layoutSeed: runController.map.layoutSeed,
+      heroOnScreen,
+      sweepContactCap: simulation.sweepContactCap,
+      autoplayCommandViolations: input.autoplayCommandViolations,
+      replayHash: simulation.lastReplayHash,
+      muted: Boolean(GAME.muted)
+    };
+  }
+
+  function postState(now = performance.now()) {
+    if (window.parent === window || now - lastHostPost < 100) return;
+    lastHostPost = now;
+    window.parent.postMessage({ source: 'dsh-game-studio', type: 'state', state: gameState() }, '*');
+  }
+
+  let autopilotIndex = 0;
+  window.__gameState = gameState;
+  window.__autoplay = () => {
+    if (simulation.phase === 'title') input.queue(simulation.tick + 1, 'start');
+    if (simulation.phase === 'playing') {
+      const route = runController.map.route;
+      if (autopilotIndex >= route.length) autopilotIndex = 0;
+      let target = route[autopilotIndex];
+      if (Math.hypot(target.x - simulation.hero.x, target.y - simulation.hero.y) < 36) {
+        autopilotIndex = (autopilotIndex + 1) % route.length;
+        target = route[autopilotIndex];
+      }
+      const direction = normalized(target.x - simulation.hero.x, target.y - simulation.hero.y);
+      input.queueMove(simulation.tick + 1, direction.x, direction.y, 'autoplay');
+    }
+    return gameState();
+  };
+  window.__renderSlots = (size = 256) => {
+    const dimension = clamp(Math.round(size) || 256, 64, 512);
+    const renders = {};
+    for (const kind of ['hero', 'enemy', 'obstacle']) {
+      const surface = document.createElement('canvas');
+      surface.width = dimension;
+      surface.height = dimension;
+      const context = surface.getContext('2d');
+      context.clearRect(0, 0, dimension, dimension);
+      if (kind === 'obstacle') {
+        drawObstacle(context, rect('slot-obstacle', dimension * 0.16, dimension * 0.22, dimension * 0.68, dimension * 0.56, 'cover'), false);
+      } else {
+        drawCharacter(context, kind, dimension * 0.47, dimension * 0.53, dimension * 0.25, -0.2);
+      }
+      renders[kind] = surface.toDataURL('image/png');
+    }
+    return renders;
+  };
+
+  function simulateCommands(commands, options = {}) {
+    const map = options.map || runController.map;
+    const sim = new FixedStepSimulation({ map, runSeed: options.runSeed === undefined ? map.runSeed : options.runSeed, spawn: options.spawn || map.spawn, phase: options.phase || 'playing' });
+    const ticks = options.ticks || Math.max(0, ...commands.map(command => command.tick));
+    for (let tick = 1; tick <= ticks; tick += 1) sim.step(commands.filter(command => command.tick === tick));
+    return sim;
+  }
+
+  function runSchedule(commands, hz, seconds = 1) {
+    const sim = new FixedStepSimulation({ map: runController.map, phase: 'playing' });
+    const frames = hz * seconds;
+    const stepRatio = FIXED_HZ / hz;
+    let pending = 0;
+    for (let frame = 0; frame < frames; frame += 1) {
+      pending += stepRatio;
+      let steps = 0;
+      while (pending >= 1 - GEOMETRY_EPSILON && steps < MAX_CATCHUP_STEPS) {
+        const tick = sim.tick + 1;
+        sim.step(commands.filter(command => command.tick === tick));
+        pending -= 1;
+        steps += 1;
+      }
+      if (steps === MAX_CATCHUP_STEPS && pending >= 1) pending = 0;
+    }
+    return sim;
+  }
+
+  function runGeometryFixtures() {
+    const assertions = [];
+    const check = (name, pass, detail = null) => assertions.push({ name, pass: Boolean(pass), detail });
+    const wall = rect('wall', 200, 40, 40, 400, 'test');
+    let hit = GeometryService.sweepCircle(100, 200, 16, 200, 0, [wall]);
+    check('sweep stops at expanded wall', hit.x <= 184.011 && hit.x >= 183.9, hit);
+    check('sweep contact names wall', hit.contacts[0] && hit.contacts[0].id === 'wall', hit.contacts);
+    hit = GeometryService.sweepCircle(100, 100, 16, 200, 160, [wall]);
+    check('sweep slides along tall wall', hit.x <= 184.011 && hit.y > 200, hit);
+    hit = GeometryService.sweepCircle(183.99, 200, 16, 2, 2, [wall]);
+    check('contact skin does not stick tangent', hit.y > 201.9 && hit.x <= 184.011, hit);
+    const corner = [rect('a-vertical', 200, 0, 40, 300), rect('b-horizontal', 0, 200, 300, 40)];
+    hit = GeometryService.sweepCircle(150, 150, 16, 120, 120, corner);
+    check('corner contacts are ordered', hit.contacts.every((contact, index, array) => index === 0 || array[index - 1].t <= contact.t), hit.contacts);
+    check('contact count is bounded by three', hit.contacts.length <= 3, hit.contacts);
+    const casts = GeometryService.circleCast(100, 200, 16, 400, 0, [rect('z-last', 500, 100, 40, 200), wall]);
+    check('circle cast sorts by time then id', casts.length === 2 && casts[0].obstacleId === 'wall' && casts[0].t < casts[1].t, casts);
+    const segments = GeometryService.segmentCast(100, 200, 400, 0, [wall]);
+    check('segment cast shares obstacle source', segments.length === 1 && segments[0].obstacleId === 'wall', segments);
+    check('circle free rejects solid', !circleFree(210, 200, 16, [wall]));
+    check('circle free accepts legal position', circleFree(100, 100, 16, [wall]));
+    const zero = GeometryService.sweepCircle(100, 100, 16, 0, 0, [wall]);
+    check('zero sweep is stable', zero.x === 100 && zero.y === 100 && zero.contacts.length === 0, zero);
+    const capped = GeometryService.sweepCircle(100, 100, 16, 100, 0, [wall], 0);
+    check('contact cap is explicit', capped.cap === true, capped);
+    return { passed: assertions.filter(assertion => assertion.pass).length, total: assertions.length, assertions };
+  }
+
+  function movementSuite() {
+    const assertions = [];
+    const check = (name, pass, detail = null) => assertions.push({ name, pass: Boolean(pass), detail });
+    const groups = [
+      ['KeyW', 'ArrowUp'],
+      ['KeyS', 'ArrowDown'],
+      ['KeyA', 'ArrowLeft'],
+      ['KeyD', 'ArrowRight']
+    ];
+    for (const [primary, alternate] of groups) {
+      const a = InputRouter.vectorFromCodes([primary]);
+      const b = InputRouter.vectorFromCodes([alternate]);
+      check(`${primary}/${alternate} canonical equivalence`, a.x === b.x && a.y === b.y, { a, b });
+    }
+    const rightCommands = Array.from({ length: 60 }, (_, index) => ({ tick: index + 1, seq: index + 1, action: 'move', a: 1, b: 0 }));
+    const right = simulateCommands(rightCommands, { ticks: 60 });
+    check('straight movement is exactly 120 units', Math.abs(right.hero.x - (runController.map.spawn.x + 120)) < 1e-8, right.hero.x);
+    check('60 ticks are exactly one simulation second', right.tick === 60);
+    check('straight replay hash is stable', right.lastReplayHash === simulateCommands(rightCommands, { ticks: 60 }).lastReplayHash);
+
+    const oppositeX = InputRouter.vectorFromCodes(['KeyA', 'ArrowRight']);
+    const oppositeY = InputRouter.vectorFromCodes(['KeyW', 'ArrowDown']);
+    check('opposite horizontal keys cancel', oppositeX.x === 0, oppositeX);
+    check('opposite vertical keys cancel', oppositeY.y === 0, oppositeY);
+    const dualRelease = new InputRouter();
+    dualRelease.key(1, 'KeyW', true);
+    dualRelease.key(2, 'ArrowUp', true);
+    dualRelease.key(3, 'KeyW', false);
+    const stillUp = InputRouter.vectorFromCodes(dualRelease.heldCodes);
+    check('releasing one grouped key preserves the other', stillUp.y === -1, stillUp);
+
+    const diagonalCommands = Array.from({ length: 60 }, (_, index) => ({ tick: index + 1, seq: index + 1, action: 'move', a: 1, b: 1 }));
+    const diagonal = simulateCommands(diagonalCommands, { ticks: 60 });
+    const diagonalDistance = Math.hypot(diagonal.hero.x - runController.map.spawn.x, diagonal.hero.y - runController.map.spawn.y);
+    const diagonalDistanceDelta = Math.abs(diagonalDistance - 120) < 1e-8 ? 0 : Math.abs(diagonalDistance - 120);
+    check('diagonal distance equals straight distance', diagonalDistanceDelta === 0, diagonalDistance);
+    check('diagonal axes are normalized', Math.abs((diagonal.hero.x - runController.map.spawn.x) - (diagonal.hero.y - runController.map.spawn.y)) < 1e-8, diagonal.hero);
+
+    const stopCommands = rightCommands.concat([{ tick: 61, seq: 61, action: 'move', a: 0, b: 0 }]);
+    const stopped = simulateCommands(stopCommands, { ticks: 61 });
+    const stopDelta = Math.hypot(stopped.hero.x - right.hero.x, stopped.hero.y - right.hero.y);
+    const nextTickStopFailures = stopDelta === 0 ? 0 : 1;
+    check('release stops on the next tick', nextTickStopFailures === 0, stopDelta);
+
+    const testMap = {
+      runSeed: 1, layoutSeed: 1, attempt: 0,
+      world: { w: WORLD_W, h: WORLD_H },
+      obstacles: [rect('tall-wall', runController.map.spawn.x + 80, 0, 48, WORLD_H)],
+      landmarks: [], roads: [], spawn: runController.map.spawn, safeSpawns: [runController.map.spawn], route: []
+    };
+    const slide = simulateCommands(diagonalCommands, { map: testMap, ticks: 60 });
+    const expectedWallX = testMap.obstacles[0].x - HERO_RADIUS + CONTACT_SKIN;
+    const slideFailures = slide.hero.x <= expectedWallX + 0.001 && slide.hero.y > runController.map.spawn.y + 80 ? 0 : 1;
+    check('wall slide preserves tangent motion', slideFailures === 0, slide.hero);
+    check('tall wall is never tunneled', slide.hero.x <= expectedWallX + 0.001, slide.hero);
+
+    const schedules = [30, 60, 120].map(hz => runSchedule(rightCommands, hz, 1));
+    const timingDivergences = schedules.filter(sim => sim.lastReplayHash !== schedules[0].lastReplayHash).length;
+    check('30/60/120Hz schedules are bit-identical', timingDivergences === 0, schedules.map(sim => sim.snapshot()));
+
+    const cappedSim = new FixedStepSimulation({ map: runController.map, phase: 'playing' });
+    let pendingSteps = 20;
+    let executed = 0;
+    while (pendingSteps >= 1 && executed < MAX_CATCHUP_STEPS) { cappedSim.step([{ tick: cappedSim.tick + 1, seq: cappedSim.tick + 1, action: 'move', a: 1, b: 0 }]); pendingSteps -= 1; executed += 1; }
+    check('catch-up backlog is capped at five', executed === 5 && cappedSim.tick === 5, { executed, tick: cappedSim.tick });
+
+    const camera = new Camera(runController.map);
+    const cameraSamples = [];
+    for (let tick = 0; tick <= 60; tick += 1) {
+      camera.update(simulation.hero, 1, 0, FIXED_DT, tick);
+      if ([0, 12, 35, 36, 59, 60].includes(tick)) cameraSamples.push({ tick, stage: camera.stage, x: camera.x, y: camera.y, zoom: camera.zoom });
+    }
+    check('intro is exactly 60 ticks', cameraSamples.find(sample => sample.tick === 59).stage === 'return' && cameraSamples.find(sample => sample.tick === 60).stage === 'follow', cameraSamples);
+    check('intro contains entry target hold and return', ['enter', 'target', 'return'].every(stage => cameraSamples.some(sample => sample.stage === stage)), cameraSamples);
+    check('camera lookahead stays calibrated', LOOKAHEAD >= 64 && LOOKAHEAD <= 128 && LOOKAHEAD === 96, LOOKAHEAD);
+    const followCamera = new Camera(runController.map);
+    for (let tick = 60; tick < 90; tick += 1) followCamera.update(simulation.hero, 1, 0, FIXED_DT, tick);
+    check('camera follows movement direction', followCamera.x > simulation.hero.x + 20, followCamera.x - simulation.hero.x);
+    const stoppedCameraX = followCamera.x;
+    for (let tick = 90; tick < 150; tick += 1) followCamera.update(simulation.hero, 0, 0, FIXED_DT, tick);
+    check('stopped camera recenters', Math.abs(followCamera.x - simulation.hero.x) < Math.abs(stoppedCameraX - simulation.hero.x), followCamera.x - simulation.hero.x);
+    let cameraBlankPixels = 0;
+    for (const zoom of [1, 1.18]) {
+      for (const [x, y] of [[0, 0], [WORLD_W, WORLD_H], [WORLD_W / 2, WORLD_H / 2]]) {
+        const clamped = followCamera.clampToWorld(x, y, zoom);
+        const halfW = VIEW_W / zoom / 2;
+        const halfH = VIEW_H / zoom / 2;
+        if (clamped.x - halfW < -GEOMETRY_EPSILON || clamped.x + halfW > WORLD_W + GEOMETRY_EPSILON || clamped.y - halfH < -GEOMETRY_EPSILON || clamped.y + halfH > WORLD_H + GEOMETRY_EPSILON) cameraBlankPixels += 1;
+      }
+    }
+    check('camera clamp exposes no outside pixels', cameraBlankPixels === 0, cameraBlankPixels);
+
+    const replayHashes = [
+      simulateCommands(rightCommands, { ticks: 60 }).lastReplayHash,
+      simulateCommands(rightCommands, { ticks: 60 }).lastReplayHash,
+      schedules[0].lastReplayHash,
+      schedules[1].lastReplayHash,
+      schedules[2].lastReplayHash
+    ];
+    const replayDivergences = replayHashes.filter(hash => hash !== replayHashes[0]).length;
+    check('replay matrix has zero divergence', replayDivergences === 0, replayHashes);
+
+    const traversalSim = new FixedStepSimulation({ map: runController.map, spawn: runController.map.route[0], phase: 'playing' });
+    let waypoint = 1;
+    let sequence = 0;
+    const maxTicks = 60 * 60;
+    while (waypoint < runController.map.route.length && traversalSim.tick < maxTicks) {
+      const target = runController.map.route[waypoint];
+      const dx = target.x - traversalSim.hero.x;
+      const dy = target.y - traversalSim.hero.y;
+      if (Math.hypot(dx, dy) < 10) { waypoint += 1; continue; }
+      const direction = normalized(dx, dy);
+      traversalSim.step([{ tick: traversalSim.tick + 1, seq: ++sequence, action: 'move', a: direction.x, b: direction.y }]);
+    }
+    const traversalSeconds = traversalSim.tick / 60;
+    check('west to east traversal reaches the goal', waypoint === runController.map.route.length, { waypoint, tick: traversalSim.tick, hero: traversalSim.hero });
+    check('west to east traversal is 42 to 48 seconds', traversalSeconds >= 42 && traversalSeconds <= 48, traversalSeconds);
+    const sweepContactCap = traversalSim.sweepContactCap + right.sweepContactCap + diagonal.sweepContactCap + slide.sweepContactCap;
+    check('normal movement never reaches sweep cap', sweepContactCap === 0, sweepContactCap);
+
+    return {
+      assertions,
+      diagonalDistanceDelta,
+      nextTickStopFailures,
+      slideFailures,
+      sweepContactCap,
+      cameraBlankPixels,
+      traversalSeconds,
+      replayDivergences,
+      timingDivergences,
+      cameraSamples,
+      traversal: { waypoint, ticks: traversalSim.tick, x: traversalSim.hero.x, y: traversalSim.hero.y }
+    };
+  }
+
+  const api = {
+    ready: true,
+    generate(runSeed = INITIAL_RUN_SEED, attempt = 0) {
+      const map = MapData.generate(runSeed, attempt);
+      return { map, validation: MapValidator.validate(map, runSeed) };
+    },
+    validate(map = runController.map, runSeed = map.runSeed) { return MapValidator.validate(map, runSeed); },
+    runGeometryFixtures,
+    replay(commands, options = {}) { return simulateCommands(commands, options).snapshot(); },
+    runReplayMatrix() {
+      const commands = Array.from({ length: 120 }, (_, index) => ({ tick: index + 1, seq: index + 1, action: 'move', a: index < 60 ? 1 : 0, b: index < 60 ? 0 : 1 }));
+      const baseline = simulateCommands(commands, { ticks: 120 }).lastReplayHash;
+      const hashes = [baseline, simulateCommands(commands, { ticks: 120 }).lastReplayHash, runSchedule(commands, 30, 2).lastReplayHash, runSchedule(commands, 60, 2).lastReplayHash, runSchedule(commands, 120, 2).lastReplayHash];
+      return { replayDivergences: hashes.filter(hash => hash !== baseline).length, hashes, baseline };
+    },
+    runAll() {
+      const mapValidation = MapValidator.validate(runController.map);
+      const geometry = runGeometryFixtures();
+      const movement = movementSuite();
+      const replay = this.runReplayMatrix();
+      const assertions = [];
+      const check = (name, pass, detail = null) => assertions.push({ name, pass: Boolean(pass), detail });
+      check('world is fixed at 5120 by 3840', WORLD_W === 5120 && WORLD_H === 3840);
+      check('hero speed and radius are fixed', HERO_SPEED === 120 && HERO_RADIUS === 16);
+      check('map spawn is circle free', circleFree(runController.map.spawn.x, runController.map.spawn.y, HERO_RADIUS, runController.map.obstacles));
+      check('map validator accepts safe spawns and route', mapValidation.ok, mapValidation);
+      check('layout seed is stable', MapData.generate(runController.runSeed, 0).layoutSeed === runController.map.layoutSeed);
+      check('obstacle ids are unique', new Set(runController.map.obstacles.map(obstacle => obstacle.id)).size === runController.map.obstacles.length);
+      check('required landmarks exist', ['central-plaza', 'hospital', 'station', 'gas-station'].every(id => runController.map.landmarks.some(landmark => landmark.id === id)));
+      check('visible ruin border is collidable', ['ruin-north', 'ruin-south', 'ruin-west', 'ruin-east'].every(id => runController.map.obstacles.some(obstacle => obstacle.id === id)));
+      check('all geometry fixtures pass', geometry.passed === geometry.total, geometry);
+      check('all movement assertions pass', movement.assertions.every(assertion => assertion.pass), movement.assertions.filter(assertion => !assertion.pass));
+      check('replay matrix agrees with movement schedule', replay.replayDivergences === 0 && movement.replayDivergences === 0, { replay, movementDivergences: movement.replayDivergences });
+      check('camera reports zero blank pixels', movement.cameraBlankPixels === 0);
+      check('traversal remains within calibrated range', movement.traversalSeconds >= 42 && movement.traversalSeconds <= 48, movement.traversalSeconds);
+      check('host slots share renderer', typeof window.__renderSlots === 'function');
+      check('host state exposes no pickups or enemies', gameState().pickups.length === 0 && gameState().enemies.length === 0);
+      check('autoplay only queues canonical commands', input.autoplayCommandViolations === 0);
+      const combined = assertions.concat(geometry.assertions, movement.assertions);
+      return {
+        explorerAssertions: combined.length,
+        movementAssertions: movement.assertions.length,
+        replayDivergences: replay.replayDivergences + movement.replayDivergences,
+        diagonalDistanceDelta: movement.diagonalDistanceDelta,
+        nextTickStopFailures: movement.nextTickStopFailures,
+        slideFailures: movement.slideFailures,
+        sweepContactCap: movement.sweepContactCap,
+        cameraBlankPixels: movement.cameraBlankPixels,
+        traversalSeconds: movement.traversalSeconds,
+        calibration: {
+          world: [WORLD_W, WORLD_H], heroRadius: HERO_RADIUS, heroSpeed: HERO_SPEED,
+          fixedHz: FIXED_HZ, wallDeltaCapMs: WALL_DELTA_CAP_MS, maxCatchUpSteps: MAX_CATCHUP_STEPS,
+          lookahead: LOOKAHEAD, focusHalfLife: CAMERA_FOCUS_HALF_LIFE,
+          stoppedHalfLife: CAMERA_STOPPED_HALF_LIFE, aheadSeconds: CAMERA_AHEAD_SECONDS,
+          contactSkin: CONTACT_SKIN, introTicks: INTRO_TICKS
+        },
+        map: mapValidation,
+        geometry,
+        movement,
+        replay,
+        assertions: combined,
+        failures: combined.filter(assertion => !assertion.pass).map(assertion => assertion.name)
+      };
+    },
+    resetLive() {
+      simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed });
+      camera = new Camera(runController.map);
+      input.reset();
+      accumulator = 0;
+      autopilotIndex = 0;
+      lastFrameTime = performance.now();
+      return gameState();
+    },
+    snapshot() { return simulation.snapshot(); },
+    worldToScreen,
+    screenToWorld
+  };
+  window.__phase1Test = api;
+
+  function onKeyDown(event) {
+    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyP', 'Escape', 'KeyM', 'Backquote'];
+    if (!controlled.includes(event.code)) return;
+    event.preventDefault();
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
+      input.key(simulation.tick + 1, event.code, true);
+      return;
+    }
+    if (event.repeat) return;
+    if (event.code === 'Enter' || event.code === 'Space') input.queue(simulation.tick + 1, 'start');
+    else if (event.code === 'KeyR') input.queue(simulation.tick + 1, 'restart');
+    else if (event.code === 'KeyP' || event.code === 'Escape') input.queue(simulation.tick + 1, 'pause');
+    else if (event.code === 'KeyM') GAME.muted = !GAME.muted;
+    else if (event.code === 'Backquote') debugVisible = !debugVisible;
+  }
+  function onKeyUp(event) {
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
+      event.preventDefault();
+      input.key(simulation.tick + 1, event.code, false);
+    }
+  }
+  function clearInput() {
+    input.clear(simulation.tick + 1);
+    accumulator = 0;
+  }
+  window.addEventListener('keydown', onKeyDown, { passive: false });
+  window.addEventListener('keyup', onKeyUp, { passive: false });
+  window.addEventListener('blur', clearInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
+  canvas.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (simulation.phase === 'title') input.queue(simulation.tick + 1, 'start');
+  });
+  window.addEventListener('resize', resize);
+  resize();
+
+  function frame(now) {
+    const wallDelta = clamp(now - lastFrameTime, 0, WALL_DELTA_CAP_MS);
+    lastFrameTime = now;
+    if (wallDelta > 0.1) {
+      const instantFps = 1000 / wallDelta;
+      fps = fpsSamples < 10 ? 60 : lerp(fps, instantFps, 0.08);
+      fpsSamples += 1;
+    }
+    if (simulation.phase === 'playing') {
+      accumulator += wallDelta / 1000;
+      let steps = 0;
+      while (accumulator >= FIXED_DT && steps < MAX_CATCHUP_STEPS) {
+        simulation.step(input.consume(simulation.tick + 1));
+        accumulator -= FIXED_DT;
+        steps += 1;
+      }
+      if (steps === MAX_CATCHUP_STEPS && accumulator >= FIXED_DT) accumulator = 0;
+    } else {
+      accumulator = 0;
+      const pending = input.consume(simulation.tick + 1);
+      if (pending.length) simulation.step(pending);
+    }
+    camera.update(simulation.hero, simulation.moveX, simulation.moveY, Math.min(0.05, wallDelta / 1000), simulation.tick);
+    renderWorld();
+    renderHud();
+    postState(now);
+    requestAnimationFrame(frame);
+  }
+  if (window.parent !== window) {
+    window.parent.postMessage({ source: 'dsh-game-studio', type: 'renders', renders: window.__renderSlots(256) }, '*');
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
