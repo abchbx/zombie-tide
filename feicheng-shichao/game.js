@@ -15,6 +15,33 @@
     projectileRange:620, projectileVisualRadius:2, reloadTicks:96, actorMaxHp:100, enemySpeed:72, dynamicCellSize:64, projectileCapacity:64, muzzleOffset:20, trainingCount:6, actorRadius:16 });
   const FIXED_DT = 1 / FIXED_HZ;
   const MAX_CATCHUP_STEPS = Math.max(1, Math.floor(Number(RULES.maxCatchUpSteps) || 5));
+  // D-01: every enemy statistic lives in one frozen table; behaviour code only reads it.
+  const ENEMY_TYPES = Object.freeze({
+    walker: Object.freeze({ kind: 'walker', maxHp: 100, speed: 72, radius: 16, xp: 8, attackDamage: 12, attackCooldownTicks: 45 }),
+    runner: Object.freeze({ kind: 'runner', maxHp: 60, speed: 124, radius: 13, xp: 10, attackDamage: 8, attackCooldownTicks: 36, dashEveryTicks: 180, dashTicks: 30, dashBoost: 1.55 }),
+    heavy: Object.freeze({ kind: 'heavy', maxHp: 340, speed: 46, radius: 26, xp: 26, attackDamage: 26, attackCooldownTicks: 60, knockbackImmune: true }),
+    spitter: Object.freeze({ kind: 'spitter', maxHp: 120, speed: 60, radius: 15, xp: 18, keepDistance: 320, retreatBoost: 1.15, fireCooldownTicks: 150, muzzleOffset: 18, projectileDamage: 14, projectileSpeed: 420, projectileRange: 620 }),
+    boss: Object.freeze({ kind: 'boss', maxHp: 12000, speed: 58, radius: 52, xp: 0, attackDamage: 30, attackCooldownTicks: 70, knockbackImmune: true }),
+    summon: Object.freeze({ kind: 'summon', maxHp: 100, speed: 72, radius: 16, xp: 4, attackDamage: 12, attackCooldownTicks: 45, summoned: true })
+  });
+  // D-01: stable numeric mapping so combatHash never depends on string concatenation order.
+  const ENEMY_KIND_CODES = Object.freeze({ undefined: 0, walker: 1, runner: 2, heavy: 3, spitter: 4, boss: 5, summon: 6 });
+  // D-12: eight waves drive composition, cadence and the on-screen cap.
+  const WAVE_TABLE = Object.freeze([null,
+    Object.freeze({ walker: 18, runner: 0, heavy: 0, spitter: 0, boss: 0, spawnIntervalTicks: 90, maxAlive: 8 }),
+    Object.freeze({ walker: 24, runner: 4, heavy: 0, spitter: 0, boss: 0, spawnIntervalTicks: 84, maxAlive: 10 }),
+    Object.freeze({ walker: 28, runner: 8, heavy: 0, spitter: 2, boss: 0, spawnIntervalTicks: 78, maxAlive: 12 }),
+    Object.freeze({ walker: 26, runner: 12, heavy: 3, spitter: 4, boss: 0, spawnIntervalTicks: 72, maxAlive: 14 }),
+    Object.freeze({ walker: 30, runner: 14, heavy: 5, spitter: 6, boss: 0, spawnIntervalTicks: 66, maxAlive: 16 }),
+    Object.freeze({ walker: 32, runner: 18, heavy: 7, spitter: 8, boss: 0, spawnIntervalTicks: 60, maxAlive: 18 }),
+    Object.freeze({ walker: 36, runner: 20, heavy: 9, spitter: 10, boss: 0, spawnIntervalTicks: 54, maxAlive: 20 }),
+    Object.freeze({ walker: 24, runner: 10, heavy: 0, spitter: 4, boss: 1, spawnIntervalTicks: 60, maxAlive: 22 })
+  ]);
+  const SPAWN_ORDER = Object.freeze(['walker', 'runner', 'heavy', 'spitter', 'boss']);
+  const SPAWN_MIN_HERO_DISTANCE = 520;
+  const SPAWN_RETRY_TICKS = 12;
+  const SPAWN_MAX_RETRIES = 8;
+  const SPAWN_SAMPLE_TRIES = 40;
   const WALL_DELTA_CAP_MS = Number(RULES.wallDeltaCapMs) || 100;
   const CONTACT_SKIN = 0.01;
   const GEOMETRY_EPSILON = 1e-9;
@@ -1361,6 +1388,24 @@
     writer.string(simulation.target ? simulation.target.enemy.id : '');
     const rejections = w.rejections || {};
     for (const key of ['capacity', 'nonfinite', 'duplicate', 'overflow']) writer.uint(rejections[key] || 0);
+    // D-29: phase 3 state joins the authoritative digest so 30/60/120 Hz replay equality
+    // covers waves, progression and per-kind enemy state, not just hero kinematics.
+    writer.uint((simulation.wave && simulation.wave.index) || 0);
+    writer.uint((simulation.wave && simulation.wave.enemiesRemaining) || 0);
+    writer.uint((simulation.wave && simulation.wave.spawnRemaining) || 0);
+    writer.uint((simulation.wave && simulation.wave.spawnCursor) || 0);
+    writer.uint((simulation.wave && simulation.wave.spawned) || 0);
+    writer.float((simulation.wave && simulation.wave.spawnTimer) || 0);
+    writer.uint((simulation.wave && simulation.wave.spawnRetries) || 0);
+    writer.uint((simulation.progress && simulation.progress.xp) || 0);
+    writer.uint((simulation.progress && simulation.progress.level) || 0);
+    writer.uint((simulation.progress && simulation.progress.pendingLevelUps) || 0);
+    writer.uint((simulation.progress && simulation.progress.xpToNext) || 0);
+    for (const e of simulation.enemies) {
+      writer.uint(ENEMY_KIND_CODES[e.kind] || 0);
+      writer.uint(Number(e.alive)); writer.scaled(e.hp === undefined ? 100 : e.hp);
+      writer.float(e.x); writer.float(e.y);
+    }
     return writer.digest();
   }
   function quantizedDebugState(simulation) {
@@ -1368,9 +1413,55 @@
     return { tick: simulation.tick, x: quantize(simulation.hero.x), y: quantize(simulation.hero.y), vx: quantize(simulation.hero.vx), vy: quantize(simulation.hero.vy) };
   }
 
+  // D-15: the single phase transition graph. Every phase change in the simulation goes
+  // through setPhase(); reset() is the only other place that seeds the initial phase.
+  const PHASE_TRANSITIONS = Object.freeze({
+    title: Object.freeze(['playing']),
+    playing: Object.freeze(['rest', 'levelup', 'victory', 'defeat', 'paused']),
+    rest: Object.freeze(['playing']),
+    levelup: Object.freeze(['playing']),
+    paused: Object.freeze(['playing']),
+    victory: Object.freeze(['playing']),
+    defeat: Object.freeze(['playing'])
+  });
+  function setPhase(sim, next) {
+    if (sim.phase === next) return false;
+    if (!PHASE_TRANSITIONS[sim.phase] || PHASE_TRANSITIONS[sim.phase].indexOf(next) === -1) { sim.phaseRejected = (sim.phaseRejected || 0) + 1; return false; }
+    if (sim.phase === 'levelup' && next === 'playing' && sim.progress && sim.progress.pendingLevelUps > 0) { sim.phaseRejected = (sim.phaseRejected || 0) + 1; return false; }
+    const from = sim.phase;
+    sim.phase = next;
+    sim.phaseEnteredTick = sim.playingTick;
+    sim.phaseTransitionCount = (sim.phaseTransitionCount || 0) + 1;
+    (sim.phaseTransitionLog || (sim.phaseTransitionLog = [])).push({ from, to: next, tick: sim.playingTick });
+    if (sim.phaseTransitionLog.length > 64) sim.phaseTransitionLog.shift();
+    sim.announcements.push({ kind: 'phase', phase: next });
+    return true;
+  }
+  // D-12: single definition point for wave counters. Only reset() (wave 1) and stepWaves()
+  // (next wave after rest) call this; it never touches sim.phase.
+  function beginWave(sim, index) {
+    const def = WAVE_TABLE[index];
+    if (!def) return false;
+    const total = (def.walker || 0) + (def.runner || 0) + (def.heavy || 0) + (def.spitter || 0) + (def.boss || 0);
+    sim.wave.index = index;
+    sim.wave.spawnRemaining = total;
+    sim.wave.enemiesRemaining = total;
+    sim.wave.spawnCursor = 0;
+    sim.wave.spawned = 0;
+    sim.wave.spawnRetries = 0;
+    sim.wave.spawnTimer = def.spawnIntervalTicks;
+    sim.wave.restTicksRemaining = 0;
+    sim.wave.beginTick = sim.playingTick;
+    return true;
+  }
+
   class FixedStepSimulation {
     constructor(options = {}) {
-      this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
+    this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
+    this.wavesRequested = options.waves === true;
+    // Legacy Phase 2 harnesses measure combat against the six-trainee training roster; they
+    // opt in with `training: true` so the wave director stays off and their numbers stay valid.
+    this.trainingRequested = options.training === true;
       this.map = options.map || MapData.generate(options.runSeed || INITIAL_RUN_SEED, options.attempt || 0);
       this.runSeed = options.runSeed === undefined ? this.map.runSeed : options.runSeed >>> 0;
       this.rng = new PRNG(mix32(this.runSeed ^ tagHash('authoritative-simulation')));
@@ -1384,7 +1475,7 @@
       this.spawn = { x: spawn.x, y: spawn.y };
       const spawnSector = MapValidator.SECTOR_NAMES.indexOf(this.map.spawnFacing);
       const spawnHeading = spawnSector >= 0 ? spawnSector * Math.PI / 4 : -Math.PI / 2;
-      this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: spawnHeading, hp: 100 };
+      this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: spawnHeading, hp: COMBAT_RULES.actorMaxHp, maxHp: COMBAT_RULES.actorMaxHp, lastDamageTick: -1 };
       this.moveX = 0;
       this.moveY = 0;
       this.restartCount = this.restartCount || 0;
@@ -1392,7 +1483,15 @@
       this.sweepContactCap = 0;
       this.lastSweep = { x: spawn.x, y: spawn.y, contacts: [], cap: false };
       this.lastReplayHash = '';
-      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map) : makeCombatActors(this.map);
+      // D-12/D-28: production runs the wave director (empty roster, then spawned bodies).
+      // A test that needs a scripted roster injects actorFactory and takes over spawning.
+      this.injectedActors = typeof actorFactory === 'function';
+      this.trainingRoster = !this.injectedActors && this.trainingRequested === true;
+      // Wave spawning is opt-in: the production run turns it on, while a geometry or replay
+      // fixture keeps a quiet world unless it asks for `waves: true`.
+      this.wavesEnabled = !this.injectedActors && !this.trainingRoster && this.wavesRequested === true;
+      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map)
+        : (this.trainingRoster ? makeCombatActors(this.map) : []);
       this.entities = this.enemies;
       this.projectilePool = Array.from({length:COMBAT_RULES.projectileCapacity}, () => ({active:false,id:0,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0,shotSeq:-1}));
       this.projectilePoolCursor = 0; this.projectiles = []; this.projectileContacts = []; this.recentProjectileContacts = []; this.dynamicIndex = new Map();
@@ -1401,15 +1500,35 @@
       this.playingTick = 0; this.nextFirePlayingTick = 1; this.target = null; this.combatReport = {shots:[],hits:[],deaths:[],impacts:[]}; this.navigation = {grid:null}; this.announcements = [];
       this.hero.weapon = this.weapon;
       this.commandHistory = [];
+      // D-28: every phase 3 field is initialised here, so constructor and restart share one source.
+      this.wave = { index: 0, enemiesRemaining: 0, spawnRemaining: 0, spawnCursor: 0, spawnTimer: 0, spawned: 0, restTicksRemaining: 0, spawnRetries: 0, beginTick: 0 };
+      this.boss = null;
+      this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, dropSeq: 0, summonSeq: 0 };
+      this.pickups = [];
+      this.result = { shown: false, kind: null, tick: -1, waveReached: 0, survivalSeconds: 0 };
+      this.stats = { heroHp: COMBAT_RULES.actorMaxHp };
+      this.phaseEnteredTick = 0;
+      this.phaseTransitionCount = 0;
+      this.phaseTransitionLog = [];
+      this.bossDefeated = false;
+      this.phaseRejected = 0;
+      this.enemyProjectileSeq = 0;
+      // Pre-allocated enemy projectiles: spitter fire never allocates during a tick.
+      this.enemyProjectilePool = Array.from({length:ENEMY_PROJECTILE_POOL_SIZE}, () => ({active:false,id:null,shotSeq:0,owner:'enemy',sourceId:null,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0}));
+      this.enemyProjectilePoolCursor = 0;
+      this.enemyProjectileStats = { fired: 0, wallHits: 0, heroHits: 0 };
+      // The production roster is spawned by wave 1; an injected actorFactory (tests) keeps its actors.
+      this.enemySpawnSeq = 0;
+      beginWave(this, 1);
     }
     applyCommand(command) {
       this.seq = Math.max(this.seq, command.seq >>> 0);
       if (command.action === 'start') {
-        if (this.phase === 'title') this.phase = 'playing';
+        if (this.phase === 'title') setPhase(this, 'playing');
       } else if (command.action === 'pause') {
-        if (this.phase === 'playing') { this.phase = 'paused'; this.announcements.push({ kind: 'paused' }); }
+        if (this.phase === 'playing') { if (setPhase(this, 'paused')) this.announcements.push({ kind: 'paused' }); }
       } else if (command.action === 'resume') {
-        if (this.phase === 'paused') { this.phase = 'playing'; this.announcements.push({ kind: 'resumed' }); }
+        if (this.phase === 'paused') { if (setPhase(this, 'playing')) this.announcements.push({ kind: 'resumed' }); }
       } else if (command.action === 'restart') {
         const tick = this.tick;
         const seq = this.seq;
@@ -1432,7 +1551,9 @@
       const nextTick = this.tick + 1;
       const ordered = commands.filter(command => command.tick === nextTick).slice().sort((a, b) => a.seq - b.seq);
       for (const command of ordered) this.applyCommand(command);
-      if (this.phase === 'playing') {
+      // The hero walks whenever the run is live: the short rest between waves only pauses
+      // combat, never movement, so repositioning during the breather is real player agency.
+      if (this.phase === 'playing' || this.phase === 'rest') {
         this.playingTick += 1;
         const direction = normalized(this.moveX, this.moveY);
         const dx = direction.x * HERO_SPEED * FIXED_DT;
@@ -1445,8 +1566,14 @@
         if (direction.x || direction.y) this.hero.heading = Math.atan2(direction.y, direction.x);
         this.lastSweep = result;
         if (result.cap) this.sweepContactCap += 1;
-        stepTrainees(this);
-        advanceCombat(this);
+        if (this.phase === 'playing') {
+          stepWaves(this);
+          stepTrainees(this);
+          advanceCombat(this);
+        } else {
+          // Rest: no enemies exist, no shot is resolved, only the countdown advances.
+          stepWaves(this);
+        }
       } else {
         this.hero.vx = 0;
         this.hero.vy = 0;
@@ -1874,7 +2001,7 @@ function syncStatusAnnouncements() {
         sim.target = target;
         sim.projectilePoolCursor = (sim.projectilePool.indexOf(p) + 1) % sim.projectilePool.length;
       {
-        Object.assign(p, { id: 'hero:' + seq, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0, shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: target.muzzleX, prevY: target.muzzleY, x: target.muzzleX, y: target.muzzleY, dirX: dx / len, dirY: dy / len, speed: COMBAT_RULES.projectileSpeed, range: COMBAT_RULES.projectileRange, damage: COMBAT_RULES.damage, travelled: 0, active: true });
+        Object.assign(p, { id: 'hero:' + seq, creditedKills: 0, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0, shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: target.muzzleX, prevY: target.muzzleY, x: target.muzzleX, y: target.muzzleY, dirX: dx / len, dirY: dy / len, speed: COMBAT_RULES.projectileSpeed, range: COMBAT_RULES.projectileRange, damage: COMBAT_RULES.damage, travelled: 0, active: true });
         w.shotSeq = seq; w.ammoInMagazine -= 1; w.shots += 1; w.muzzleTick = sim.playingTick; sim.nextFirePlayingTick = sim.playingTick + COMBAT_RULES.fireIntervalTicks;
         recordCombat(sim.combatReport, 'shots', { tick: sim.playingTick, shotSeq: seq, x: p.x, y: p.y, dx: p.dirX, dy: p.dirY });
         if (w.ammoInMagazine === 0) { w.reloading = true; w.reloadTicksRemaining = COMBAT_RULES.reloadTicks; w.reloadStartedAt = sim.playingTick; w.reloadCount += 1; sim.announcements.push({ kind: 'reload_start', ammo: w.ammoInMagazine }); }
@@ -1921,6 +2048,46 @@ function syncStatusAnnouncements() {
       const pdx = p.dirX * len, pdy = p.dirY * len;
       const nx = p.x + pdx, ny = p.y + pdy;
       let hit = null;
+      // Phase 3: an enemy-owned projectile never touches enemies; it sweeps walls and the
+      // hero body only. Both branches share the same wall cast so a spitter shot stops on a
+      // building exactly like a hero round does.
+      if (p.owner === 'enemy') {
+        if (len > 0) {
+          const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
+          if (wall) hit = { t: wall.t, kind: 'wall', id: wall.obstacleId, enemy: null };
+        }
+        const heroRadius = sim.hero.radius || HERO_RADIUS;
+        const rx = p.prevX - sim.hero.x, ry = p.prevY - sim.hero.y;
+        const vx = pdx, vy = pdy;
+        const a = vx * vx + vy * vy, b = 2 * (rx * vx + ry * vy), c = rx * rx + ry * ry - heroRadius * heroRadius;
+        let ht = c <= 0 ? 0 : -1;
+        if (a > 0) {
+          const disc = b * b - 4 * a * c;
+          if (disc >= 0) {
+            const root = Math.sqrt(disc), lo = (-b - root) / (2 * a), hi = (-b + root) / (2 * a);
+            if (lo >= 0 && lo <= 1) ht = lo; else if (hi >= 0 && hi <= 1) ht = hi;
+          }
+        }
+        if (ht >= 0 && ht <= 1 && (!hit || ht <= hit.t)) {
+          if (sim.phase === 'playing') hit = { t: ht, kind: 'hero', id: 'hero', enemy: null };
+        }
+        sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null });
+        p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny;
+        p.travelled += hit ? len * hit.t : len;
+        if (hit || p.range - p.travelled <= 1e-9) {
+          p.active = false;
+          if (hit && hit.kind === 'hero') {
+            sim.enemyProjectileStats.heroHits += 1;
+            damageHero(sim, p.damage, p.sourceId);
+            recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: 'hero', id: 'hero', x: p.x, y: p.y });
+          } else if (hit) {
+            sim.enemyProjectileStats.wallHits += 1;
+            recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: 'wall', id: hit.id, x: p.x, y: p.y });
+          }
+        }
+        if (p.active) sim.projectiles[write++] = p;
+        continue;
+      }
       if (len > 0) {
         const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
         const wallT = wall ? wall.t : Infinity;
@@ -1959,10 +2126,15 @@ function syncStatusAnnouncements() {
         if (hit) {
           recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: hit.kind, id: hit.id, x: p.x, y: p.y });
           if (hit.kind === 'enemy') {
-            const e = hit.enemy, hp = Math.max(0, e.hp - COMBAT_RULES.damage); e.hp = hp;
+            const e = hit.enemy, hp = Math.max(0, e.hp - (Number.isFinite(p.damage) ? p.damage : COMBAT_RULES.damage)); e.hp = hp;
             sim.weapon.hits++; sim.weapon.lastHitTick = sim.playingTick;
             recordCombat(sim.combatReport, 'hits', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id, hp });
-            if (hp === 0) { e.alive = false; e.deadTick = sim.playingTick; sim.weapon.kills++; recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id }); }
+            if (hp === 0) {
+              if (killEnemy(sim, e, p.shotSeq) && p.owner === undefined && p.shooterId === 'hero' && p.creditedKills === 0) p.creditedKills = 1;
+            } else if (e.kind && !e.knockbackImmune) {
+              const push = GeometryService.sweepCircle(e.x, e.y, e.radius, p.dirX * 8, p.dirY * 8, sim.map.obstacles);
+              e.x = push.x; e.y = push.y;
+            }
           }
         }
       }
@@ -1985,10 +2157,11 @@ function syncStatusAnnouncements() {
     const colOf=(x)=>clamp(Math.floor(x/cell),0,cols-1), rowOf=(y)=>clamp(Math.floor(y/cell),0,rows-1);
     let hx=sim.hero.x, hy=sim.hero.y, heroKey=rowOf(hy)*cols+colOf(hx);
     let rooted=circleFree(hx,hy,HERO_RADIUS,sim.map.obstacles) && !nav.grid.blocked[heroKey];
+    let nearest=null;
     if(!rooted) {
       nav.failures++;
       // A finite search for a legal anchor, never a rewrite of hero authority.
-      let nearest=null, best=32*32+1;
+      let best=32*32+1;
       for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
         const x=col*cell+cell/2,y=row*cell+cell/2;
         const d2=(x-hx)*(x-hx)+(y-hy)*(y-hy);
@@ -2029,10 +2202,62 @@ function syncStatusAnnouncements() {
       if(!d || !Number.isFinite(d)) continue;
       const actorSpeed = Number.isFinite(e.speed) ? e.speed : COMBAT_RULES.enemySpeed; 
       if (!(actorSpeed > 0)) continue;
-      const stepDistance = Math.min(d, actorSpeed * FIXED_DT);
-      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dx/d*stepDistance,dy/d*stepDistance,sim.map.obstacles);
+      // D-13: movement intent is per kind, the displacement is always a swept circle, so a
+      // runner dash or a spitter retreat can never pass through a wall.
+      let moveX = dx, moveY = dy, moveDistance = d, speed = actorSpeed;
+      const heroDx = sim.hero.x - e.x, heroDy = sim.hero.y - e.y, heroDist = Math.hypot(heroDx, heroDy) || 1e-9;
+      if (e.kind === 'runner' && e.dashEveryTicks > 0) {
+        if (e.dashTicksRemaining > 0) {
+          speed = actorSpeed * (e.dashBoost || 1);
+          e.dashTicksRemaining -= 1;
+        } else {
+          e.dashEveryRemaining -= 1;
+          if (e.dashEveryRemaining <= 0) {
+            e.dashTicksRemaining = e.dashTicks;
+            e.dashEveryRemaining = e.dashEveryTicks;
+            speed = actorSpeed * (e.dashBoost || 1);
+          }
+        }
+      }
+      if (e.kind === 'spitter') {
+        const keep = e.keepDistance || 0;
+        if (heroDist < keep) {
+          // Retreat straight away from the hero while keeping the swept-circle guarantee.
+           if (heroDist <= GEOMETRY_EPSILON) continue;
+           moveX = -heroDx; moveY = -heroDy; moveDistance = heroDist;
+           speed = actorSpeed * (e.retreatBoost || 1);
+        } else if (heroDist <= keep + 40) { continue; }
+      }
+      // Path following never overshoots the next cell; a retreat is a plain one-tick stride.
+      const stepDistance = moveDistance === d ? Math.min(d, speed * FIXED_DT) : speed * FIXED_DT;
+      const fill = moveDistance > 0 ? 1 / moveDistance : 0;
+      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,moveX*fill*stepDistance,moveY*fill*stepDistance,sim.map.obstacles);
       e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
       e.x=result.x; e.y=result.y;
+    }
+    // D-13 attacks: melee kinds damage on contact with their cooldown; a spitter fires a
+    // pooled projectile only when it has line of sight. Injected fixtures never attack.
+    if (!injected) {
+      for (const e of sim.enemies) {
+        if (!e.alive || !(e.hp > 0) || !Number.isFinite(e.x + e.y)) continue;
+        if (e.attackCooldownRemaining > 0) e.attackCooldownRemaining -= 1;
+        if (e.fireCooldownRemaining > 0) e.fireCooldownRemaining -= 1;
+        const reach = e.radius + HERO_RADIUS + 6;
+        const distance = Math.hypot(e.x - sim.hero.x, e.y - sim.hero.y);
+        if (e.kind === 'spitter') {
+          if (e.fireCooldownRemaining === 0 && distance <= (ENEMY_TYPES.spitter.projectileRange || 620)
+              && GeometryService.hasLineOfSight(e.x, e.y, sim.hero.x, sim.hero.y, sim.map.obstacles)) {
+            fireEnemyProjectile(sim, e);
+          }
+          continue;
+        }
+        if (e.attackDamage > 0 && distance <= reach && e.attackCooldownRemaining === 0) {
+          damageHero(sim, e.attackDamage, e.id);
+          e.attackCooldownRemaining = e.attackCooldownTicks || 45;
+        }
+      }
+      // Boss ability state machine (charge/slam/summon, D-07..D-11) is owned by 03-02; until it
+      // lands the boss closes the wave with its melee profile like any other chaser.
     }
     // No-melee Phase 2-01: trainees stop at a body-radius stand-off from the hero
     // instead of walking onto the player. Resolve positions deterministically in id
@@ -2074,13 +2299,263 @@ function syncStatusAnnouncements() {
   function stepTrainees(sim) {
     updateEnemies(sim);
   }
+  // ---------------------------------------------------------------- Phase 3 combat core
+  const REST_TICKS_BETWEEN_WAVES = 120;
+  const ENEMY_PROJECTILE_POOL_SIZE = 96;
+  const WAVE_QUEUE_CACHE = new Map();
+  function waveQueue(index) {
+    const def = WAVE_TABLE[index];
+    if (!def) return [];
+    const cached = WAVE_QUEUE_CACHE.get(index);
+    if (cached) return cached;
+    const kinds = SPAWN_ORDER.filter(kind => (def[kind] || 0) > 0);
+    const queue = [];
+    const used = {};
+    const total = kinds.reduce((sum, kind) => sum + def[kind], 0);
+    for (let i = 0; i < total; i += 1) {
+      let best = kinds[0], bestScore = Infinity;
+      for (const kind of kinds) {
+        // Proportional interleave: the kind with the largest remaining share of its
+        // quota is spawned next, so every kind is spread across the wave.
+        const score = (used[kind] || 0) / def[kind];
+        if (score < bestScore) { bestScore = score; best = kind; }
+      }
+      used[best] = (used[best] || 0) + 1;
+      queue.push(best);
+    }
+    // The boss always closes the wave.
+    const bossAt = queue.indexOf('boss');
+    if (bossAt >= 0) { queue.splice(bossAt, 1); queue.push('boss'); }
+    WAVE_QUEUE_CACHE.set(index, queue);
+    return queue;
+  }
+  function liveWaveEnemyCount(sim) {
+    let alive = 0;
+    for (const e of sim.enemies) if (e.alive && e.hp > 0 && typeof e.waveIndex === 'number') alive += 1;
+    return alive;
+  }
+  function spawnCellCache(sim, radius) {
+    const cache = sim.wave.cells;
+    const heroKey = (Math.floor(sim.hero.x / NAV_CELL) << 16) ^ Math.floor(sim.hero.y / NAV_CELL);
+    if (cache && cache.radius === radius && cache.heroKey === heroKey && cache.list) return cache;
+    const grid = MapValidator.clearanceGrid(sim.map, radius);
+    const field = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
+    const list = [];
+    for (let row = 0; row < grid.rows; row += 1) {
+      for (let col = 0; col < grid.columns; col += 1) {
+        if (!field.visited[row * grid.columns + col]) continue;
+        const x = col * NAV_CELL + NAV_CELL / 2, y = row * NAV_CELL + NAV_CELL / 2;
+        if (!circleFree(x, y, radius, sim.map.obstacles)) continue;
+        const distance = Math.hypot(x - sim.hero.x, y - sim.hero.y);
+        if (distance < SPAWN_MIN_HERO_DISTANCE) continue;
+        list.push({ x, y, distance });
+      }
+    }
+    list.sort((a, b) => (a.distance - b.distance) || (a.y - b.y) || (a.x - b.x));
+    sim.wave.cells = { radius, heroKey, list };
+    return sim.wave.cells;
+  }
+  // D-16: spawn randomness is derived from run seed + wave + spawn ordinal, never Math.random,
+  // so a 30/60/120 Hz replay of the same command stream places identical bodies.
+  function findSpawnSpot(sim, kind) {
+    const def = ENEMY_TYPES[kind];
+    const cache = spawnCellCache(sim, def.radius);
+    const list = cache.list;
+    if (!list.length) return null;
+    const rng = new PRNG(mix32(mix32(sim.runSeed >>> 0) ^ tagHash('wave-spawn:' + sim.wave.index + ':' + sim.wave.spawnCursor)));
+    for (let attempt = 0; attempt < SPAWN_SAMPLE_TRIES; attempt += 1) {
+      const cell = list[rng.int(0, list.length - 1)];
+      if (!cell) continue;
+      // Reject a spot that would drop the body straight into another body.
+      let clear = true;
+      for (const e of sim.enemies) {
+        if (!e.alive || !(e.hp > 0)) continue;
+        if ((e.x - cell.x) ** 2 + (e.y - cell.y) ** 2 < (e.radius + def.radius + 4) ** 2) { clear = false; break; }
+      }
+      if (!clear) continue;
+      if (!circleFree(cell.x, cell.y, def.radius, sim.map.obstacles)) continue;
+      return { x: cell.x, y: cell.y };
+    }
+    return null;
+  }
+  function farthestSpawnSpot(sim, kind) {
+    const def = ENEMY_TYPES[kind];
+    const cache = spawnCellCache(sim, def.radius);
+    const list = cache.list;
+    return list.length ? { x: list[list.length - 1].x, y: list[list.length - 1].y } : null;
+  }
+  function spawnEnemyAt(sim, kind, x, y) {
+    const def = ENEMY_TYPES[kind];
+    sim.enemySpawnSeq = (sim.enemySpawnSeq || 0) + 1;
+    const seq = sim.enemySpawnSeq;
+    const id = (kind === 'boss' ? 'boss-' : (kind === 'summon' ? 'summon-' : kind + '-')) + String(seq).padStart(4, '0');
+    const enemy = {
+      id, kind, x, y, prevX: x, prevY: y, vx: 0, vy: 0,
+      radius: def.radius, hp: def.maxHp, maxHp: def.maxHp, alive: true, deadTick: -1,
+      speed: def.speed, xp: def.xp || 0, waveIndex: sim.wave.index, spawnSeq: seq,
+      attackCooldownRemaining: def.attackCooldownTicks || 0,
+      attackCooldownTicks: def.attackCooldownTicks || 0,
+      attackDamage: def.attackDamage || 0,
+      knockbackImmune: def.knockbackImmune === true,
+      summoned: def.summoned === true,
+      dashEveryTicks: def.dashEveryTicks || 0, dashEveryRemaining: def.dashEveryTicks || 0,
+      dashTicks: def.dashTicks || 0, dashTicksRemaining: 0, dashBoost: def.dashBoost || 1,
+      fireCooldownTicks: def.fireCooldownTicks || 0, fireCooldownRemaining: def.fireCooldownTicks || 0,
+      keepDistance: def.keepDistance || 0, retreatBoost: def.retreatBoost || 1
+    };
+    sim.enemies.push(enemy);
+    if (kind === 'boss') sim.boss = enemy;
+    return enemy;
+  }
+  function spawnSummons(sim, boss, count) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i / count) * Math.PI * 2;
+      const distance = boss.radius + 44;
+      const x = boss.x + Math.cos(angle) * distance, y = boss.y + Math.sin(angle) * distance;
+      if (!circleFree(x, y, ENEMY_TYPES.summon.radius, sim.map.obstacles)) continue;
+      const enemy = spawnEnemyAt(sim, 'summon', x, y);
+      enemy.waveIndex = sim.wave.index;
+    }
+  }
+  // Fires one spitter round. The projectile comes from a fixed pool, so a wave does not
+  // allocate; it joins sim.projectiles for the shared sweep in stepProjectiles.
+  function fireEnemyProjectile(sim, enemy) {
+    const def = ENEMY_TYPES[enemy.kind];
+    if (!def || !def.projectileSpeed) return false;
+    const pool = sim.enemyProjectilePool;
+    let slot = null;
+    for (let i = 0; i < pool.length; i += 1) {
+      const candidate = (sim.enemyProjectilePoolCursor + i) % pool.length;
+      if (!pool[candidate].active) { slot = pool[candidate]; break; }
+    }
+    if (!slot) { sim.enemyProjectileStats.overflow = (sim.enemyProjectileStats.overflow || 0) + 1; return false; }
+    const dx = sim.hero.x - enemy.x, dy = sim.hero.y - enemy.y, len = Math.hypot(dx, dy);
+    if (!(len > 0) || !Number.isFinite(len)) return false;
+    sim.enemyProjectileSeq += 1;
+    // Negative sequence space keeps enemy ids disjoint from hero shotSeq (which starts at 1).
+    const seq = -sim.enemyProjectileSeq;
+    slot.active = true; slot.id = 'enemy:' + seq; slot.shotSeq = seq; slot.owner = 'enemy';
+    slot.sourceId = enemy.id;
+    slot.prevX = enemy.x + dx / len * (def.muzzleOffset || 0);
+    slot.prevY = enemy.y + dy / len * (def.muzzleOffset || 0);
+    slot.x = slot.prevX; slot.y = slot.prevY;
+    slot.dirX = dx / len; slot.dirY = dy / len;
+    slot.speed = def.projectileSpeed; slot.range = def.projectileRange; slot.travelled = 0;
+    slot.damage = def.projectileDamage;
+    sim.enemyProjectilePoolCursor = (pool.indexOf(slot) + 1) % pool.length;
+    sim.projectiles.push(slot);
+    sim.enemyProjectileStats.fired += 1;
+    enemy.fireCooldownRemaining = def.fireCooldownTicks;
+    return true;
+  }
+  function stepWaves(sim) {
+    if (sim.wavesEnabled !== true) return;
+    if (sim.phase === 'rest') {
+      if (sim.wave.restTicksRemaining > 0) sim.wave.restTicksRemaining -= 1;
+      if (sim.wave.restTicksRemaining <= 0) {
+        if (sim.wave.index >= WAVE_TABLE.length - 1) { finishRun(sim, 'victory'); return; }
+        beginWave(sim, sim.wave.index + 1);
+        setPhase(sim, 'playing');
+      }
+      return;
+    }
+    if (sim.phase !== 'playing') return;
+    const def = WAVE_TABLE[sim.wave.index];
+    if (!def) return;
+    if (sim.wave.spawnRemaining <= 0) { checkWaveClear(sim); return; }
+    if (sim.wave.spawnTimer > 0) { sim.wave.spawnTimer -= 1; if (sim.wave.spawnTimer > 0) return; }
+    if (liveWaveEnemyCount(sim) >= def.maxAlive) { sim.wave.spawnTimer = 1; return; }
+    const queue = waveQueue(sim.wave.index);
+    const kind = queue[sim.wave.spawnCursor];
+    if (!kind) { sim.wave.spawnRemaining = 0; checkWaveClear(sim); return; }
+    const spot = findSpawnSpot(sim, kind);
+    if (!spot) {
+      sim.wave.spawnRetries += 1;
+      if (sim.wave.spawnRetries >= SPAWN_MAX_RETRIES) {
+        const forced = farthestSpawnSpot(sim, kind);
+        if (forced) { spawnEnemyAt(sim, kind, forced.x, forced.y); sim.wave.spawnCursor += 1; sim.wave.spawnRemaining -= 1; sim.wave.spawned += 1; sim.wave.spawnRetries = 0; sim.wave.spawnTimer = def.spawnIntervalTicks; checkWaveClear(sim); }
+        else { sim.wave.spawnRetries = 0; sim.wave.spawnTimer = SPAWN_RETRY_TICKS; }
+      } else sim.wave.spawnTimer = SPAWN_RETRY_TICKS;
+      return;
+    }
+    spawnEnemyAt(sim, kind, spot.x, spot.y);
+    sim.wave.spawnCursor += 1;
+    sim.wave.spawnRemaining -= 1;
+    sim.wave.spawned += 1;
+    sim.wave.spawnRetries = 0;
+    sim.wave.spawnTimer = def.spawnIntervalTicks;
+    checkWaveClear(sim);
+  }
+  function checkWaveClear(sim) {
+    if (sim.wave.spawnRemaining > 0 || sim.wave.enemiesRemaining > 0) return;
+    if (liveWaveEnemyCount(sim) > 0) return;
+    if (sim.phase !== 'playing') return;
+    if (sim.wave.index >= WAVE_TABLE.length - 1) { finishRun(sim, 'victory'); return; }
+    sim.wave.restTicksRemaining = REST_TICKS_BETWEEN_WAVES;
+    setPhase(sim, 'rest');
+  }
+  function finishRun(sim, kind) {
+    if (sim.phase === 'victory' || sim.phase === 'defeat') return;
+    sim.result.shown = true;
+    sim.result.kind = kind;
+    sim.result.tick = sim.playingTick;
+    sim.result.waveReached = sim.wave.index;
+    sim.result.survivalSeconds = sim.playingTick / FIXED_HZ;
+    setPhase(sim, kind);
+  }
+  function grantXp(sim, amount) {
+    const p = sim.progress;
+    p.xp += amount;
+    while (p.xp >= p.xpToNext) {
+      p.xp -= p.xpToNext;
+      p.level += 1;
+      p.pendingLevelUps += 1;
+      p.levelUpSeq += 1;
+      p.xpToNext = Math.round(p.xpToNext * 1.25);
+    }
+    // 03-01 records progression only; the level-up phase and its three choices are wired in 03-03.
+  }
+  function killEnemy(sim, enemy, shotSeq) {
+    if (!enemy || !enemy.alive) return false;
+    enemy.alive = false;
+    // Weapon kill credit belongs to this single lethal transition. A pooled shot can hit
+    // only once and a repeated fixture kill of the same body returns above.
+    sim.weapon.kills += 1;
+    sim.weapon.lastKillTick = sim.playingTick;
+    enemy.hp = 0;
+    enemy.deadTick = sim.playingTick;
+    enemy.vx = 0; enemy.vy = 0;
+    recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: shotSeq === undefined ? -1 : shotSeq, enemyId: enemy.id });
+    if (enemy.kind === 'boss') {
+      sim.bossDefeated = true;
+      sim.boss = sim.boss === enemy ? null : sim.boss;
+    }
+    if (typeof enemy.waveIndex === 'number') sim.wave.enemiesRemaining = Math.max(0, sim.wave.enemiesRemaining - 1);
+    grantXp(sim, enemy.xp !== undefined ? enemy.xp : (ENEMY_TYPES[enemy.kind] || ENEMY_TYPES.walker).xp || 0);
+    return true;
+  }
+  function damageHero(sim, amount, sourceId) {
+    const hero = sim.hero;
+    if (sim.phase !== 'playing') return 0;
+    const damage = Number.isFinite(amount) && amount > 0 ? amount : 0;
+    if (damage === 0) return 0;
+    const before = hero.hp;
+    hero.hp = Math.max(0, hero.hp - damage);
+    hero.lastDamageTick = sim.playingTick;
+    sim.stats.heroHp = hero.hp;
+    sim.stats.lastDamageSource = sourceId || null;
+    sim.announcements.push({ kind: 'hero_hurt', hp: hero.hp, sourceId: sourceId || null });
+    if (hero.hp === 0 && before > 0) finishRun(sim, 'defeat');
+    return before - hero.hp;
+  }
   function resetForNewRun(map, phase) {
     const oldStickPointerId = touchUI.stickPointerId;
     if (oldStickPointerId !== null) touchUI.log('restart-owner-release', oldStickPointerId);
     touchUI.stickPointerId = null;
     touchUI.captureOwner = null;
     releaseTouchCapture(oldStickPointerId);
-    simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase });
+    // The production run is the only place the wave director is switched on.
+    simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase, waves: true });
     testEntities = simulation.enemies;
     camera = new Camera(map);
     input.reset();
@@ -2655,10 +3130,10 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       fps: Math.round(fps),
       tick: simulation.tick,
       hero: { x: simulation.hero.x, y: simulation.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
-      pickups: [],
+      pickups: simulation.pickups.map(pickup => ({ id: pickup.id, kind: pickup.kind, x: pickup.x, y: pickup.y, value: pickup.value })),
       enemies: simulation.enemies.map(entity => {
       const point = worldToScreen(entity.x, entity.y);
-      return { id:entity.id,kind:entity.kind||'enemy',fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
+      return { id:entity.id,kind:entity.kind||'enemy',summoned:entity.summoned===true,waveIndex:entity.waveIndex===undefined?null:entity.waveIndex,fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
     }),
     projectileCount: simulation.projectiles.length, ammoInMagazine: simulation.weapon.ammoInMagazine,
     reloading: simulation.weapon.reloading, shots: simulation.weapon.shots, hits: simulation.weapon.hits, kills: simulation.weapon.kills,
@@ -2680,6 +3155,19 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       replayHash: simulation.lastReplayHash,
       lifecycle: Object.assign({}, lifecycleCounters),
       muted: Boolean(GAME.muted)
+      ,
+      // Phase 3 additions (append-only; no Phase 2 key is renamed or removed).
+      wave: { index: simulation.wave.index, enemiesRemaining: simulation.wave.enemiesRemaining, spawnRemaining: simulation.wave.spawnRemaining, spawnCursor: simulation.wave.spawnCursor, spawned: simulation.wave.spawned, restTicksRemaining: simulation.wave.restTicksRemaining },
+      boss: simulation.boss ? { kind: simulation.boss.kind, hp: simulation.boss.hp, maxHp: simulation.boss.maxHp, alive: simulation.boss.alive } : null,
+      xp: simulation.progress.xp,
+      level: simulation.progress.level,
+      xpToNext: simulation.progress.xpToNext,
+      pendingLevelUps: simulation.progress.pendingLevelUps,
+      upgrades: Object.assign({}, simulation.progress.levels),
+      heroMaxHp: simulation.hero.maxHp,
+      phaseTransitionCount: simulation.phaseTransitionCount || 0,
+      result: { shown: simulation.result.shown, kind: simulation.result.kind, waveReached: simulation.result.waveReached, survivalSeconds: simulation.result.survivalSeconds },
+      enemyProjectileStats: Object.assign({}, simulation.enemyProjectileStats)
     };
   }
 
@@ -3583,7 +4071,7 @@ if (!best) return violation('no-reachable-target');
     const baseLayout = map;
     const lanes = [{ name: 'east-hold', moveX: 1, moveY: 0 }, { name: 'west-orbit', moveX: -1, moveY: 0 }, { name: 'south-pass', moveX: 0, moveY: 1 }, { name: 'north-pass', moveX: 0, moveY: -1 }];
     const laneMoves = [[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]];
-    const findLane = () => { for (const [mx, my] of laneMoves) { for (const off of [470, 380, 300, 220, 680, 830]) { const probe = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); const ts = probe.enemies.filter(e => /^trainee-/.test(String(e.id))); if (ts.length !== 6) continue; const cx = ts.reduce((s, e) => s + e.x, 0) / ts.length, cy = ts.reduce((s, e) => s + e.y, 0) / ts.length; const hx = cx + mx * off, hy = my ? cy + my * off : cy - 30; if (hx < 40 || hy < 40 || hx > WORLD_W - 40 || hy > WORLD_H - 40) continue; const still = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); still.hero.x = hx; still.hero.y = hy; let fired = 0, contact = 0, killed = 0; for (let i = 0; i < 160; i++) { still.step([{ tick: still.tick + 1, seq: still.seq + 1, action: 'move', a: 0, b: 0 }]); fired = still.weapon.shots; contact += still.recentProjectileContacts.filter(c => c.hit === 'enemy').length; killed = still.weapon.kills; if (killed >= 6) break; } if (!(fired > 0 && contact > 0 && killed > 0)) continue; for (const off2 of [120, 220, 330, 60, 420]) { const sim = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); sim.hero.x = hx + (mx || 1) * off2; sim.hero.y = hy; let f2 = 0, c2 = 0, k2 = 0; if (mx === 0 || my !== 0) { sim.hero.x = hx; sim.hero.y = hy + (my || 1) * off2; } for (let i = 0; i < 160; i++) { sim.step([{ tick: sim.tick + 1, seq: sim.seq + 1, action: 'move', a: mx, b: my }]); f2 = sim.weapon.shots; c2 += sim.recentProjectileContacts.filter(c => c.hit === 'enemy').length; k2 = sim.weapon.kills; if (k2 >= 4 || c2 >= 6) break; } if (f2 >= 8 && c2 > 0 && k2 > 0) return { name: (mx || my || 'still') + '-' + off2, mx, my, off: off2, hx: sim.hero.x, hy: sim.hero.y }; } } } return null; };
+    const findLane = () => { for (const [mx, my] of laneMoves) { for (const off of [470, 380, 300, 220, 680, 830]) { const probe = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); const ts = probe.enemies.filter(e => /^trainee-/.test(String(e.id))); if (ts.length !== 6) continue; const cx = ts.reduce((s, e) => s + e.x, 0) / ts.length, cy = ts.reduce((s, e) => s + e.y, 0) / ts.length; const hx = cx + mx * off, hy = my ? cy + my * off : cy - 30; if (hx < 40 || hy < 40 || hx > WORLD_W - 40 || hy > WORLD_H - 40) continue; const still = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); still.hero.x = hx; still.hero.y = hy; let fired = 0, contact = 0, killed = 0; for (let i = 0; i < 160; i++) { still.step([{ tick: still.tick + 1, seq: still.seq + 1, action: 'move', a: 0, b: 0 }]); fired = still.weapon.shots; contact += still.recentProjectileContacts.filter(c => c.hit === 'enemy').length; killed = still.weapon.kills; if (killed >= 6) break; } if (!(fired > 0 && contact > 0 && killed > 0)) continue; for (const off2 of [120, 220, 330, 60, 420]) { const sim = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); sim.hero.x = hx + (mx || 1) * off2; sim.hero.y = hy; let f2 = 0, c2 = 0, k2 = 0; if (mx === 0 || my !== 0) { sim.hero.x = hx; sim.hero.y = hy + (my || 1) * off2; } for (let i = 0; i < 160; i++) { sim.step([{ tick: sim.tick + 1, seq: sim.seq + 1, action: 'move', a: mx, b: my }]); f2 = sim.weapon.shots; c2 += sim.recentProjectileContacts.filter(c => c.hit === 'enemy').length; k2 = sim.weapon.kills; if (k2 >= 4 || c2 >= 6) break; } if (f2 >= 8 && c2 > 0 && k2 > 0) return { name: (mx || my || 'still') + '-' + off2, mx, my, off: off2, hx: sim.hero.x, hy: sim.hero.y }; } } } return null; };
     const chosenLane = findLane(); if (!chosenLane) throw new Error('no clear trainee combat lane found');
     const routes = [0, 1, 2].map(i => ({ name: 'lane-' + (i + 1) + '-' + chosenLane.name + '/render1of10', moveX: chosenLane.mx, moveY: chosenLane.my, hx: chosenLane.hx, hy: chosenLane.hy, renderEveryN: 10 }));
     const live = document.createElement('canvas'); live.width = VIEW_W; live.height = VIEW_H;
@@ -3598,7 +4086,7 @@ if (!best) return violation('no-reachable-target');
     try {
       for (let r = 0; r < 3; r += 1) {
         const route = routes[r % routes.length];
-        simulation = new FixedStepSimulation({ map: layout, runSeed: layout.runSeed, phase: 'playing' });
+        simulation = new FixedStepSimulation({ map: layout, runSeed: layout.runSeed, phase: 'playing', training: true });
         // Harness only positions the hero; no trainee is moved or replaced. Standing beside the nearest real trainee puts the room's six real enemies in weapon range for unmodified combat code.
         const traineesNow = simulation.enemies.filter(e => /^trainee-/.test(String(e.id))); let nearest=null, nearestD=Infinity; for (const e of traineesNow) { const d=Math.hypot(e.x-layout.spawn.x,e.y-layout.spawn.y); if (d<nearestD) { nearestD=d; nearest=e; } }
         simulation.hero.x = route.hx; simulation.hero.y = route.hy;
@@ -3940,7 +4428,7 @@ if (!best) return violation('no-reachable-target');
       return result;
     },
     resetLive() {
-      simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed });
+      simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed, training: true });
       camera = new Camera(runController.map);
       input.reset();
       accumulator = 0;
@@ -4520,6 +5008,207 @@ if (!best) return violation('no-reachable-target');
     api.runPerformanceWithLive=function(){const stress=runStressFixture();let live;try{live=runLiveCombatPerformance();}finally{layoutFix=null;simulation=savedSimRef;savedSimRef=null;}return {stress,live,ok:stress.failures.length===0&&live.ok,stressFailures:stress.failures.length};};
     window.__phase2Test=api;
     window.__phase1Test=api;
+  }
+  // D-32: the phase 3 fixture surface exists only under a #test URL, exactly like Phase 2.
+  if (location.hash.indexOf('test') >= 0) {
+    window.__phase3Test = {
+      // Builds a throwaway simulation with the wave director on, so a fixture can spawn a
+      // named kind without disturbing the live run.
+      makeWaveSim(options) {
+        const opts = options || {};
+        const map = opts.map || runController.map;
+        const sim = new FixedStepSimulation({ map, runSeed: opts.runSeed === undefined ? (map.runSeed >>> 0) : (opts.runSeed >>> 0), phase: opts.phase || 'playing', waves: opts.waves !== false, training: false });
+        if (opts.disableWaves === true) sim.wavesEnabled = false;
+        if (opts.heroX !== undefined) sim.hero.x = opts.heroX;
+        if (opts.heroY !== undefined) sim.hero.y = opts.heroY;
+        return sim;
+      },
+      spawnKind(sim, kind, x, y) {
+        if (!sim || !ENEMY_TYPES[kind]) return null;
+        const enemy = spawnEnemyAt(sim, kind, x, y);
+        return enemy ? { id: enemy.id, kind: enemy.kind, x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp, radius: enemy.radius, speed: enemy.speed } : null;
+      },
+      rawEnemy(sim, enemyId) { return sim ? (sim.enemies.find(candidate => String(candidate.id) === String(enemyId)) || null) : null; },
+      spawnBoss(sim, x, y) { return this.spawnKind(sim, 'boss', x, y); },
+      setHeroHp(sim, value) {
+        if (!sim) return null;
+        sim.hero.hp = clamp(Number(value) || 0, 0, sim.hero.maxHp);
+        return sim.hero.hp;
+      },
+      grantXp(sim, amount) { if (sim) grantXp(sim, Number(amount) || 0); return sim ? { xp: sim.progress.xp, level: sim.progress.level, pendingLevelUps: sim.progress.pendingLevelUps } : null; },
+      kill(sim, enemyId) {
+        if (!sim) return false;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        return enemy ? killEnemy(sim, enemy, -1) : false;
+      },
+      setHeroPosition(sim, x, y) {
+        if (!sim) return null;
+        sim.hero.x = Number(x) || 0; sim.hero.y = Number(y) || 0;
+        sim.hero.prevX = sim.hero.x; sim.hero.prevY = sim.hero.y;
+        return { x: sim.hero.x, y: sim.hero.y };
+      },
+      setHeroMaxHp(sim, value) {
+        if (!sim) return null;
+        const max = Math.max(1, Number(value) || 1);
+        sim.hero.maxHp = max; sim.hero.hp = max;
+        sim.stats.heroHp = max;
+        return max;
+      },
+      setEnemyHp(sim, enemyId, hp) {
+        if (!sim) return null;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        if (!enemy) return null;
+        enemy.hp = Math.max(1, Number(hp) || 1);
+        enemy.maxHp = Math.max(enemy.hp, enemy.maxHp);
+        return enemy.hp;
+      },
+      enemy(sim, enemyId) {
+        if (!sim) return null;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        if (!enemy) return null;
+        return {
+          id: enemy.id, kind: enemy.kind, x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp,
+          radius: enemy.radius, speed: enemy.speed, xp: enemy.xp, alive: enemy.alive === true && enemy.hp > 0,
+          attackDamage: enemy.attackDamage, attackCooldownRemaining: enemy.attackCooldownRemaining,
+          attackCooldownTicks: enemy.attackCooldownTicks, dashTicksRemaining: enemy.dashTicksRemaining || 0,
+          fireCooldownRemaining: enemy.fireCooldownRemaining || 0, keepDistance: enemy.keepDistance || 0,
+          knockbackImmune: enemy.knockbackImmune === true, waveIndex: enemy.waveIndex
+        };
+      },
+      // Fixture control: the cooldown gate stays production-owned, the fixture only clears it so a
+      // single tick produces the shot instead of waiting 150 ticks.
+      armSpitter(sim, enemyId) {
+        if (!sim) return false;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        if (!enemy || enemy.kind !== 'spitter') return false;
+        enemy.fireCooldownRemaining = 0;
+        return true;
+      },
+      // Fixture control: calls the production emitter directly, so the projectile and its wall
+      // resolution are the real ones; only the line-of-sight admission check is bypassed.
+      fireEnemy(sim, enemyId) {
+        if (!sim) return false;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        return enemy ? fireEnemyProjectile(sim, enemy) : false;
+      },
+      overlaps(sim, x, y, radius) {
+        if (!sim) return null;
+        return GeometryService.overlaps(Number(x), Number(y), Number(radius), sim.map.obstacles);
+      },
+      hasLineOfSight(sim, ax, ay, bx, by) {
+        if (!sim) return null;
+        return GeometryService.hasLineOfSight(Number(ax), Number(ay), Number(bx), Number(by), sim.map.obstacles);
+      },
+      // Finds a solid building with open, unoccluded-by-anything-else ground on both faces, so a
+      // projectile fired from one side must meet the wall on its way to the other.
+      findWallPair(sim) {
+        if (!sim) return null;
+        const obstacles = sim.map.obstacles;
+        for (const obstacle of obstacles) {
+          if (obstacle.w < 56 || obstacle.h < 56) continue;
+          if (obstacle.x <= 0 || obstacle.y <= 0) continue;
+          const midY = obstacle.y + obstacle.h / 2;
+          const left = { x: obstacle.x - 40, y: midY };
+          const right = { x: obstacle.x + obstacle.w + 40, y: midY };
+          if (!circleFree(left.x, left.y, 30, obstacles)) continue;
+          if (!circleFree(right.x, right.y, 30, obstacles)) continue;
+          if (GeometryService.hasLineOfSight(left.x, left.y, right.x, right.y, obstacles)) continue;
+          return { obstacleId: obstacle.id, thickness: obstacle.w, left, right, separation: right.x - left.x };
+        }
+        return null;
+      },
+      // Steps the simulation with an idle hero and reports how far one body travelled, so a per-tick
+      // speed comparison is measured from production displacement rather than from the table.
+      travel(sim, enemyId, ticks) {
+        if (!sim) return null;
+        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
+        if (!enemy) return null;
+        const count = Math.max(1, Math.floor(Number(ticks) || 1));
+        const start = { x: enemy.x, y: enemy.y };
+        let maxStep = 0, dashTicks = 0;
+        for (let i = 0; i < count; i += 1) {
+          const px = enemy.x, py = enemy.y;
+          sim.step([]);
+          maxStep = Math.max(maxStep, Math.hypot(enemy.x - px, enemy.y - py));
+          if (enemy.dashTicksRemaining > 0) dashTicks += 1;
+          if (!(enemy.hp > 0)) break;
+        }
+        return {
+          ticks: count, distance: Math.hypot(enemy.x - start.x, enemy.y - start.y),
+          maxStep, dashTicks, dashRemaining: enemy.dashTicksRemaining || 0,
+          alive: enemy.hp > 0, start, end: { x: enemy.x, y: enemy.y }
+        };
+      },
+      // A waves-enabled replay schedule: identical command buckets stepped at a chosen frame rate,
+      // returning the hash chain so 30/60/120 Hz can be compared tick for tick.
+      runWaveReplay(options) {
+        const opts = options || {};
+        const seed = (Number(opts.seed) || 0x51c1a2026) >>> 0;
+        const ticks = clamp(Math.floor(Number(opts.ticks) || 1800), 60, 3600);
+        const hz = opts.hz === undefined ? 0 : Math.max(0, Number(opts.hz) || 0);
+        const accepted = MapAcceptance.generateValidated(seed, null, {});
+        if (!accepted.ok) return { ok: false, error: 'map rejected for seed ' + seed };
+        const map = accepted.map;
+        const script = makeReplayScript(ticks);
+        const sim = new FixedStepSimulation({ map, runSeed: map.runSeed, phase: 'title', waves: true, runManifest: { newRun: true, runSeed: map.runSeed, previousSpawn: null } });
+        const checkpoints = [];
+        const record = () => { if (sim.tick % 60 === 0 || sim.tick === ticks) checkpoints.push({ tick: sim.tick, hash: sim.lastReplayHash || combatHash(sim) }); };
+        let frames = 0;
+        if (hz === 0) {
+          for (let tick = 1; tick <= ticks; tick += 1) { sim.step(script.buckets[tick]); record(); }
+        } else {
+          let accumulator = 0;
+          const maxFrames = Math.ceil(ticks * hz / FIXED_HZ) + hz + 2;
+          while (sim.tick < ticks && frames < maxFrames) {
+            accumulator += 1 / hz;
+            let steps = 0;
+            while (accumulator + 1e-12 >= FIXED_DT && sim.tick < ticks && steps < MAX_CATCHUP_STEPS) {
+              sim.step(script.buckets[sim.tick + 1]);
+              accumulator -= FIXED_DT;
+              steps += 1;
+              record();
+            }
+            frames += 1;
+          }
+        }
+        return {
+          ok: true, seed, ticks, hz, frames, tick: sim.tick, finalHash: sim.lastReplayHash || combatHash(sim),
+          checkpoints, wave: { index: sim.wave.index, spawned: sim.wave.spawned, spawnRemaining: sim.wave.spawnRemaining, enemiesRemaining: sim.wave.enemiesRemaining },
+          enemies: sim.enemies.filter(enemy => enemy.alive && enemy.hp > 0).length
+        };
+      },
+      tick(sim, commands) { if (sim) sim.step(commands || []); return sim ? combatHash(sim) : null; },
+      hash(sim) { return sim ? combatHash(sim) : null; },
+      snapshot(sim) {
+        const target = sim || simulation;
+        return {
+          phase: target.phase,
+          tick: target.tick,
+          playingTick: target.playingTick,
+          wave: {
+            index: target.wave.index, enemiesRemaining: target.wave.enemiesRemaining, spawnRemaining: target.wave.spawnRemaining,
+            spawnCursor: target.wave.spawnCursor, spawned: target.wave.spawned, spawnRetries: target.wave.spawnRetries,
+            restTicksRemaining: target.wave.restTicksRemaining
+          },
+          progress: { xp: target.progress.xp, level: target.progress.level, xpToNext: target.progress.xpToNext, pendingLevelUps: target.progress.pendingLevelUps },
+          hero: { x: target.hero.x, y: target.hero.y, hp: target.hero.hp, maxHp: target.hero.maxHp },
+          weapon: { shots: target.weapon.shots, hits: target.weapon.hits, kills: target.weapon.kills, ammoInMagazine: target.weapon.ammoInMagazine, reloading: target.weapon.reloading, reloadCount: target.weapon.reloadCount },
+          enemyProjectileStats: Object.assign({}, target.enemyProjectileStats),
+          bossDefeated: target.bossDefeated === true,
+          phaseTransitionCount: target.phaseTransitionCount || 0,
+          phaseTransitionLog: (target.phaseTransitionLog || []).slice(-16),
+          enemies: target.enemies.map(enemy => ({ id: enemy.id, kind: enemy.kind || 'enemy', x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp, radius: enemy.radius, speed: enemy.speed, alive: enemy.alive, summoned: enemy.summoned === true, waveIndex: enemy.waveIndex === undefined ? null : enemy.waveIndex, dashTicksRemaining: enemy.dashTicksRemaining || 0, fireCooldownRemaining: enemy.fireCooldownRemaining || 0, attackCooldownRemaining: enemy.attackCooldownRemaining || 0 })),
+          projectiles: target.projectiles.filter(p => p.active).map(p => ({ id: p.id, owner: p.owner || 'hero', sourceId: p.sourceId || null, x: p.x, y: p.y, damage: p.damage })),
+          pickups: target.pickups.map(p => ({ id: p.id, kind: p.kind, x: p.x, y: p.y, value: p.value }))
+        };
+      },
+      tables: {
+        wave: WAVE_TABLE.map((row, index) => row ? { index, walker: row.walker, runner: row.runner, heavy: row.heavy, spitter: row.spitter, boss: row.boss, spawnIntervalTicks: row.spawnIntervalTicks, maxAlive: row.maxAlive } : null),
+        enemies: Object.keys(ENEMY_TYPES).reduce((acc, key) => { acc[key] = Object.assign({}, ENEMY_TYPES[key]); return acc; }, {})
+      },
+      constants: { FIXED_HZ, FIXED_DT, HERO_RADIUS, HERO_SPEED, SPAWN_MIN_HERO_DISTANCE, REST_TICKS_BETWEEN_WAVES },
+      internals: { FixedStepSimulation, GeometryService, MapValidator, MapData, MapAcceptance, PRNG, makeReplayScript, circleFree, WORLD_W, WORLD_H, NAV_CELL }
+    };
   }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;

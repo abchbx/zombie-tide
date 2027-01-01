@@ -1,0 +1,24 @@
+{
+  "tool": "game_studio_build",
+  "server": "C:/Users/Administrator/.dsh/profiles/desktop/node_modules/@zseven-w/dsh-game-studio/plugins/game-studio/scripts/mcp-server.mjs",
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase3-impl\\\\feicheng-shichao\",\n  \"buildId\": \"181e6c7254aa\",\n  \"bytes\": 342187,\n  \"artifact\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase3-impl\\\\feicheng-shichao\\\\dist\\\\index.html\"\n}"
+        }
+      ],
+      "structuredContent": {
+        "project": "D:\\Personal\\game\\.worktrees\\phase3-impl\\feicheng-shichao",
+        "buildId": "181e6c7254aa",
+        "bytes": 342187,
+        "artifact": "D:\\Personal\\game\\.worktrees\\phase3-impl\\feicheng-shichao\\dist\\index.html"
+      }
+    }
+  },
+  "stderr": "",
+  "finishedAt": "2027-01-01T11:23:54.245Z"
+}
