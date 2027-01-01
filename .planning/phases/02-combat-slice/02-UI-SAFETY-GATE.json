@@ -1,0 +1,40 @@
+{
+  "phase": 2,
+  "base_compare_over": "current-worktree-base",
+  "base_compare_resolved": {
+    "command": "check ui-safety-gate 2",
+    "frontend": true,
+    "hasUiFiles": false,
+    "hasFrontendEvidence": false,
+    "hasUiSpec": true,
+    "block": false,
+    "scopeStatus": "unresolvable",
+    "scopeReason": "no-summary:no-phase-start-anchor"
+  },
+  "attempts": [
+    {
+      "command": "check ui-safety-gate 2 --json",
+      "block": false,
+      "scopeStatus": "unresolvable",
+      "scopeReason": "git-unavailable"
+    },
+    {
+      "command": "$env:PATH='D:\\Personal\\game\\.tools\\mingit\\cmd;' + $env:PATH; check ui-safety-gate 2 --json",
+      "block": false,
+      "scopeStatus": "unresolvable",
+      "scopeReason": "no-summary:no-phase-start-anchor",
+      "note": "Portable Git available and branch/worktree confirmed; no Phase 2 SUMMARY or execute-phase start anchor exists because this is strictly discuss→plan."
+    }
+  ],
+  "local_scope_validation": {
+    "worktree": "D:\\Personal\\game\\.worktrees\\phase2-combat",
+    "branch": "feat/phase2-combat",
+    "portable_git": "D:\\Personal\\game\\.tools\\mingit\\cmd\\git.exe",
+    "current_game_source_diff_from_base": "empty",
+    "game_implementation_modified": false,
+    "stage": "plan-only"
+  },
+  "blockers": 0,
+  "warnings": 0,
+  "note": "This report does not convert an unavailable execute-phase anchor into a fabricated visual pass. There is no active SOURCE differ or frontend-mode block for this plan-only UI contract."
+}

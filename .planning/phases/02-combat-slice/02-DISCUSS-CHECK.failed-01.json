@@ -1,0 +1,54 @@
+﻿{
+    "schema":  1,
+    "phase":  2,
+    "kind":  "local-discuss-validation",
+    "official_tool_error":  "Error: Unknown check subcommand. Available: api-coverage-verify-pre, auto-mode, decision-coverage-plan, decision-coverage-verify, evaluation-scope, gap-analysis-plan-post, predicate, prohibition-enforcement, tdd-red-evidence, tdd-review-checkpoint, ui-plan-gate, ui-safety-gate, verify-command-paths, verify-failure-directions, verify-schema-drift, verify-codebase-drift, verify-context-drift",
+    "context":  "02-CONTEXT.md",
+    "discussion":  "02-DISCUSSION-LOG.md",
+    "context_closing_marker_count":  1,
+    "discussion_marker_count":  1,
+    "requirements":  [
+                         {
+                             "id":  "INPUT-02",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "INPUT-03",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  false
+                         },
+                         {
+                             "id":  "COMBAT-01",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "COMBAT-02",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  false
+                         },
+                         {
+                             "id":  "COMBAT-03",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  false
+                         },
+                         {
+                             "id":  "COMBAT-04",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  false
+                         }
+                     ],
+    "all_six_area_labels_present":  false,
+    "user_placeholder_count":  0,
+    "passed":  false,
+    "blockers":  1,
+    "warnings":  0,
+    "scope":  "Marker, six-area and actual-ID documentation check only; not implementation, game acceptance, or PLAN checker"
+}

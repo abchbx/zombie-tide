@@ -1,0 +1,83 @@
+{
+  "phase": 2,
+  "kind": "independent-context-preflight",
+  "reviewer": "phase2-context-preflight (generic-agent workaround)",
+  "scope": "Static INPUT/CONTEXT/source audit only; not the independent PLAN checker, not execution, not a runtime verdict",
+  "original_blockers": 0,
+  "original_warnings": 9,
+  "inherited_execution_gaps": ["G-12", "G-13"],
+  "issues": [
+    {
+      "id": "W-01",
+      "original": "Evidence asserted discussion markers absent from actual CONTEXT and DISCUSSION-LOG",
+      "resolution": "CONTEXT ends with exactly one `Discussions captured (all areas covered)`; DISCUSSION-LOG now has explicit full-area mirror and exactly one `## DISCUSS_COMPLETE`. Evidence no longer assumes its earlier statement was verification.",
+      "evidence": ["02-CONTEXT.md", "02-DISCUSSION-LOG.md §Areas covered", "02-PLANNING-EVIDENCE.md"],
+      "status": "resolved_in_inputs"
+    },
+    {
+      "id": "W-02",
+      "original": "Inaccurate G-12 two-minute claim and G-13 160ms threshold",
+      "resolution": "G-12 explicitly cites default 15-second effective reruns at 852×393, touch:true. G-13 preserved exact 665.4000000059605ms versus 500ms; no-acceleration and failed-history claims retained.",
+      "evidence": ["02-CONTEXT.md D-14", "02-PLANNING-EVIDENCE.md", "02-PLAN-PRE-HOOKS.json", "02-PATTERNS.md"],
+      "status": "resolved_in_inputs"
+    },
+    {
+      "id": "W-03",
+      "original": "Summary names mistaken for existing constructors/API or ambiguous geometry semantics",
+      "resolution": "D-01 identifies InputRouter.canonical(tick,action,a,b) factory -> {tick,seq,action,a,b} data, not Command(...). PATTERNS corrects GeometryService._rebuild/_queryCandidates, sweepQuery(x,y,dx,dy,radius,obstacles), firstHit delegating sweepQuery, castSegment zero-radius and hasLineOfSight at 281. NEW combat names are explicitly marked not existing.",
+      "evidence": ["game.js:146-342,1328-1526", "02-CONTEXT.md D-01/D-04/D-06", "02-PATTERNS.md M3/C-01/C-07"],
+      "status": "resolved_in_inputs"
+    },
+    {
+      "id": "W-04",
+      "original": "Current mouse can claim stick when touchUI.enabled=true",
+      "resolution": "PATTERNS C-02 makes pointerType==='touch' the stick-only branch, returns before mouse; mouse cannot claim ownership even on hybrid touch screens; unified clearStickOwnership covers capture/cancel/lostcapture/blur/reset; no second pointer registration. This is an explicitly NEW behavioral task, not statement that current code is fixed.",
+      "evidence": ["02-CONTEXT.md D-02", "02-PATTERNS.md C-02"],
+      "required_plan_coverage": ["INPUT-02", "INPUT-03", "pointer cancel/capture/restart tests"],
+      "status": "resolved_for_planner"
+    },
+    {
+      "id": "W-05",
+      "original": "Stress QueueProjectile differs from formal damage/ID semantics",
+      "resolution": "Formal pooled projectile state adapts field shape rather than claiming damage API exists: shotSeq/shooterId and playing-only spawnTick specified, preflight capacity+finite+duplicate ID before projectile allocation, ammo, seq, cooldown. Illegal values and pool exhaustion tracked independently; stress-only seq mutation not reused as formal fire.",
+      "evidence": ["02-CONTEXT.md D-06", "02-PATTERNS.md C-05/C-06/C-07/C-08"],
+      "required_plan_coverage": ["COMBAT-03", "COMBAT-04", "COMBAT-01", "pool/refusal fixtures"],
+      "status": "resolved_for_planner"
+    },
+    {
+      "id": "W-06",
+      "original": "Range origin, muzzle blocking and wall/enemy/moving-body time semantics underspecified",
+      "resolution": "D-04 measures closest/range from hero center to target center, uses per-candidate muzzle for LOS and inclusive point-in-wall rejection; D-06 fixes exact contact order (t, wall-before-enemy, stableId) and enemy prev/current relative-motion segment-circle.",
+      "evidence": ["02-CONTEXT.md D-04/D-06", "02-PATTERNS.md C-05/C-07"],
+      "required_plan_coverage": ["COMBAT-01", "COMBAT-02", "COMBAT-04", "range/muzzle/static-first/tie/moving-enemy fixtures"],
+      "status": "resolved_in_inputs"
+    },
+    {
+      "id": "W-07",
+      "original": "Pause/non-playing tick and reload boundary exactness, dual reset path",
+      "resolution": "playingTick only increases inside playing branch after canonical commands; weapon/reload is not unconditional step tail. D-08 pins shot 24 at playingTick 185, 95 intervening tick executions 186-280, interval 96 at 281 then reload-to-24 and eligibility. D-11 binds shared combat initializer to both simulation.reset/replay-restart and live resetForNewRun.",
+      "evidence": ["02-CONTEXT.md D-08/D-11", "02-PATTERNS.md C-01/C-06/C-09"],
+      "required_plan_coverage": ["INPUT-03", "COMBAT-02", "COMBAT-03", "COMBAT-04", "pause/restart/replay tests"],
+      "status": "resolved_for_planner"
+    },
+    {
+      "id": "W-08",
+      "original": "Combat fields omitted from hash and aim would overwrite moving hero.heading",
+      "resolution": "D-10 separates deterministic weapon aimHeading from movement/spawn hero.heading; planned hash extends weapon timings/ammo/shotSeq/counters/enemy prev/current HP alive/projectile full dynamic state/spawn RNG and cursor in stable order. Infinity reserve stays semantic, not hash Infinity.",
+      "evidence": ["02-CONTEXT.md D-10", "02-PATTERNS.md C-06/C-08/C-09/C-10"],
+      "required_plan_coverage": ["INPUT-03", "COMBAT-03", "COMBAT-04", "hash parity and heading-regression"],
+      "status": "resolved_for_planner"
+    },
+    {
+      "id": "W-09",
+      "original": "Legacy host/restart assertion requires exactly two fixture enemies",
+      "resolution": "PATTERNS explicitly forbids fixture=true on a live trainee. Replace affected assertions with isolation/cleanup semantics: test phantoms distinct from actual trainees, no stale entity ID or pool across new run, read-only state matches same-run entities, fixture controls never mutate live combat.",
+      "evidence": ["02-PATTERNS.md C-10/M6", "02-PLANNING-EVIDENCE.md source-audit"],
+      "required_plan_coverage": ["INPUT-02", "INPUT-03", "equivalent or stronger old restart/host regression"],
+      "status": "resolved_for_planner"
+    }
+  ],
+  "unresolved_after_this_stage": 0,
+  "plan_coverage_pending": ["W-04", "W-05", "W-07", "W-08", "W-09"],
+  "note": "Resolved means input ambiguity or correction is covered by a named source/contract ready for planner; not that the game is implemented or a performance gap has passed. Independent PLAN checker must still verify every required_plan_coverage concrete task/verification and count any miss as BLOCKER before completion."
+}

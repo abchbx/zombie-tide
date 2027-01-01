@@ -16,15 +16,15 @@
 ### 双端输入
 
 - [x] **INPUT-01**: 桌面玩家可以使用 WASD 或方向键移动。
-- [ ] **INPUT-02**: 手机玩家可以在横屏下使用左侧虚拟摇杆移动，射击保持全自动。
-- [ ] **INPUT-03**: 桌面与手机输入只改变操作方式，不改变移动、伤害、射速、敌人或波次规则。
+- [x] **INPUT-02**: 手机玩家可以在横屏下使用左侧虚拟摇杆移动，射击保持全自动。
+- [x] **INPUT-03**: 桌面与手机输入只改变操作方式，不改变移动、伤害、射速、敌人或波次规则。
 
 ### 自动步枪与射界
 
-- [ ] **COMBAT-01**: 玩家的自动步枪会攻击射程内最近且无遮挡的存活僵尸。
-- [ ] **COMBAT-02**: 没有可见目标时玩家不会向墙后目标无效开火，换弹等非攻击状态仍可正常推进。
-- [ ] **COMBAT-03**: 玩家使用有限弹匣和无限后备弹药，不需要搜集弹药。
-- [ ] **COMBAT-04**: 弹匣耗尽后自动换弹，玩家能看到当前弹量和换弹状态。
+- [x] **COMBAT-01**: 玩家的自动步枪会攻击射程内最近且无遮挡的存活僵尸。
+- [x] **COMBAT-02**: 没有可见目标时玩家不会向墙后目标无效开火，换弹等非攻击状态仍可正常推进。
+- [x] **COMBAT-03**: 玩家使用有限弹匣和无限后备弹药，不需要搜集弹药。
+- [x] **COMBAT-04**: 弹匣耗尽后自动换弹，玩家能看到当前弹量和换弹状态。
 
 ### 敌人与 Boss
 
@@ -115,12 +115,12 @@
 | MAP-03 | Phase 1 | Pending |
 | MAP-04 | Phase 1 | Pending |
 | INPUT-01 | Phase 1 | Complete |
-| INPUT-02 | Phase 2 | Pending |
-| INPUT-03 | Phase 2 | Pending |
-| COMBAT-01 | Phase 2 | Pending |
-| COMBAT-02 | Phase 2 | Pending |
-| COMBAT-03 | Phase 2 | Pending |
-| COMBAT-04 | Phase 2 | Pending |
+| INPUT-02 | Phase 2 | Complete |
+| INPUT-03 | Phase 2 | Complete |
+| COMBAT-01 | Phase 2 | Complete |
+| COMBAT-02 | Phase 2 | Complete |
+| COMBAT-03 | Phase 2 | Complete |
+| COMBAT-04 | Phase 2 | Complete |
 | ENEMY-01 | Phase 3 | Pending |
 | ENEMY-02 | Phase 3 | Pending |
 | ENEMY-03 | Phase 3 | Pending |

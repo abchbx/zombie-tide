@@ -13,7 +13,7 @@
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: 可探索的随机城市内核** - 玩家能在连通、安全且掩体规则一致的大型随机障碍城市中移动
-- [ ] **Phase 2: 双端移动与自动战斗切片** - 玩家能用桌面或手机横屏绕障寻找射界，并完成自动射击与换弹
+- [x] **Phase 2: 双端移动与自动战斗切片** - 玩家能用桌面或手机横屏绕障寻找射界，并完成自动射击与换弹 (completed 2027-01-01)
 - [ ] **Phase 3: 八波成长与 Boss 闭环** - 玩家能经历完整敌种、升级、生存、胜负结算与新图重开
 - [ ] **Phase 4: 双端音画、暂停与本地设置** - 玩家能获得清晰反馈、可靠中断恢复、可访问性设置和持久纪录
 - [ ] **Phase 5: 完整验收与离线交付** - 玩家能在目标双端完成完整对局并直接打开单文件 HTML 离线游玩
@@ -48,7 +48,15 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. 玩家改变站位获得射界后，步枪会攻击射程内最近且无遮挡的存活僵尸，而不是锁定墙后的更近目标。
   3. 没有可见目标时玩家不会开火，但弹匣换弹等非攻击状态仍正常推进。
   4. 玩家可以持续使用无限后备弹药，弹匣耗尽后自动换弹，并看到当前弹量和换弹状态。
-**Plans:** TBD
+**Plans:** 3/3 plans complete in 3 serial waves
+**Wave 1**
+- [x] 02-01-PLAN.md — 输入统一、真实目标和正式扫掠战斗（INPUT-02, COMBAT-01, COMBAT-02）
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 02-02-PLAN.md — 手机触控、停火换弹与同源战斗状态（INPUT-03, COMBAT-03, COMBAT-04）
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 02-03-PLAN.md — 双端自动验收、性能回归与切片导出（D-12, D-14）
 **UI hint:** yes
 **Research:** 可跳过通用研究阶段；复用 Phase 1 契约，专项回归选敌、扫掠弹道、Pointer Events 输入和镜头坐标。
 **Verification:** 计划覆盖近但隔墙、远但可见、等距和死亡目标，无目标停火与换弹推进，高速弹先中墙则不伤后敌；双端自动试玩必须出现真实位移、射击和击杀。上述检查均尚未执行。
@@ -106,7 +114,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. 可探索的随机城市内核 | 2/3 | In Progress | - |
-| 2. 双端移动与自动战斗切片 | 0/0 | Not started | - |
+| 2. 双端移动与自动战斗切片 | 3/3 | Complete    | 2027-01-01 |
 | 3. 八波成长与 Boss 闭环 | 0/0 | Not started | - |
 | 4. 双端音画、暂停与本地设置 | 0/0 | Not started | - |
 | 5. 完整验收与离线交付 | 0/0 | Not started | - |

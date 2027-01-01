@@ -1,0 +1,26 @@
+{
+  "phase": 2,
+  "kind": "research_consolidated_check",
+  "status": "passed",
+  "blockers": [],
+  "warnings": [],
+  "info": [
+    "D-01至D-15、Agent's Discretion、Specific Ideas、Deferred Ideas 均与 02-CONTEXT.md 对应文本一致；六个 Phase 2 REQ-ID 已核对，无 MOVE-01/02/03。",
+    "武器数值、60Hz、HP=100、point projectile、相对运动圆命中、初始重叠、精确同 t 墙优先、range=620 截断后 expiry、第24发 playingTick185、reload 在281完成及 playing-only 暂停冻结均有完整契约。",
+    "TargetAcquisition、dynamic grid、正式武器/弹体路径均标为 NEW；未虚构 DynamicSweep 或 Command 构造器。Agent-discretion 数值仅属未来验证假设；G-12/G-13 保留为未来验收义务，未虚称插件用例或游戏测试已运行。"
+  ],
+  "requirement_ids_present": ["INPUT-02", "INPUT-03", "COMBAT-01", "COMBAT-02", "COMBAT-03", "COMBAT-04"],
+  "decision_ids_verified": ["D-01", "D-02", "D-03", "D-04", "D-05", "D-06", "D-07", "D-08", "D-09", "D-10", "D-11", "D-12", "D-13", "D-14", "D-15"],
+  "notes": "actual read verified paths; no implementation or game tests run; pwd confirmed D:\\Personal\\game\\.worktrees\\phase2-combat; all inspected files stayed in this worktree; no build/playtest/export or opx tools; scoped research-document check, not a full plan checker",
+  "read_files": [
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-CONTEXT.md",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-PATTERNS.md",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-RESEARCH-CONSOLIDATED.md",
+    "D:/Personal/game/.worktrees/phase2-combat/feicheng-shichao/game.js",
+    "D:/Personal/game/.worktrees/phase2-combat/feicheng-shichao/game.json",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/REQUIREMENTS.md",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/ROADMAP.md",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/01-random-city-core/01-VERIFICATION.md",
+    "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-AI-SPEC.md"
+  ]
+}
