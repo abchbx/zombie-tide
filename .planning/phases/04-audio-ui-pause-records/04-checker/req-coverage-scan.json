@@ -1,0 +1,72 @@
+﻿[
+    {
+        "req":  "VIEW-01",
+        "plans":  [
+                      "04-01-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "VIEW-02",
+        "plans":  [
+                      "04-01-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "AUDIO-01",
+        "plans":  [
+                      "04-02-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "AUDIO-02",
+        "plans":  [
+                      "04-02-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "AUDIO-03",
+        "plans":  [
+                      "04-02-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "PAUSE-01",
+        "plans":  [
+                      "04-03-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "PAUSE-02",
+        "plans":  [
+                      "04-03-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "ACCESS-01",
+        "plans":  [
+                      "04-04-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "ACCESS-02",
+        "plans":  [
+                      "04-04-PLAN.md"
+                  ],
+        "count":  1
+    },
+    {
+        "req":  "RECORD-01",
+        "plans":  [
+                      "04-01-PLAN.md"
+                  ],
+        "count":  1
+    }
+]

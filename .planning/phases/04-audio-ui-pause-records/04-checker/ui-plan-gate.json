@@ -1,0 +1,10 @@
+﻿{
+  "frontend": true,
+  "hasFrontendEvidence": false,
+  "hasUiSpec": true,
+  "block": false,
+  "uiSpecPath": "D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\04-UI-SPEC.md",
+  "matchedToken": "view",
+  "matchedLine": "**Requirements:** VIEW-01, VIEW-02, AUDIO-01, AUDIO-02, AUDIO-03, PAUSE-01, PAUSE-02, ACCESS-01, ACCESS-02, RECORD-01"
+}
+

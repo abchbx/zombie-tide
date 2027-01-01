@@ -1,0 +1,10 @@
+﻿{
+  "frontend": true,
+  "hasUiFiles": false,
+  "hasFrontendEvidence": false,
+  "hasUiSpec": true,
+  "block": false,
+  "scopeStatus": "unresolvable",
+  "scopeReason": "git-unavailable"
+}
+
