@@ -1,0 +1,674 @@
+{
+  "suite": "03-02-independent-production",
+  "sourceHash": "34b02c4b7289aaaa0a6db857fda6855b2cf00cacd936323e04d8b2400d3b95b1",
+  "builtHash": "05fe18f7965be6b2d3a3671f9b2d24798cda5d3ab2dae5d2ef522ea434ccdc37",
+  "sourceIncluded": true,
+  "ok": false,
+  "groups": [
+    {
+      "id": "charge-contact",
+      "ok": true,
+      "checks": [
+        {
+          "name": "fixture-found",
+          "pass": true,
+          "actual": {
+            "hx": 2560,
+            "hy": 2304,
+            "bx": 2680,
+            "by": 2304
+          }
+        },
+        {
+          "name": "production-spawn-finite",
+          "pass": true,
+          "actual": {
+            "x": 2680,
+            "y": 2304
+          }
+        },
+        {
+          "name": "charge-warning-harmless",
+          "pass": true,
+          "actual": {
+            "warnStates": 66,
+            "hp": 10000
+          }
+        },
+        {
+          "name": "first-active-finite-and-moves",
+          "pass": true,
+          "actual": {
+            "tick": 68,
+            "before": {
+              "x": 2680,
+              "y": 2304
+            },
+            "after": {
+              "x": 2669.6666666666665,
+              "y": 2304
+            },
+            "phase": "active",
+            "travelled": 10.333333333333485,
+            "hp": 10000
+          }
+        },
+        {
+          "name": "charge-hits-once-for-table-damage",
+          "pass": true,
+          "actual": {
+            "hpDelta": 30,
+            "chargeHit": true,
+            "rows": [
+              {
+                "tick": 152,
+                "before": {
+                  "x": 1811.9999999999925,
+                  "y": 2304
+                },
+                "after": {
+                  "x": 1801.6666666666592,
+                  "y": 2304
+                },
+                "phase": "active",
+                "travelled": 878.3333333333408,
+                "hp": 9970
+              },
+              {
+                "tick": 153,
+                "before": {
+                  "x": 1801.6666666666592,
+                  "y": 2304
+                },
+                "after": {
+                  "x": 1791.333333333326,
+                  "y": 2304
+                },
+                "phase": "active",
+                "travelled": 888.666666666674,
+                "hp": 9970
+              },
+              {
+                "tick": 154,
+                "before": {
+                  "x": 1791.333333333326,
+                  "y": 2304
+                },
+                "after": {
+                  "x": 1780.9999999999927,
+                  "y": 2304
+                },
+                "phase": "active",
+                "travelled": 899.0000000000073,
+                "hp": 9970
+              },
+              {
+                "tick": 155,
+                "before": {
+                  "x": 1780.9999999999927,
+                  "y": 2304
+                },
+                "after": {
+                  "x": 1780,
+                  "y": 2304
+                },
+                "phase": "recover",
+                "travelled": 900,
+                "hp": 9970
+              }
+            ]
+          }
+        }
+      ],
+      "counters": {
+        "firstActive": {
+          "tick": 68,
+          "before": {
+            "x": 2680,
+            "y": 2304
+          },
+          "after": {
+            "x": 2669.6666666666665,
+            "y": 2304
+          },
+          "phase": "active",
+          "travelled": 10.333333333333485,
+          "hp": 10000
+        },
+        "final": {
+          "id": "boss-01",
+          "kind": "boss",
+          "x": 1780,
+          "y": 2304,
+          "prevX": 1780.9999999999927,
+          "prevY": 2304,
+          "vx": -59.99999999956344,
+          "vy": 0,
+          "radius": 52,
+          "hp": 12000,
+          "maxHp": 12000,
+          "alive": true,
+          "counted": true,
+          "ai": {
+            "phase": "recover",
+            "abilityIndex": 0,
+            "cooldownRemaining": 0,
+            "warning": null,
+            "chargeDirX": -1,
+            "chargeDirY": 0,
+            "chargeTravelled": 900,
+            "chargeActive": false,
+            "chargeHit": true,
+            "chargeStopTick": 155,
+            "chargeEndReason": "maxDistance",
+            "summonsAlive": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "warn-window",
+      "ok": true,
+      "checks": [
+        {
+          "name": "charge-warning-exact-and-harmless",
+          "pass": true,
+          "actual": {
+            "id": "charge",
+            "observed": 66,
+            "expected": 66,
+            "hpDelta": 0,
+            "first": 66,
+            "last": 1,
+            "phase": "active"
+          }
+        },
+        {
+          "name": "slam-warning-exact-and-harmless",
+          "pass": true,
+          "actual": {
+            "id": "slam",
+            "observed": 54,
+            "expected": 54,
+            "hpDelta": 0,
+            "first": 54,
+            "last": 1,
+            "phase": "active"
+          }
+        },
+        {
+          "name": "summon-warning-exact-and-harmless",
+          "pass": true,
+          "actual": {
+            "id": "summon",
+            "observed": 48,
+            "expected": 48,
+            "hpDelta": 0,
+            "first": 48,
+            "last": 1,
+            "phase": "active"
+          }
+        }
+      ],
+      "counters": {
+        "rows": [
+          {
+            "id": "charge",
+            "observed": 66,
+            "expected": 66,
+            "hpDelta": 0,
+            "first": 66,
+            "last": 1,
+            "phase": "active"
+          },
+          {
+            "id": "slam",
+            "observed": 54,
+            "expected": 54,
+            "hpDelta": 0,
+            "first": 54,
+            "last": 1,
+            "phase": "active"
+          },
+          {
+            "id": "summon",
+            "observed": 48,
+            "expected": 48,
+            "hpDelta": 0,
+            "first": 48,
+            "last": 1,
+            "phase": "active"
+          }
+        ]
+      }
+    },
+    {
+      "id": "charge-wall",
+      "ok": true,
+      "checks": [
+        {
+          "name": "wall-fixture-found",
+          "pass": true,
+          "actual": "building-1"
+        },
+        {
+          "name": "wall-first-contact-recover",
+          "pass": true,
+          "actual": {
+            "tick": 69,
+            "dx": -7.666666666666629,
+            "dy": 0,
+            "phase": "recover",
+            "reason": "wall",
+            "x": 660,
+            "y": 1024
+          }
+        },
+        {
+          "name": "wall-no-slide-next-10-ticks",
+          "pass": true,
+          "actual": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "wall-not-overlapping-and-no-hero-damage",
+          "pass": true,
+          "actual": {
+            "overlaps": [],
+            "hpDelta": 0
+          }
+        }
+      ],
+      "counters": {
+        "rows": [
+          {
+            "tick": 68,
+            "dx": -10.333333333333371,
+            "dy": 0,
+            "phase": "active",
+            "reason": null,
+            "x": 667.6666666666666,
+            "y": 1024
+          },
+          {
+            "tick": 69,
+            "dx": -7.666666666666629,
+            "dy": 0,
+            "phase": "recover",
+            "reason": "wall",
+            "x": 660,
+            "y": 1024
+          }
+        ],
+        "fixture": "building-1"
+      }
+    },
+    {
+      "id": "slam-los",
+      "ok": true,
+      "checks": [
+        {
+          "name": "slam-clear",
+          "pass": true,
+          "actual": {
+            "obscured": false,
+            "hpDelta": 34,
+            "expected": 34,
+            "obstacle": null,
+            "phase": "recover"
+          }
+        },
+        {
+          "name": "slam-occluded",
+          "pass": true,
+          "actual": {
+            "obscured": true,
+            "hpDelta": 0,
+            "expected": 0,
+            "obstacle": "building-1",
+            "phase": "recover"
+          }
+        }
+      ],
+      "counters": {
+        "rows": [
+          {
+            "obscured": false,
+            "hpDelta": 34,
+            "expected": 34,
+            "obstacle": null,
+            "phase": "recover"
+          },
+          {
+            "obscured": true,
+            "hpDelta": 0,
+            "expected": 0,
+            "obstacle": "building-1",
+            "phase": "recover"
+          }
+        ]
+      }
+    },
+    {
+      "id": "summon-cap-wavecount",
+      "ok": false,
+      "checks": [
+        {
+          "name": "summon-fixture-found",
+          "pass": true
+        },
+        {
+          "name": "summon-cap-six",
+          "pass": false,
+          "actual": [
+            {
+              "cast": 1,
+              "count": 3,
+              "added": 3,
+              "remaining": 3,
+              "remainingDelta": 3,
+              "bad": []
+            },
+            {
+              "cast": 2,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            },
+            {
+              "cast": 3,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            }
+          ]
+        },
+        {
+          "name": "summon-spawns-all-legal",
+          "pass": true,
+          "actual": [
+            {
+              "cast": 1,
+              "count": 3,
+              "added": 3,
+              "remaining": 3,
+              "remainingDelta": 3,
+              "bad": []
+            },
+            {
+              "cast": 2,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            },
+            {
+              "cast": 3,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            }
+          ]
+        },
+        {
+          "name": "summon-wave-count",
+          "pass": false,
+          "actual": [
+            {
+              "cast": 1,
+              "count": 3,
+              "added": 3,
+              "remaining": 3,
+              "remainingDelta": 3,
+              "bad": []
+            },
+            {
+              "cast": 2,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            },
+            {
+              "cast": 3,
+              "count": 3,
+              "added": 0,
+              "remaining": 3,
+              "remainingDelta": 0,
+              "bad": []
+            }
+          ]
+        },
+        {
+          "name": "summon-clear-restores-zero",
+          "pass": true,
+          "actual": 0
+        }
+      ],
+      "counters": {
+        "casts": [
+          {
+            "cast": 1,
+            "count": 3,
+            "added": 3,
+            "remaining": 3,
+            "remainingDelta": 3,
+            "bad": []
+          },
+          {
+            "cast": 2,
+            "count": 3,
+            "added": 0,
+            "remaining": 3,
+            "remainingDelta": 0,
+            "bad": []
+          },
+          {
+            "cast": 3,
+            "count": 3,
+            "added": 0,
+            "remaining": 3,
+            "remainingDelta": 0,
+            "bad": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "boss-wave-spawn",
+      "ok": false,
+      "checks": [
+        {
+          "name": "wave8-spawns-one-finite-boss",
+          "pass": false,
+          "actual": {
+            "initialBosses": 1,
+            "bosses": 2,
+            "ids": [
+              "boss-01",
+              "boss-01"
+            ],
+            "spawnRemaining": 0,
+            "enemiesRemaining": 1,
+            "spawned": 39,
+            "finite": true
+          }
+        },
+        {
+          "name": "wave8-queued-boss-consumed-not-duplicated",
+          "pass": true,
+          "actual": {
+            "initialBosses": 1,
+            "bosses": 2,
+            "ids": [
+              "boss-01",
+              "boss-01"
+            ],
+            "spawnRemaining": 0,
+            "enemiesRemaining": 1,
+            "spawned": 39,
+            "finite": true
+          }
+        }
+      ],
+      "counters": {
+        "initialBosses": 1,
+        "bosses": 2,
+        "ids": [
+          "boss-01",
+          "boss-01"
+        ],
+        "spawnRemaining": 0,
+        "enemiesRemaining": 1,
+        "spawned": 39,
+        "finite": true
+      }
+    },
+    {
+      "id": "rest-timer",
+      "ok": true,
+      "checks": [
+        {
+          "name": "rest-enter-300-once",
+          "pass": true,
+          "actual": {
+            "phase": "rest",
+            "remaining": 300,
+            "tick": 1620,
+            "transitions": 1
+          }
+        },
+        {
+          "name": "rest-exact-300-and-next-wave",
+          "pass": true,
+          "actual": {
+            "phase": "playing",
+            "wave": 2,
+            "restTicks": 300,
+            "maxAlive": 0,
+            "hpDelta": 0,
+            "rests": 1
+          }
+        }
+      ],
+      "counters": {
+        "entered": {
+          "phase": "rest",
+          "remaining": 300,
+          "tick": 1620,
+          "transitions": 1
+        },
+        "ended": {
+          "phase": "playing",
+          "wave": 2,
+          "restTicks": 300,
+          "maxAlive": 0,
+          "hpDelta": 0,
+          "rests": 1
+        }
+      }
+    },
+    {
+      "id": "victory-gate",
+      "ok": true,
+      "checks": [
+        {
+          "name": "mob-only-gate",
+          "pass": true,
+          "actual": {
+            "order": "mob-only",
+            "phase": "playing",
+            "remaining": 1,
+            "defeated": false,
+            "result": null,
+            "victories": 0
+          }
+        },
+        {
+          "name": "boss-first-gate",
+          "pass": true,
+          "actual": {
+            "order": "boss-first",
+            "phase": "victory",
+            "remaining": 0,
+            "defeated": true,
+            "result": "victory",
+            "victories": 1
+          }
+        },
+        {
+          "name": "mob-first-gate",
+          "pass": true,
+          "actual": {
+            "order": "mob-first",
+            "phase": "victory",
+            "remaining": 0,
+            "defeated": true,
+            "result": "victory",
+            "victories": 1
+          }
+        }
+      ],
+      "counters": {
+        "rows": [
+          {
+            "order": "mob-only",
+            "phase": "playing",
+            "remaining": 1,
+            "defeated": false,
+            "result": null,
+            "victories": 0
+          },
+          {
+            "order": "boss-death",
+            "phase": "playing",
+            "remaining": 1,
+            "defeated": true
+          },
+          {
+            "order": "boss-first",
+            "phase": "victory",
+            "remaining": 0,
+            "defeated": true,
+            "result": "victory",
+            "victories": 1
+          },
+          {
+            "order": "mob-death",
+            "phase": "playing",
+            "remaining": 1,
+            "defeated": false
+          },
+          {
+            "order": "mob-first",
+            "phase": "victory",
+            "remaining": 0,
+            "defeated": true,
+            "result": "victory",
+            "victories": 1
+          }
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "requests": []
+}

@@ -2591,7 +2591,7 @@ function syncStatusAnnouncements() {
       if (warning.kind === 'summon') {
         const ability = BOSS_ABILITIES[2];
         const alive = summonedAliveCount(sim);
-        const allowed = Math.min(ability.count, MAX_SUMMONS, ability.maxSummons) - alive;
+        const allowed = Math.min(ability.count, Math.max(0, Math.min(MAX_SUMMONS, ability.maxSummons) - alive));
         if (allowed > 0) spawnSummons(sim, boss, allowed);
         ai.summonsAlive = summonedAliveCount(sim);
         ai.warning = null; ai.phase = 'recover';
@@ -2658,6 +2658,17 @@ function syncStatusAnnouncements() {
     const queue = waveQueue(sim.wave.index);
     const kind = queue[sim.wave.spawnCursor];
     if (!kind) { sim.wave.spawnRemaining = 0; checkWaveClear(sim); return; }
+    // Wave eight creates its single Boss on entry. The roster also contains a boss
+    // sentinel for accounting; consume that sentinel without spawning a duplicate id.
+    if (kind === 'boss' && sim.boss && sim.boss.alive) {
+      sim.wave.spawnCursor += 1;
+      sim.wave.spawnRemaining -= 1;
+      sim.wave.spawned += 1;
+      sim.wave.spawnRetries = 0;
+      sim.wave.spawnTimer = def.spawnIntervalTicks;
+      checkWaveClear(sim);
+      return;
+    }
     const spot = findSpawnSpot(sim, kind);
     if (!spot) {
       sim.wave.spawnRetries += 1;
@@ -5327,7 +5338,11 @@ if (!best) return violation('no-reachable-target');
         return enemy ? { id: enemy.id, kind: enemy.kind, x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp, radius: enemy.radius, speed: enemy.speed } : null;
       },
       rawEnemy(sim, enemyId) { return sim ? (sim.enemies.find(candidate => String(candidate.id) === String(enemyId)) || null) : null; },
-      spawnBoss(sim, x, y) { return this.spawnKind(sim, 'boss', x, y); },
+      spawnBoss(sim, x, y) {
+        const boss = Number.isFinite(Number(x)) && Number.isFinite(Number(y))
+          ? spawnEnemyAt(sim, 'boss', Number(x), Number(y)) : spawnBoss(sim);
+        return boss ? { id: boss.id, kind: boss.kind, x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp, radius: boss.radius, speed: boss.speed } : null;
+      },
       setHeroHp(sim, value) {
         if (!sim) return null;
         sim.hero.hp = clamp(Number(value) || 0, 0, sim.hero.maxHp);
