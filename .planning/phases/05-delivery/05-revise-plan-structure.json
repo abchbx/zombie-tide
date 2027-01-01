@@ -1,0 +1,115 @@
+﻿{
+    "checked_at":  "2027-01-01T14:43:02.0586682+08:00",
+    "command":  "verify plan-structure (per file: 05-01-PLAN.md, 05-02-PLAN.md, 05-03-PLAN.md)",
+    "plans":  [
+                  "05-01-PLAN.md",
+                  "05-02-PLAN.md",
+                  "05-03-PLAN.md"
+              ],
+    "all_valid":  true,
+    "error_count":  0,
+    "warning_count":  0,
+    "task_count_total":  13,
+    "per_plan":  [
+                     {
+                         "plan":  "05-01-PLAN.md",
+                         "valid":  true,
+                         "errors":  [
+
+                                    ],
+                         "warnings":  [
+
+                                      ],
+                         "task_count":  4,
+                         "task_types":  [
+                                            "Task 0: 上游前置门（硬停止）=auto",
+                                            "Task 1: 源码指纹与最终构建=auto",
+                                            "Task 2: 连续分段跑通完整八波与 Boss=auto",
+                                            "Task 3: 记录 Phase 5 长流程验证结论=auto"
+                                        ],
+                         "tasks_have_files":  0,
+                         "tasks_missing_action":  0,
+                         "tasks_missing_verify":  0,
+                         "tasks_missing_done":  0,
+                         "frontmatter_fields":  [
+                                                    "phase",
+                                                    "plan",
+                                                    "type",
+                                                    "wave",
+                                                    "depends_on",
+                                                    "files_modified",
+                                                    "autonomous",
+                                                    "requirements",
+                                                    "must_haves"
+                                                ],
+                         "baseline_notation_count":  0
+                     },
+                     {
+                         "plan":  "05-02-PLAN.md",
+                         "valid":  true,
+                         "errors":  [
+
+                                    ],
+                         "warnings":  [
+
+                                      ],
+                         "task_count":  5,
+                         "task_types":  [
+                                            "Task 0: 上游前置门复核（硬停止，不写判定字段）=auto",
+                                            "Task 1: 桌面 web 跑通同一套完整流程=auto",
+                                            "Task 2: 手机横屏触控跑通同一套完整流程=auto",
+                                            "Task 3: 高峰性能与重开 soak=auto",
+                                            "Task 4: 手机真机手工检查与结论汇总=auto"
+                                        ],
+                         "tasks_have_files":  0,
+                         "tasks_missing_action":  0,
+                         "tasks_missing_verify":  0,
+                         "tasks_missing_done":  0,
+                         "frontmatter_fields":  [
+                                                    "phase",
+                                                    "plan",
+                                                    "type",
+                                                    "wave",
+                                                    "depends_on",
+                                                    "files_modified",
+                                                    "autonomous",
+                                                    "requirements",
+                                                    "must_haves"
+                                                ],
+                         "baseline_notation_count":  0
+                     },
+                     {
+                         "plan":  "05-03-PLAN.md",
+                         "valid":  true,
+                         "errors":  [
+
+                                    ],
+                         "warnings":  [
+
+                                      ],
+                         "task_count":  4,
+                         "task_types":  [
+                                            "Task 0: 上游前置门复核（硬停止，不写判定字段）=auto",
+                                            "Task 1: 最终 build 后由工坊导出单文件 HTML=auto",
+                                            "Task 2: 导出文件断网 file:// 完整通关验收=auto",
+                                            "Task 3: 汇总 DELIV-02 验证结论=auto"
+                                        ],
+                         "tasks_have_files":  0,
+                         "tasks_missing_action":  0,
+                         "tasks_missing_verify":  0,
+                         "tasks_missing_done":  0,
+                         "frontmatter_fields":  [
+                                                    "phase",
+                                                    "plan",
+                                                    "type",
+                                                    "wave",
+                                                    "depends_on",
+                                                    "files_modified",
+                                                    "autonomous",
+                                                    "requirements",
+                                                    "must_haves"
+                                                ],
+                         "baseline_notation_count":  0
+                     }
+                 ]
+}

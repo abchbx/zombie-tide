@@ -1,4 +1,4 @@
-﻿# Phase 5: 完整验收与离线交付 - Context
+# Phase 5: 完整验收与离线交付 - Context
 
 **Gathered:** 2027-01-01（askPolicy=never，按 PROJECT/ROADMAP/REQUIREMENTS 与关键事实自主决策，假设显式记录）
 **Status:** Ready for planning
@@ -18,7 +18,7 @@
 ## Implementation Decisions
 
 ### 验收环境与构建来源
-- **D-01:** 验收对象只在执行期构建：`game_studio_build` 产出 `dist/index.html` 后再 `game_studio_playtest`，最后 `game_studio_export`；所有调用走 `node phase5-studio-call.cjs <tool> <args.json> <out.json>` 的 JSON-RPC stdio 包装，绝不手写或改写 HTML。
+- **D-01:** 验收对象只在执行期构建：`game_studio_build` 产出 `dist/index.html` 后再 `game_studio_playtest`，最后 `game_studio_export`；所有调用走 `.planning/phases/02-combat-slice/phase2-studio-call.cjs`（`node phase2-studio-call.cjs <toolName> <argsJsonFile> <rawResultOut>`）的 JSON-RPC stdio 包装，绝不手写或改写 HTML。**已知坑**：`args.json` 必须同时传 `path` 与 `workspaceDir`（`{"path":"D:/Personal/game/feicheng-shichao","workspaceDir":"D:/Personal/game"}`），否则插件会去根目录找 `game.json`。（原写 `phase5-studio-call.cjs` 的文件不存在，已订正。）
 - **D-02:** 基线源码以执行时最新 `feicheng-shichao/game.js` 为准（Phase 3/4 会继续演进），不得把 278120B / `937ba96b…` 写死为验收指纹；只把它记为设计时读过的基线，执行前先算一次当前源码 SHA-256 写入证据头。
 - **D-03:** 每次验收前必跑 `node --check feicheng-shichao/game.js`；`package.json` 无 build 步骤，禁止引入打包器。
 - **D-04:** 必须沿用 `@zseven-w/dsh-game-studio@0.1.0-rc.11` 真实 MCP 服务器 `…\plugins\game-studio\scripts\mcp-server.mjs`；若插件版本变化，先复核工具入参与 clean 公式再继续，不得假设跨版本契约恒定。
@@ -37,15 +37,15 @@
 
 ### 离线单文件导出
 - **D-13:** 先 `game_studio_build` 生成 `dist/index.html`，再 `game_studio_export` 生成 `export/<name>.html`；导出文件大小必须 **< 24 MiB**（构建超限是发布阻断项）。
-- **D-14:** 独立离线验收针对 `export/` 的最终文件：用 `file://` 直接打开，拦截/禁用网络，确认零外部请求、零后端、零构建、无 CDN；在断网条件完成开始→八波→Boss→结算→重开（可用分段续跑，但必须是对导出文件的完整通关证据）。
+- **D-14:** 独立离线验收针对 `export/` 的最终文件：用 `file://` 直接打开，必须先 `context.setOffline(true)` 强制断网（不是只记录请求），再确认零外部请求、零后端、零构建、无 CDN；在断网条件完成开始→八波→Boss→结算→重开（可用分段续跑，但必须是对导出文件的完整通关证据）。
 - **D-15:** 同时确认 `buildCurrent` 与导出文件来自同一次最新源码构建（记录 build 版本/时间与源码 SHA-256 对齐），避免“测的是旧构建”。
 - **D-16:** 导出证据需记录：导出路径、字节数（< 24 MiB）、SHA-256、`file://` 加载、外部请求 0、console errors 0、完整通关分段清单；任何一项缺失即 DELIV-02 未验收。
 
 ### 执行顺序与门禁
 - **D-17:** 执行顺序固定：源码语法检查 → `game_studio_build` → `game_studio_playtest`（桌面/触控 smoke）→ 长流程分段完整通关（双端）→ 重开 soak 与性能 profile → 真机手工检查 → `game_studio_export` → 导出文件断网 `file://` 完整通关 → 证据归档。每一步的失败都阻断后续验收，不允许跳过。
 - **D-18:** 所有验收结论只写进 Phase 5 自己的 `05-VERIFICATION.md`/执行证据文件；本规划阶段不修改 REQUIREMENTS/STATE 的完成状态，也不改 Phase 1–4 的既有文档。
-- **D-20:** 执行前置门：Phase 3（八波+Boss+重开）与 Phase 4（音画/暂停/可访问性/纪录）必须先各自完成实现并通过验收（有真实 SUMMARY/VERIFICATION 证据）；Phase 2 的 15 秒三端官方结果（web min50/avg56、wechat 51/56、taptap 30/55，errors0/external0/playing）只证明 Phase 2 切片，不能替代 Phase 3/4 验收，也不得把预期写成实测。若执行时 Phase 3/4 尚无完成证据，本阶段所有验收项记为 blocked，不产出通过结论。
 - **D-19:** 本阶段不需要新增游戏实现代码或改动 `feicheng-shichao/game.js`、`dist/`、`export/`、`assets/`；若验收发现缺陷，只登记为阻断项并回到所属阶段修复后重跑，不在 Phase 5 直接改源码。
+- **D-20:** 执行前置门：Phase 3（八波+Boss+重开）与 Phase 4（音画/暂停/可访问性/纪录）必须先各自完成实现并通过验收（有真实 SUMMARY/VERIFICATION 证据）；Phase 2 的 15 秒三端 playtest 只证明 Phase 2 切片，不能替代 Phase 3/4 验收，也不得把预期写成实测。同一 build `3a09306d94d4` 上有两组独立真实运行：①`02-official-*.json`（runDir 02:26–02:27）web 53/60、wechat 54/59、taptap 44/59；②Lead 独立重跑 `lead-phase2-official-recheck.json`（runDir 05:03/05:06/05:07）web 50/56、wechat 51/56、taptap 30/55；均为 15s 事实、不代表八波通关。硬门文件统一为 `evidence/upstream-gate.json`：文件缺失或其中 Phase 3/4 未标完成 → 本阶段全部任务 blocked，不产出通过结论。
 
 ### Agent's Discretion
 - 分段切分的具体时间点/段数（满足 D-06–D-07 即可）由执行期按真实对局时长调整。
@@ -63,7 +63,7 @@
 - `.planning/research/STACK.md` — 工坊 rc.11、collector 2D、单 `game.js`、build/playtest/export 合约、24 MiB 与 clean 公式。
 - `.planning/research/PITFALLS.md` — 导出、性能与验收陷阱。
 - `C:/Users/Administrator/.dsh/profiles/desktop/node_modules/@zseven-w/dsh-game-studio/plugins/game-studio/scripts/mcp-server.mjs` — 真实 MCP 入口。
-- `C:/Users/Administrator/.dsh/profiles/desktop/node_modules/@zseven-w/dsh-game-studio/plugins/game-studio/lib/index.js`（约 5525 行 clean 公式、425–441 行导出 24 MiB 检查）— 以执行时安装版本为准复核。
+- `C:/Users/Administrator/.dsh/profiles/desktop/node_modules/@zseven-w/dsh-game-studio/lib/index.js`（真实库，365050 字节；约 5525 行 clean 公式、425–441 行导出 24 MiB 检查）— 以执行时安装版本为准复核。注意**不是** `.../plugins/game-studio/lib/index.js`，该路径不存在。
 - `.planning/phases/02-combat-slice/phase2-studio-call.cjs` — 已使用的 JSON-RPC stdio 包装（Phase 5 复用）。
 - `.planning/phases/02-combat-slice/02-schema-game_studio_build.json` / `02-schema-game_studio_export.json` / `02-schema-game_studio_playtest.json` — 真实入参 schema。
 - `.planning/phases/01-random-city-core/01-VERIFICATION.md` 与 Phase 2 SUMMARY — 既有证据风格与遗留项（只读参考）。
