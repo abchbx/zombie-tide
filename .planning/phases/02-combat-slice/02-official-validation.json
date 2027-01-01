@@ -1,0 +1,373 @@
+{
+  "suite": "official",
+  "project": "feicheng-shichao",
+  "runAt": "2027-01-01T02:31:03.839Z",
+  "node": "v24.22.3",
+  "platform": "win32",
+  "arch": "x64",
+  "cpus": 4,
+  "sourceBytes": 289745,
+  "distBytes": 303822,
+  "sourceHash": "4d9901c493ef64347af1b5ce86fef6367bf2ac264af5cc308e7fe27b6a839182",
+  "distScriptHash": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94",
+  "buildCurrent": true,
+  "ok": true,
+  "groups": {
+    "official": {
+      "ok": true,
+      "provided": 3,
+      "expectedPlatforms": [
+        "web",
+        "wechat",
+        "taptap"
+      ],
+      "platforms": {
+        "web": {
+          "file": "02-official-web.json",
+          "platform": "web",
+          "finishedAt": "2027-01-01T02:26:38.244Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-26-15-747Z",
+          "viewport": {
+            "width": 960,
+            "height": 540,
+            "touch": false
+          },
+          "capsuleRect": null,
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome, 960×540; played by the game's own window.__autoplay\nPhases: title@2.4s → playing@3.2s; final: playing\nBest score: 0; hearts left: 3; fps min 53, avg 60\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"web\",\n  \"viewport\": {\n    \"width\": 960,\n    \"height\": 540,\n    \"touch\": false\n  },\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 53,
+          "fpsAvg": 60,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "web"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 960,
+                "height": 540,
+                "touch": false
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 53,
+                "fpsAvg": 60
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 53
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-26-15-747Z"
+            }
+          ],
+          "ok": true
+        },
+        "wechat": {
+          "file": "02-official-wechat.json",
+          "platform": "wechat",
+          "finishedAt": "2027-01-01T02:27:01.723Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-26-39-342Z",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "touch": true
+          },
+          "capsuleRect": {
+            "top": 12,
+            "bottom": 44,
+            "left": 745,
+            "right": 832,
+            "width": 87,
+            "height": 32
+          },
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome (WeChat Mini Game simulation), 844×390 touch, screenshots at 2× pixels, WeChat capsule at (745,12)-(832,44) — keep top-right buttons below y=52; played by the game's own window.__autoplay\nPhases: title@2.5s → playing@3.4s; final: playing\nBest score: 0; hearts left: 3; fps min 54, avg 59\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"wechat\",\n  \"viewport\": {\n    \"width\": 844,\n    \"height\": 390,\n    \"touch\": true\n  },\n  \"capsuleRect\": {\n    \"top\": 12,\n    \"bottom\": 44,\n    \"left\": 745,\n    \"right\": 832,\n    \"width\": 87,\n    \"height\": 32\n  },\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 54,
+          "fpsAvg": 59,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "wechat"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 844,
+                "height": 390,
+                "touch": true
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 54,
+                "fpsAvg": 59
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 54
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-26-39-342Z"
+            }
+          ],
+          "ok": true
+        },
+        "taptap": {
+          "file": "02-official-taptap.json",
+          "platform": "taptap",
+          "finishedAt": "2027-01-01T02:27:25.105Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-27-02-492Z",
+          "viewport": {
+            "width": 852,
+            "height": 393,
+            "touch": true
+          },
+          "capsuleRect": {
+            "top": 12,
+            "bottom": 40,
+            "left": 753,
+            "right": 840,
+            "width": 87,
+            "height": 28
+          },
+          "iosDualTouchPassed": true,
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome (TapTap H5 simulation), 852×393 touch, screenshots at 2× pixels, TapTap capsule at (753,12)-(840,40) — keep top-right buttons below y=48; iOS dual-event touch: passed; played by the game's own window.__autoplay\nPhases: title@2.8s → playing@4.3s; final: playing\nBest score: 0; hearts left: 3; fps min 44, avg 59\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"taptap\",\n  \"viewport\": {\n    \"width\": 852,\n    \"height\": 393,\n    \"touch\": true\n  },\n  \"capsuleRect\": {\n    \"top\": 12,\n    \"bottom\": 40,\n    \"left\": 753,\n    \"right\": 840,\n    \"width\": 87,\n    \"height\": 28\n  },\n  \"iosDualTouchPassed\": true,\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 44,
+          "fpsAvg": 59,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "taptap"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 852,
+                "height": 393,
+                "touch": true
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 44,
+                "fpsAvg": 59
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 44
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-27-02-492Z"
+            }
+          ],
+          "ok": true
+        }
+      },
+      "failures": [],
+      "history": {
+        "G-12 taperTaptapFpsMin": [
+          27,
+          29,
+          27
+        ],
+        "G-13 maxFrameMs": [
+          665.4000000059605,
+          564.9,
+          569
+        ],
+        "note": "Historical G-12/G-13 values are kept verbatim. This run reports the current measured fps.min per platform with the same >=30 gate."
+      }
+    }
+  },
+  "pageErrors": [],
+  "external": [],
+  "notes": [],
+  "exportArtifact": {
+    "bytes": 303822,
+    "sha256": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94"
+  }
+}
