@@ -1,4 +1,4 @@
-﻿# Phase 4: 双端音画、暂停与本地设置 - Context
+# Phase 4: 双端音画、暂停与本地设置 - Context
 
 **Gathered:** 2027-01-01
 **Status:** Ready for planning
@@ -110,7 +110,7 @@ Phase 4 只交付 10 条需求，不改写 Phase 1–3 的玩法、波次或战�
 ### Reusable Assets
 - `feicheng-shichao/game.js` 的固定步长（FIXED_HZ=60, MAX_CATCHUP_STEPS）与 `phase` 状态机：暂停只需在 phase 上增加分支即可冻结逻辑。
 - 既有 `pointer` / `KeyboardEvent.code` 输入通道：暂停键、静音键、音量滑杆都走既有输入路由器，不新增第二套事件。
-- 已存在的 `window.__phase2Test` / `window.__gameState` 模式，可仿写 `__phase4Test`。
+- 已存在的 `window.__phase1Test`（`feicheng-shichao/game.js` L3527，仅 `location.hash === '#test'` 注册）/ `window.__gameState`（L2137）模式，可仿写 `__phase4Test`（详见 04-01 Task 3）。
 
 ### Established Patterns
 - 所有代码落在单文件 classic script，无 import/require/构建。
@@ -156,4 +156,3 @@ Phase 4 只交付 10 条需求，不改写 Phase 1–3 的玩法、波次或战�
 
 *Phase: 4-双端音画、暂停与本地设置*
 *Context gathered: 2027-01-01*
-

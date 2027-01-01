@@ -1,4 +1,4 @@
-﻿---
+---
 phase: "4"
 slug: "audio-ui-pause-records"
 status: approved
@@ -43,11 +43,13 @@ Exceptions: 触控命中区最小 44×44 CSS px（无障碍最小目标，不按
 | Role | Size | Weight | Line Height |
 |------|------|--------|-------------|
 | Body | 16px（触控 18px） | 400 | 1.4 |
-| Label | 14px（触控 16px） | 600 | 1.3 |
+| Label | 16px（触控 18px） | 600 | 1.3 |
 | Heading | 24px | 700 | 1.2 |
 | Display | 36px | 800 | 1.1 |
 
 字号下限：任何 HUD 数值与可点击文字 ≥ 16px（触控 ≥18px）。
+
+对齐说明（W-05 裁定：改 SPEC 对齐下限，PLAN 负责把现有像素值提升到本表）：现有 `feicheng-shichao/game.js` L1977（14px monospace，seed/tick/fps）、L1980（15px sans-serif，操作提示）、L2010（14px sans-serif，标题面板说明）均低于下限，由 04-01 Task 1 第 7 步统一提升为 ≥16px（触控 ≥18px）。现有暂停遮罩卡片底色 `#142329` 由 04-03 Task 1 第 4 步改为本表 Secondary `#16202a`；暂停遮罩文案统一为单一「继续游戏」，现有 L2073「重开」与 L2077「P 继续 · R 重开」由 04-03 Task 1 第 4 步移除。
 
 ## Color
 

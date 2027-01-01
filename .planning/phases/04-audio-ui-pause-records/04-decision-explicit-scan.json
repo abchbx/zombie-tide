@@ -1,0 +1,473 @@
+﻿{
+    "generatedAt":  "2027-01-01T14:21:26",
+    "method":  "regex D-(01..30) 仅扫描 04-01..04-04-PLAN.md 的 \u003ctask\u003e/\u003caction\u003e 正文（含多行 action），不扫 objective/read_first/verify/threat_model",
+    "total":  30,
+    "coveredCount":  30,
+    "uncoveredCount":  0,
+    "covered":  [
+                    {
+                        "id":  "D-01",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-01-PLAN.md",
+                                          "line":  65,
+                                          "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                      }
+                    },
+                    {
+                        "id":  "D-02",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-01-PLAN.md",
+                                          "line":  66,
+                                          "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                      }
+                    },
+                    {
+                        "id":  "D-03",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  67,
+                                              "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  91,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-04",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-01-PLAN.md",
+                                          "line":  69,
+                                          "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                      }
+                    },
+                    {
+                        "id":  "D-05",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-01-PLAN.md",
+                                          "line":  70,
+                                          "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                      }
+                    },
+                    {
+                        "id":  "D-06",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  60,
+                                          "task":  "Task 1: Program-synthesized cue set and BGM"
+                                      }
+                    },
+                    {
+                        "id":  "D-07",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  89,
+                                          "task":  "Task 2: Gesture unlock state machine and global mute"
+                                      }
+                    },
+                    {
+                        "id":  "D-08",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  90,
+                                          "task":  "Task 2: Gesture unlock state machine and global mute"
+                                      }
+                    },
+                    {
+                        "id":  "D-09",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  91,
+                                          "task":  "Task 2: Gesture unlock state machine and global mute"
+                                      }
+                    },
+                    {
+                        "id":  "D-10",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  61,
+                                              "task":  "Task 1: Program-synthesized cue set and BGM"
+                                          },
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  118,
+                                              "task":  "Task 3: Independent music/SFX volume with persistence"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-11",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  104,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          },
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  119,
+                                              "task":  "Task 3: Independent music/SFX volume with persistence"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  119,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-12",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  63,
+                                          "task":  "Task 1: Program-synthesized cue set and BGM"
+                                      }
+                    },
+                    {
+                        "id":  "D-13",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  58,
+                                              "task":  "Task 1: Pause/resume on phase state machine with frozen tick"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  59,
+                                              "task":  "Task 1: Pause/resume on phase state machine with frozen tick"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-14",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  60,
+                                              "task":  "Task 1: Pause/resume on phase state machine with frozen tick"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  89,
+                                              "task":  "Task 2: Keyboard and touch pause entries"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  90,
+                                              "task":  "Task 2: Keyboard and touch pause entries"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-15",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  117,
+                                              "task":  "Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  118,
+                                              "task":  "Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  119,
+                                              "task":  "Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-16",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-03-PLAN.md",
+                                          "line":  120,
+                                          "task":  "Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up"
+                                      }
+                    },
+                    {
+                        "id":  "D-17",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  132,
+                                              "task":  "Task 3: Phase 4 read-only test bridge and pause projection"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  62,
+                                              "task":  "Task 1: Pause/resume on phase state machine with frozen tick"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  121,
+                                              "task":  "Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-18",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  57,
+                                              "task":  "Task 1: Reduced-motion three-state controller"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  59,
+                                              "task":  "Task 1: Reduced-motion three-state controller"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-19",
+                        "count":  5,
+                        "locations":  [
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  86,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  87,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  88,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  89,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  90,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-20",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  91,
+                                              "task":  "Task 2: Keyboard and touch pause entries"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  115,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  116,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-21",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  99,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  117,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  118,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-22",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  101,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  116,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  118,
+                                              "task":  "Task 3: Unified settings console with three-state toggle and reset-records confirmation"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-23",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  102,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          },
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  105,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-24",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  131,
+                                              "task":  "Task 3: Phase 4 read-only test bridge and pause projection"
+                                          },
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  168,
+                                              "task":  "Task 4: Phase 4 browser driver and studio rebuild loop"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-25",
+                        "count":  4,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  159,
+                                              "task":  "Task 4: Phase 4 browser driver and studio rebuild loop"
+                                          },
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  144,
+                                              "task":  "Task 4: Rebuild and re-verify the shared driver after audio changes"
+                                          },
+                                          {
+                                              "file":  "04-03-PLAN.md",
+                                              "line":  144,
+                                              "task":  "Task 4: Rebuild and re-verify pause suite after pause changes"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  142,
+                                              "task":  "Task 4: Rebuild and re-verify access suite after reduced-motion and panel changes"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-26",
+                        "count":  3,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  105,
+                                              "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                          },
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  133,
+                                              "task":  "Task 3: Phase 4 read-only test bridge and pause projection"
+                                          },
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  145,
+                                              "task":  "Task 4: Rebuild and re-verify the shared driver after audio changes"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-27",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-01-PLAN.md",
+                                          "line":  100,
+                                          "task":  "Task 2: SettingsStore and RecordsStore with guarded persistence"
+                                      }
+                    },
+                    {
+                        "id":  "D-28",
+                        "count":  1,
+                        "locations":  {
+                                          "file":  "04-02-PLAN.md",
+                                          "line":  92,
+                                          "task":  "Task 2: Gesture unlock state machine and global mute"
+                                      }
+                    },
+                    {
+                        "id":  "D-29",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-02-PLAN.md",
+                                              "line":  93,
+                                              "task":  "Task 2: Gesture unlock state machine and global mute"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  58,
+                                              "task":  "Task 1: Reduced-motion three-state controller"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "D-30",
+                        "count":  2,
+                        "locations":  [
+                                          {
+                                              "file":  "04-01-PLAN.md",
+                                              "line":  68,
+                                              "task":  "Task 1: Single-source HudModel and unified HUD rendering contract"
+                                          },
+                                          {
+                                              "file":  "04-04-PLAN.md",
+                                              "line":  91,
+                                              "task":  "Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead"
+                                          }
+                                      ]
+                    }
+                ],
+    "uncovered":  [
+
+                  ]
+}

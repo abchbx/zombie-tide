@@ -1,4 +1,4 @@
-﻿# Phase 4: 双端音画、暂停与本地设置 - Research
+# Phase 4: 双端音画、暂停与本地设置 - Research
 
 **Researched:** 2027-01-01
 **Domain:** Canvas 2D HUD / Web Audio 程序合成 / 暂停状态机 / 无障碍 / 本地持久化
@@ -77,7 +77,7 @@ Phase 4 在既有单文件 `feicheng-shichao/game.js`（classic script，无构�
 ### Records
 
 - **三项**：`bestKills`、`bestWave`、`bestSurvivalSec`（取整秒）；每局结束（胜利/失败/手动重开结算）时以 `Math.max` 更新。
-- **存储**：`fcsc.records.v1` JSON `{kills,wave,sec,updatedAt}`；读取失败/解析失败回退默认 0 并继续运行；写入用 try/catch 捕获 `QuotaExceededError`/`SecurityError`。
+- **存储**：`fcsc.records.v1` JSON `{bestKills,bestWave,bestSurvivalSec,updatedAt}`（与 04-01 Task 2、04-UI-SPEC 统一，唯一 schema）；读取失败/解析失败回退默认 0 并继续运行；写入用 try/catch 捕获 `QuotaExceededError`/`SecurityError`。
 - **降级**：`storageAvailable=false` 时只在内存保存并在面板显示「本机未持久化（存储不可用）」。
 - **无网络**：不发送任何请求，不触碰 `connect-src`。
 
@@ -90,10 +90,10 @@ Phase 4 在既有单文件 `feicheng-shichao/game.js`（classic script，无构�
   4. 设置/纪录写入后 `page.reload()` 仍存在；若不可用则降级路径显式可见。
   5. 减少动态效果开启时抑制范围生效、关闭时恢复。
 - 不以 60 秒 smoke 冒充完整通关；任何未实测行为保持「待验证」标注。
+- 行号校正（2027-01-01 实测，取代上文旧引用）：暂停冻结点为 `game.js` L1426（`step()` 无条件 `tick++`）与 L3699-L3710（paused 分支仍调用 `step()`）；既有测试桥为 L3527 `window.__phase1Test`；`window.__gameState` 在 L2137 注册（`gameState()` 定义于 L2100-L2128）。
 
 ## Sources
 
 - 本机源码：`feicheng-shichao/game.js`（worktree 200450 B / SHA-256 `b6e839…b729`）；当前 worktree 源码中 `phase` 状态机（`feicheng-shichao/game.js:1363-1392,1410`）。
 - 项目文档：`.planning/PROJECT.md`、`.planning/ROADMAP.md`、`.planning/REQUIREMENTS.md`、`.planning/research/STACK.md`。
 - 浏览器 API 行为：按「必须验证的假设」处理（A-01/A-02/A-03/A-05），本文件不给出「已实测」结论。
-
