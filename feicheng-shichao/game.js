@@ -38,6 +38,13 @@
     Object.freeze({ walker: 24, runner: 10, heavy: 0, spitter: 4, boss: 1, spawnIntervalTicks: 60, maxAlive: 22 })
   ]);
   const SPAWN_ORDER = Object.freeze(['walker', 'runner', 'heavy', 'spitter', 'boss']);
+  // D-08..D-10: the only balance table for boss abilities and the summon population cap.
+  const BOSS_ABILITIES = Object.freeze([
+    Object.freeze({ id: 'charge', warnTicks: 66, cooldownTicks: 300, speed: 620, maxDistance: 900, damage: 30, hitRadius: 52 }),
+    Object.freeze({ id: 'slam', warnTicks: 54, cooldownTicks: 240, radius: 300, damage: 34 }),
+    Object.freeze({ id: 'summon', warnTicks: 48, cooldownTicks: 420, count: 3, maxSummons: 6 })
+  ]);
+  const MAX_SUMMONS = 6;
   const SPAWN_MIN_HERO_DISTANCE = 520;
   const SPAWN_RETRY_TICKS = 12;
   const SPAWN_MAX_RETRIES = 8;
@@ -1406,6 +1413,23 @@
       writer.uint(Number(e.alive)); writer.scaled(e.hp === undefined ? 100 : e.hp);
       writer.float(e.x); writer.float(e.y);
     }
+    writer.uint((simulation.wave && simulation.wave.restTicksRemaining) || 0);
+    writer.uint((simulation.wave && simulation.wave.restEnteredAtTick) || 0);
+    writer.uint(simulation.phaseEnteredTick || 0); writer.uint(simulation.phaseTransitionCount || 0);
+    writer.uint(Number(simulation.bossDefeated)); writer.string((simulation.result && simulation.result.kind) || '');
+    const boss = simulation.boss;
+    if (boss && boss.ai) {
+      const ai = boss.ai, warning = ai.warning;
+      writer.uint(Number(boss.alive)); writer.scaled(boss.hp); writer.uint(ai.abilityIndex || 0);
+      writer.string(ai.phase || ''); writer.uint(ai.cooldownRemaining || 0);
+      writer.string(ai.chargeEndReason || ''); writer.scaled(ai.chargeTravelled || 0);
+      writer.uint(Number(ai.chargeActive)); writer.uint(Number(ai.chargeHit));
+      if (warning) {
+        writer.string(warning.kind || ''); writer.uint(warning.ticksRemaining || 0);
+        writer.scaled(warning.radius || 0); writer.scaled(warning.dirX || 0); writer.scaled(warning.dirY || 0);
+        writer.float(warning.originX || 0); writer.float(warning.originY || 0);
+      } else { writer.string(''); writer.uint(0); writer.scaled(0); writer.scaled(0); writer.scaled(0); writer.float(0); writer.float(0); }
+    } else { writer.uint(0); writer.string('no-boss'); }
     return writer.digest();
   }
   function quantizedDebugState(simulation) {
@@ -1451,6 +1475,7 @@
     sim.wave.spawnRetries = 0;
     sim.wave.spawnTimer = def.spawnIntervalTicks;
     sim.wave.restTicksRemaining = 0;
+    sim.wave.restEnteredAtTick = 0;
     sim.wave.beginTick = sim.playingTick;
     return true;
   }
@@ -1501,7 +1526,7 @@
       this.hero.weapon = this.weapon;
       this.commandHistory = [];
       // D-28: every phase 3 field is initialised here, so constructor and restart share one source.
-      this.wave = { index: 0, enemiesRemaining: 0, spawnRemaining: 0, spawnCursor: 0, spawnTimer: 0, spawned: 0, restTicksRemaining: 0, spawnRetries: 0, beginTick: 0 };
+      this.wave = { index: 0, enemiesRemaining: 0, spawnRemaining: 0, spawnCursor: 0, spawnTimer: 0, spawned: 0, restTicksRemaining: 0, restEnteredAtTick: 0, spawnRetries: 0, beginTick: 0 };
       this.boss = null;
       this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, dropSeq: 0, summonSeq: 0 };
       this.pickups = [];
@@ -1569,6 +1594,7 @@
         if (this.phase === 'playing') {
           stepWaves(this);
           stepTrainees(this);
+          stepBoss(this);
           advanceCombat(this);
         } else {
           // Rest: no enemies exist, no shot is resolved, only the countdown advances.
@@ -2181,6 +2207,7 @@ function syncStatusAnnouncements() {
     }
     for(const e of sim.enemies) {
       e.prevX=e.x;e.prevY=e.y;e.vx=0;e.vy=0;
+      if (e.kind === 'boss') continue;
       if (injected) {
         // Scripted trajectory: the test's declared speed/velocity is
         // authoritative; walls still stop the body via swept circle query.
@@ -2242,6 +2269,7 @@ function syncStatusAnnouncements() {
         if (!e.alive || !(e.hp > 0) || !Number.isFinite(e.x + e.y)) continue;
         if (e.attackCooldownRemaining > 0) e.attackCooldownRemaining -= 1;
         if (e.fireCooldownRemaining > 0) e.fireCooldownRemaining -= 1;
+        if (e.kind === 'boss') continue; // Boss abilities are owned by stepBoss, never generic melee.
         const reach = e.radius + HERO_RADIUS + 6;
         const distance = Math.hypot(e.x - sim.hero.x, e.y - sim.hero.y);
         if (e.kind === 'spitter') {
@@ -2256,14 +2284,13 @@ function syncStatusAnnouncements() {
           e.attackCooldownRemaining = e.attackCooldownTicks || 45;
         }
       }
-      // Boss ability state machine (charge/slam/summon, D-07..D-11) is owned by 03-02; until it
-      // lands the boss closes the wave with its melee profile like any other chaser.
     }
     // No-melee Phase 2-01: trainees stop at a body-radius stand-off from the hero
     // instead of walking onto the player. Resolve positions deterministically in id
     // order; a blocked push is simply dropped (never through walls).
     for(const e of sim.enemies) {
       if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
+      if (e.kind === 'boss') continue;
       const dx=e.x-sim.hero.x,dy=e.y-sim.hero.y,d=Math.hypot(dx,dy);
       const floor=e.radius + HERO_RADIUS + 0.01, gap=floor-d;
       if(gap>0 && d>0) {
@@ -2280,9 +2307,11 @@ function syncStatusAnnouncements() {
     for (let a = 0; a < sim.enemies.length; a++) {
       const first = sim.enemies[a];
       if (!first.alive || !(first.hp > 0)) continue;
+      if (first.kind === 'boss') continue;
       for (let b = a + 1; b < sim.enemies.length; b++) {
         const second = sim.enemies[b];
         if (!second.alive || !(second.hp > 0)) continue;
+        if (second.kind === 'boss') continue;
         const dx = second.x - first.x, dy = second.y - first.y, d = Math.hypot(dx, dy);
         const minimum = first.radius + second.radius;
         if (d >= minimum || d <= 0) continue;
@@ -2300,7 +2329,9 @@ function syncStatusAnnouncements() {
     updateEnemies(sim);
   }
   // ---------------------------------------------------------------- Phase 3 combat core
-  const REST_TICKS_BETWEEN_WAVES = 120;
+  const REST_TICKS_BETWEEN_WAVES = 300;
+  const BOSS_SPAWN_MIN_HERO_DISTANCE = 700;
+  const SUMMON_RING_OFFSET = 128;
   const ENEMY_PROJECTILE_POOL_SIZE = 96;
   const WAVE_QUEUE_CACHE = new Map();
   function waveQueue(index) {
@@ -2388,7 +2419,7 @@ function syncStatusAnnouncements() {
     const def = ENEMY_TYPES[kind];
     sim.enemySpawnSeq = (sim.enemySpawnSeq || 0) + 1;
     const seq = sim.enemySpawnSeq;
-    const id = (kind === 'boss' ? 'boss-' : (kind === 'summon' ? 'summon-' : kind + '-')) + String(seq).padStart(4, '0');
+    const id = kind === 'boss' ? 'boss-01' : (kind === 'summon' ? 'summon-' : kind + '-') + String(seq).padStart(4, '0');
     const enemy = {
       id, kind, x, y, prevX: x, prevY: y, vx: 0, vy: 0,
       radius: def.radius, hp: def.maxHp, maxHp: def.maxHp, alive: true, deadTick: -1,
@@ -2401,20 +2432,179 @@ function syncStatusAnnouncements() {
       dashEveryTicks: def.dashEveryTicks || 0, dashEveryRemaining: def.dashEveryTicks || 0,
       dashTicks: def.dashTicks || 0, dashTicksRemaining: 0, dashBoost: def.dashBoost || 1,
       fireCooldownTicks: def.fireCooldownTicks || 0, fireCooldownRemaining: def.fireCooldownTicks || 0,
-      keepDistance: def.keepDistance || 0, retreatBoost: def.retreatBoost || 1
+      keepDistance: def.keepDistance || 0, retreatBoost: def.retreatBoost || 1,
+      counted: true
     };
+    if (kind === 'boss') {
+      enemy.ai = { phase: 'idle', abilityIndex: 0, cooldownRemaining: 120, warning: null,
+        chargeDirX: 0, chargeDirY: 0, chargeTravelled: 0, chargeActive: false, chargeHit: false,
+        chargeStopTick: -1, chargeEndReason: null, summonsAlive: 0 };
+    }
     sim.enemies.push(enemy);
     if (kind === 'boss') sim.boss = enemy;
     return enemy;
   }
   function spawnSummons(sim, boss, count) {
-    for (let i = 0; i < count; i += 1) {
-      const angle = (i / count) * Math.PI * 2;
-      const distance = boss.radius + 44;
+    const def = ENEMY_TYPES.summon, ability = BOSS_ABILITIES[2];
+    const limit = Math.max(0, Math.min(MAX_SUMMONS, ability.maxSummons, Number(count) || 0));
+    if (limit === 0) return 0;
+    const grid = MapValidator.clearanceGrid(sim.map, def.radius);
+    const reachable = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
+    const sequence = sim.progress.summonSeq || 0;
+    sim.progress.summonSeq = sequence + 1;
+    const rng = sim.rng.fork('summon:' + sequence);
+    const distance = boss.radius + def.radius + SUMMON_RING_OFFSET;
+    const start = rng.int(0, 7);
+    let added = 0;
+    // D-10: eight deterministic bearings, each point individually re-validated for
+    // body clearance, navigation reachability and distance from the hero before spawning.
+    for (let i = 0; i < 8 && added < limit; i += 1) {
+      const angle = ((start + i * 3) % 8) * TAU / 8;
       const x = boss.x + Math.cos(angle) * distance, y = boss.y + Math.sin(angle) * distance;
-      if (!circleFree(x, y, ENEMY_TYPES.summon.radius, sim.map.obstacles)) continue;
+      if (Math.hypot(x - sim.hero.x, y - sim.hero.y) < 320) continue;
+      if (!circleFree(x, y, def.radius, sim.map.obstacles)) continue;
+      const col = Math.floor(x / grid.cellSize), row = Math.floor(y / grid.cellSize);
+      if (col < 0 || row < 0 || col >= grid.columns || row >= grid.rows || !reachable.visited[row * grid.columns + col]) continue;
       const enemy = spawnEnemyAt(sim, 'summon', x, y);
-      enemy.waveIndex = sim.wave.index;
+      sim.wave.enemiesRemaining += 1;
+      added += 1;
+    }
+    if (sim.boss && sim.boss.ai) sim.boss.ai.summonsAlive = summonedAliveCount(sim);
+    return added;
+  }
+  function summonedAliveCount(sim) {
+    let alive = 0;
+    for (const e of sim.enemies) if (e.summoned === true && e.alive && e.hp > 0) alive += 1;
+    return alive;
+  }
+  function spawnBoss(sim) {
+    if (!sim || sim.wave.index !== WAVE_TABLE.length - 1 || sim.boss) return sim ? sim.boss : null;
+    const def = ENEMY_TYPES.boss;
+    const grid = MapValidator.clearanceGrid(sim.map, def.radius);
+    const reachable = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
+    const spots = [];
+    for (let row = 0; row < grid.rows; row += 1) {
+      for (let col = 0; col < grid.columns; col += 1) {
+        if (!reachable.visited[row * grid.columns + col]) continue;
+        const x = col * grid.cellSize + grid.cellSize / 2, y = row * grid.cellSize + grid.cellSize / 2;
+        if (Math.hypot(x - sim.hero.x, y - sim.hero.y) < BOSS_SPAWN_MIN_HERO_DISTANCE) continue;
+        if (!circleFree(x, y, def.radius, sim.map.obstacles)) continue;
+        spots.push({ x, y });
+      }
+    }
+    if (!spots.length) return null;
+    const spawnRng = sim.rng.fork('boss:spawn');
+    const boss = spawnEnemyAt(sim, 'boss', 0, 0);
+    // Sample a seeded offset, then take the first actually free reachable cell. The
+    // navigation grid is only a candidate source; circleFree remains the placement gate.
+    const start = spawnRng.int(0, spots.length - 1);
+    for (let i = 0; i < spots.length; i += 1) {
+      const spot = spots[(start + i) % spots.length];
+      if (!circleFree(spot.x, spot.y, def.radius, sim.map.obstacles)) continue;
+      boss.x = boss.prevX = spot.x; boss.y = boss.prevY = spot.y;
+      return boss;
+    }
+    // Unreachable in practice because every listed spot passed circleFree; remove the
+    // unplaced boss rather than leaving a phantom counted body in the roster.
+    sim.enemies.pop();
+    if (sim.boss === boss) sim.boss = null;
+    return null;
+  }
+  function beginBossWarning(sim, boss) {
+    const ai = boss.ai, ability = BOSS_ABILITIES[ai.abilityIndex];
+    let dirX = 0, dirY = 0;
+    if (ability.id === 'charge') {
+      const aim = normalized(sim.hero.x - boss.x, sim.hero.y - boss.y);
+      dirX = aim.x || aim.y ? aim.x : 1; dirY = aim.x || aim.y ? aim.y : 0;
+      ai.chargeDirX = dirX; ai.chargeDirY = dirY;
+      ai.chargeTravelled = 0; ai.chargeEndReason = null; ai.chargeStopTick = -1; ai.chargeHit = false;
+    }
+    const radius = ability.id === 'charge' ? 60 : ability.id === 'slam' ? ability.radius : 120;
+    ai.phase = 'warn';
+    ai.warning = { kind: ability.id, ticksRemaining: ability.warnTicks, totalTicks: ability.warnTicks,
+      radius, dirX, dirY, originX: boss.x, originY: boss.y };
+  }
+  // D-08..D-10: warn is harmless; only active reads the same warning object it rendered.
+  function stepBoss(sim) {
+    const boss = sim.boss;
+    if (sim.phase !== 'playing' || !boss || !boss.alive || !boss.ai) return;
+    const ai = boss.ai;
+    if (ai.phase === 'idle') {
+      if (ai.cooldownRemaining > 0) ai.cooldownRemaining -= 1;
+      if (ai.cooldownRemaining <= 0) beginBossWarning(sim, boss);
+      return;
+    }
+    if (ai.phase === 'warn') {
+      if (!ai.warning) { ai.phase = 'recover'; return; }
+      ai.warning.ticksRemaining = Math.max(0, ai.warning.ticksRemaining - 1);
+      if (ai.warning.ticksRemaining === 0) {
+        ai.phase = 'active';
+        if (ai.warning.kind === 'charge') ai.chargeActive = true;
+      }
+      return;
+    }
+    if (ai.phase === 'active') {
+      const warning = ai.warning;
+      if (!warning) { ai.phase = 'recover'; return; }
+      if (warning.kind === 'charge') {
+        const ability = BOSS_ABILITIES[0];
+        const remaining = Math.max(0, ability.maxDistance - ai.chargeTravelled);
+        let stepDist = Math.min(ability.speed * FIXED_DT, remaining);
+        let dx = warning.dirX * stepDist, dy = warning.dirY * stepDist;
+        const minX = boss.radius - boss.x, maxX = WORLD_W - boss.radius - boss.x;
+        const minY = boss.radius - boss.y, maxY = WORLD_H - boss.radius - boss.y;
+        let boundary = false;
+        if (dx < minX) { dx = minX; boundary = true; } else if (dx > maxX) { dx = maxX; boundary = true; }
+        if (dy < minY) { dy = minY; boundary = true; } else if (dy > maxY) { dy = maxY; boundary = true; }
+        const allowed = Math.hypot(dx, dy);
+        // A charge uses the first time of impact, not the general walker's sliding tangent.
+        const contact = GeometryService.sweepCircle(boss.x, boss.y, boss.radius, dx, dy, sim.map.obstacles, 1);
+        const impact = !contact.overlap && contact.contacts.length > 0;
+        const hitT = contact.contacts.length > 0 ? contact.contacts[0].localT : 0;
+        const cast = contact.overlap ? contact : impact ? { x: boss.x + dx * hitT, y: boss.y + dy * hitT } : contact;
+        const beforeX = boss.x, beforeY = boss.y;
+        if (!contact.overlap) { boss.x = cast.x; boss.y = cast.y; }
+        const moved = cast.overlap ? 0 : Math.hypot(boss.x - beforeX, boss.y - beforeY);
+        boss.vx = (boss.x - beforeX) / FIXED_DT; boss.vy = (boss.y - beforeY) / FIXED_DT;
+        ai.chargeTravelled += moved;
+        ai.chargeStopTick = sim.playingTick;
+        const reason = contact.overlap ? 'overlap' : impact ? 'wall' : boundary || allowed + 1e-7 < stepDist ? 'wall'
+          : ai.chargeTravelled + 1e-7 >= ability.maxDistance ? 'maxDistance' : null;
+        if (reason) {
+          ai.chargeActive = false; ai.chargeEndReason = reason; ai.phase = 'recover'; ai.warning = null;
+          return;
+        }
+        if (!ai.chargeHit && Math.hypot(boss.x - sim.hero.x, boss.y - sim.hero.y) <= ability.hitRadius + HERO_RADIUS + 6) {
+          ai.chargeHit = true;
+          damageHero(sim, ability.damage, 'boss-charge');
+        }
+        return;
+      }
+      if (warning.kind === 'slam') {
+        const distance = Math.hypot(sim.hero.x - warning.originX, sim.hero.y - warning.originY);
+        if (distance <= warning.radius && GeometryService.hasLineOfSight(warning.originX, warning.originY, sim.hero.x, sim.hero.y, sim.map.obstacles)) {
+          damageHero(sim, BOSS_ABILITIES[1].damage, 'boss-slam');
+        }
+        ai.warning = null; ai.phase = 'recover';
+        return;
+      }
+      if (warning.kind === 'summon') {
+        const ability = BOSS_ABILITIES[2];
+        const alive = summonedAliveCount(sim);
+        const allowed = Math.min(ability.count, MAX_SUMMONS, ability.maxSummons) - alive;
+        if (allowed > 0) spawnSummons(sim, boss, allowed);
+        ai.summonsAlive = summonedAliveCount(sim);
+        ai.warning = null; ai.phase = 'recover';
+        return;
+      }
+      ai.warning = null; ai.phase = 'recover';
+      return;
+    }
+    if (ai.phase === 'recover') {
+      const ability = BOSS_ABILITIES[ai.abilityIndex] || BOSS_ABILITIES[0];
+      ai.cooldownRemaining = ability.cooldownTicks;
+      ai.abilityIndex = (ai.abilityIndex + 1) % BOSS_ABILITIES.length;
+      ai.phase = 'idle'; ai.warning = null; ai.chargeActive = false; ai.chargeHit = false;
     }
   }
   // Fires one spitter round. The projectile comes from a fixed pool, so a wave does not
@@ -2453,16 +2643,16 @@ function syncStatusAnnouncements() {
     if (sim.phase === 'rest') {
       if (sim.wave.restTicksRemaining > 0) sim.wave.restTicksRemaining -= 1;
       if (sim.wave.restTicksRemaining <= 0) {
-        if (sim.wave.index >= WAVE_TABLE.length - 1) { finishRun(sim, 'victory'); return; }
         beginWave(sim, sim.wave.index + 1);
-        setPhase(sim, 'playing');
+        if (setPhase(sim, 'playing') && sim.wave.index === WAVE_TABLE.length - 1) spawnBoss(sim);
       }
       return;
     }
     if (sim.phase !== 'playing') return;
     const def = WAVE_TABLE[sim.wave.index];
     if (!def) return;
-    if (sim.wave.spawnRemaining <= 0) { checkWaveClear(sim); return; }
+        // Even between spawn calls, a dead boss must not keep the wave in 'playing'.
+        if (sim.wave.spawnRemaining <= 0) { checkWaveClear(sim); return; }
     if (sim.wave.spawnTimer > 0) { sim.wave.spawnTimer -= 1; if (sim.wave.spawnTimer > 0) return; }
     if (liveWaveEnemyCount(sim) >= def.maxAlive) { sim.wave.spawnTimer = 1; return; }
     const queue = waveQueue(sim.wave.index);
@@ -2487,12 +2677,25 @@ function syncStatusAnnouncements() {
     checkWaveClear(sim);
   }
   function checkWaveClear(sim) {
+    if (sim.wavesEnabled !== true) return;
     if (sim.wave.spawnRemaining > 0 || sim.wave.enemiesRemaining > 0) return;
     if (liveWaveEnemyCount(sim) > 0) return;
     if (sim.phase !== 'playing') return;
-    if (sim.wave.index >= WAVE_TABLE.length - 1) { finishRun(sim, 'victory'); return; }
+    // Wave eight never rests here: its only exit is the boss-aware killEnemy gate.
+    if (sim.wave.index >= WAVE_TABLE.length - 1) return;
+    enterRest(sim);
+  }
+  function enterRest(sim) {
+    if (!sim || sim.wave.restTicksRemaining > 0 || sim.phase !== 'playing') return false;
+    if (!setPhase(sim, 'rest')) return false;
     sim.wave.restTicksRemaining = REST_TICKS_BETWEEN_WAVES;
-    setPhase(sim, 'rest');
+    sim.wave.restEnteredAtTick = sim.playingTick;
+    applyWaveClearHeal(sim);
+    return true;
+  }
+  // 03-04 replaces the stub with the real clear-wave heal; the phase contract is already live.
+  function applyWaveClearHeal(sim) {
+    return 0;
   }
   function finishRun(sim, kind) {
     if (sim.phase === 'victory' || sim.phase === 'defeat') return;
@@ -2528,10 +2731,17 @@ function syncStatusAnnouncements() {
     recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: shotSeq === undefined ? -1 : shotSeq, enemyId: enemy.id });
     if (enemy.kind === 'boss') {
       sim.bossDefeated = true;
-      sim.boss = sim.boss === enemy ? null : sim.boss;
+      if (sim.boss === enemy) sim.boss = enemy;
     }
     if (typeof enemy.waveIndex === 'number') sim.wave.enemiesRemaining = Math.max(0, sim.wave.enemiesRemaining - 1);
+    if (enemy.summoned && sim.boss && sim.boss.ai) sim.boss.ai.summonsAlive = summonedAliveCount(sim);
     grantXp(sim, enemy.xp !== undefined ? enemy.xp : (ENEMY_TYPES[enemy.kind] || ENEMY_TYPES.walker).xp || 0);
+    const bossAlive = Boolean(sim.boss && sim.boss.alive === true);
+    if (sim.wavesEnabled === true && sim.phase === 'playing' && sim.bossDefeated && sim.wave.index === WAVE_TABLE.length - 1 && sim.wave.spawnRemaining === 0 && sim.wave.enemiesRemaining === 0 && !bossAlive) {
+      if (setPhase(sim, 'victory')) {
+        sim.result = { shown: false, kind: 'victory', tick: sim.playingTick, waveReached: 8, survivalSeconds: +(sim.playingTick / FIXED_HZ).toFixed(2) };
+      }
+    } else checkWaveClear(sim);
     return true;
   }
   function damageHero(sim, amount, sourceId) {
@@ -2609,7 +2819,7 @@ function syncStatusAnnouncements() {
     context.beginPath();
     context.ellipse(-radius * 0.12, radius * 0.42, radius * 0.95, radius * 0.58, 0, 0, TAU);
     context.fill();
-    if (kind === 'enemy' || kind === 'heavy') {
+    if (kind === 'enemy' || kind === 'heavy' || kind === 'boss' || kind === 'summon') {
       context.fillStyle = '#5f7951';
       context.strokeStyle = '#26372b';
       context.lineWidth = Math.max(2, radius * 0.12);
@@ -2639,6 +2849,22 @@ function syncStatusAnnouncements() {
         context.fillRect(-radius * 0.72, -radius * 0.26, radius * 0.82, radius * 0.72);
         context.strokeRect(-radius * 0.72, -radius * 0.26, radius * 0.82, radius * 0.72);
       }
+      if (kind === 'boss') {
+        context.fillStyle = '#4a2830';
+        context.strokeStyle = '#f08a66';
+        context.lineWidth = Math.max(3, radius * 0.09);
+        context.beginPath();
+        for (let point = 0; point < 8; point += 1) {
+          const angle = point * TAU / 8, r = point % 2 === 0 ? radius * 1.10 : radius * 0.64;
+          if (point === 0) context.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
+          else context.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        context.closePath(); context.fill(); context.stroke();
+        context.fillStyle = '#ffe1a6';
+        context.beginPath(); context.arc(-radius * 0.22, -radius * 0.12, radius * 0.14, 0, TAU); context.fill();
+        context.fillStyle = '#361722';
+        context.beginPath(); context.arc(-radius * 0.22, -radius * 0.12, radius * 0.065, 0, TAU); context.fill();
+      }
     } else {
       context.fillStyle = '#243844';
       context.fillRect(-radius * 0.94, -radius * 0.56, radius * 0.58, radius * 1.12);
@@ -2667,6 +2893,48 @@ function syncStatusAnnouncements() {
       context.stroke();
     }
     context.restore();
+  }
+  // D-08/D-09: read the exact warning object the state machine settles. No parallel
+  // geometry constants for the ground telegraphs; radius/direction/ticks live on warning.
+  function drawBossWarning(warning) {
+    if (!warning) return;
+    const total = Math.max(1, warning.totalTicks || 0);
+    const progress = clamp(1 - warning.ticksRemaining / total, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,210,111,0.94)';
+    ctx.lineWidth = 6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (warning.kind === 'charge') {
+      const length = BOSS_ABILITIES[0].maxDistance;
+      ctx.translate(warning.originX, warning.originY);
+      ctx.rotate(Math.atan2(warning.dirY, warning.dirX));
+      ctx.fillStyle = 'rgba(239,116,73,0.14)';
+      ctx.fillRect(0, -warning.radius, length, warning.radius * 2);
+      ctx.strokeRect(0, -warning.radius, length, warning.radius * 2);
+      ctx.fillStyle = 'rgba(255,227,137,0.35)';
+      ctx.fillRect(0, -warning.radius * progress, length, warning.radius * 2 * progress);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(length, 0); ctx.stroke();
+    } else if (warning.kind === 'slam') {
+      ctx.translate(warning.originX, warning.originY);
+      ctx.fillStyle = 'rgba(221,85,92,0.16)';
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#ffd26f';
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#fb8b74';
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius * progress, 0, TAU); ctx.stroke();
+    } else if (warning.kind === 'summon') {
+      ctx.translate(warning.originX, warning.originY);
+      ctx.fillStyle = 'rgba(178,125,224,0.15)';
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#e8bdff';
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#b482f1';
+      ctx.beginPath(); ctx.arc(0, 0, warning.radius * progress, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawObstacle(context, obstacle, debug = false) {
@@ -2876,6 +3144,8 @@ function syncStatusAnnouncements() {
     }
     drawLegalTargetRing();
     drawProjectileTrails();
+    const bossWarning = simulation.boss && simulation.boss.ai && simulation.boss.ai.warning;
+    drawBossWarning(bossWarning);
     for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
     const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
     for (const entity of sortedEnemies) {
@@ -2977,6 +3247,30 @@ function syncStatusAnnouncements() {
       ctx.fillRect(hud.x + 16, hud.y + 88, 328, 4);
       ctx.fillStyle = '#6fd6c8';
       ctx.fillRect(hud.x + 16, hud.y + 88, 328 * model.reloadProgress, 4);
+    }
+    if (simulation.boss && simulation.boss.kind === 'boss' && simulation.boss.ai) {
+      const boss = simulation.boss;
+      const ratio = boss.alive ? clamp(boss.hp / boss.maxHp, 0, 1) : 0;
+      const pauseEdge = layout.pause.cx - layout.pause.acquireRadius;
+      const barRight = Math.min(cssW - layout.safeArea.right - 8, pauseEdge - 10);
+      const barW = Math.min(520, barRight - hud.x - hud.w - 24, cssW - layout.safeArea.left - layout.safeArea.right - 32);
+      const barX = barW >= 200 ? hud.x + hud.w + 24 : hud.x;
+      const barRowY = barW >= 200 ? hud.y + 76 : hud.y - 48;
+      if (barW >= 180) {
+      ctx.fillStyle = 'rgba(20,28,34,0.92)';
+      ctx.fillRect(barX, barRowY, barW, 36);
+      ctx.fillStyle = '#8f3247';
+      ctx.fillRect(barX + 6, barRowY + 22, barW - 12, 8);
+      ctx.fillStyle = '#ef756d';
+      ctx.fillRect(barX + 6, barRowY + 22, (barW - 12) * ratio, 8);
+      ctx.strokeStyle = '#f6ce78';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(barX + 1, barRowY + 1, barW - 2, 34);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffe5bd';
+      ctx.font = '700 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('尸潮首领 · ' + Math.ceil(boss.hp) + ' / ' + boss.maxHp, barX + 10, barRowY + 18, barW - 20);
+      }
     }
     const controls = touch ? '左摇杆移动 · 自动射击 · 右上暂停' : 'WASD / 方向键移动 · 自动射击 · P 暂停';
     ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
@@ -3157,8 +3451,12 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       muted: Boolean(GAME.muted)
       ,
       // Phase 3 additions (append-only; no Phase 2 key is renamed or removed).
-      wave: { index: simulation.wave.index, enemiesRemaining: simulation.wave.enemiesRemaining, spawnRemaining: simulation.wave.spawnRemaining, spawnCursor: simulation.wave.spawnCursor, spawned: simulation.wave.spawned, restTicksRemaining: simulation.wave.restTicksRemaining },
-      boss: simulation.boss ? { kind: simulation.boss.kind, hp: simulation.boss.hp, maxHp: simulation.boss.maxHp, alive: simulation.boss.alive } : null,
+      wave: { index: simulation.wave.index, enemiesRemaining: simulation.wave.enemiesRemaining, spawnRemaining: simulation.wave.spawnRemaining, spawnCursor: simulation.wave.spawnCursor, spawned: simulation.wave.spawned, restTicksRemaining: simulation.wave.restTicksRemaining, restEnteredAtTick: simulation.wave.restEnteredAtTick },
+      boss: simulation.boss ? { id: simulation.boss.id, kind: simulation.boss.kind, hp: simulation.boss.hp, maxHp: simulation.boss.maxHp, alive: simulation.boss.alive,
+        ai: { phase: simulation.boss.ai.phase, abilityIndex: simulation.boss.ai.abilityIndex, cooldownRemaining: simulation.boss.ai.cooldownRemaining,
+          warning: simulation.boss.ai.warning ? { kind: simulation.boss.ai.warning.kind, ticksRemaining: simulation.boss.ai.warning.ticksRemaining, radius: simulation.boss.ai.warning.radius, dirX: simulation.boss.ai.warning.dirX, dirY: simulation.boss.ai.warning.dirY } : null,
+          chargeEndReason: simulation.boss.ai.chargeEndReason, summonsAlive: simulation.boss.ai.summonsAlive } } : null,
+      bossDefeated: simulation.bossDefeated === true,
       xp: simulation.progress.xp,
       level: simulation.progress.level,
       xpToNext: simulation.progress.xpToNext,
@@ -5204,10 +5502,56 @@ if (!best) return violation('no-reachable-target');
       },
       tables: {
         wave: WAVE_TABLE.map((row, index) => row ? { index, walker: row.walker, runner: row.runner, heavy: row.heavy, spitter: row.spitter, boss: row.boss, spawnIntervalTicks: row.spawnIntervalTicks, maxAlive: row.maxAlive } : null),
+        bossAbilities: BOSS_ABILITIES.map(row => Object.assign({}, row)),
         enemies: Object.keys(ENEMY_TYPES).reduce((acc, key) => { acc[key] = Object.assign({}, ENEMY_TYPES[key]); return acc; }, {})
       },
-      constants: { FIXED_HZ, FIXED_DT, HERO_RADIUS, HERO_SPEED, SPAWN_MIN_HERO_DISTANCE, REST_TICKS_BETWEEN_WAVES },
-      internals: { FixedStepSimulation, GeometryService, MapValidator, MapData, MapAcceptance, PRNG, makeReplayScript, circleFree, WORLD_W, WORLD_H, NAV_CELL }
+      constants: { FIXED_HZ, FIXED_DT, HERO_RADIUS, HERO_SPEED, SPAWN_MIN_HERO_DISTANCE, REST_TICKS_BETWEEN_WAVES, MAX_SUMMONS },
+      internals: { FixedStepSimulation, GeometryService, MapValidator, MapData, MapAcceptance, PRNG, makeReplayScript, circleFree, WORLD_W, WORLD_H, NAV_CELL },
+      // Controlled #test fixtures: these place bodies to measure production rules. They
+      // never bypass geometry, killEnemy, damageHero, phase guards or the ability cycle.
+      bossForFixture(sim, x, y) {
+        const boss = sim.boss || spawnBoss(sim);
+        if (!boss) return null;
+        if (x !== undefined && y !== undefined) { boss.x = boss.prevX = Number(x); boss.y = boss.prevY = Number(y); }
+        return boss;
+      },
+      bossSnapshot(sim) {
+        const boss = sim && sim.boss, ai = boss && boss.ai;
+        return boss && ai ? { id: boss.id, kind: boss.kind, x: boss.x, y: boss.y, prevX: boss.prevX, prevY: boss.prevY, vx: boss.vx, vy: boss.vy,
+          radius: boss.radius, hp: boss.hp, maxHp: boss.maxHp, alive: boss.alive, counted: boss.counted,
+          ai: { phase: ai.phase, abilityIndex: ai.abilityIndex, cooldownRemaining: ai.cooldownRemaining,
+            warning: ai.warning ? Object.assign({}, ai.warning) : null,
+            chargeDirX: ai.chargeDirX, chargeDirY: ai.chargeDirY, chargeTravelled: ai.chargeTravelled,
+            chargeActive: ai.chargeActive, chargeHit: ai.chargeHit, chargeStopTick: ai.chargeStopTick,
+            chargeEndReason: ai.chargeEndReason, summonsAlive: ai.summonsAlive } } : null;
+      },
+      placeBoss(sim, options) {
+        const opts = options || {}, boss = this.bossForFixture(sim, opts.x, opts.y);
+        if (!boss) return null;
+        Object.assign(boss.ai, { phase: opts.phase || 'idle', cooldownRemaining: opts.cooldownRemaining === undefined ? 0 : Math.max(0, Number(opts.cooldownRemaining) || 0),
+          abilityIndex: opts.abilityIndex === undefined ? 0 : ((Number(opts.abilityIndex) || 0) % BOSS_ABILITIES.length),
+          warning: null, chargeDirX: 0, chargeDirY: 0, chargeTravelled: 0, chargeActive: false, chargeHit: false, chargeEndReason: null,
+          summonsAlive: summonedAliveCount(sim) });
+        boss.vx = 0; boss.vy = 0;
+        return this.bossSnapshot(sim);
+      },
+      aimBossCharge(sim, dirX, dirY) {
+        const boss = sim.boss;
+        if (!boss || !boss.ai) return false;
+        const dir = normalized(Number(dirX) || 0, Number(dirY) || 0);
+        if (!dir.x && !dir.y) return false;
+        if (boss.ai.warning) { boss.ai.warning.dirX = dir.x; boss.ai.warning.dirY = dir.y; }
+        boss.ai.chargeDirX = dir.x; boss.ai.chargeDirY = dir.y;
+        return true;
+      },
+      bossWarningObject(sim) { return sim && sim.boss && sim.boss.ai ? sim.boss.ai.warning : null; },
+      renderWorld,
+      /** Read-only BFS from the hero: allows the fixture to measure real reachable walls. */
+      reachableCells(sim, radius) {
+        const grid = MapValidator.clearanceGrid(sim.map, radius);
+        const field = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
+        return { grid: { columns: grid.columns, rows: grid.rows, cellSize: grid.cellSize, blocked: grid.blocked }, visited: field.visited };
+      },
     };
   }
   function onKeyDown(event) {
