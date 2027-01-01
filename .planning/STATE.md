@@ -10,7 +10,7 @@ last_activity_desc: Phase 2 complete, transitioned to Phase 1
 progress:
   total_phases: 5
   completed_phases: 1
-  total_plans: 6
+  total_plans: 11
   completed_plans: 6
   percent: 20
 ---
