@@ -108,7 +108,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. 玩家可以在桌面和手机横屏版本中完成同一套移动、战斗、升级、暂停、胜败结算和重开流程。
   2. 玩家在高峰尸潮、弹道与效果下仍能控制角色完成完整对局，重开后不遇到上一局残留状态。
   3. 玩家可以直接打开游戏工坊导出的单文件 HTML，在断网、无构建、无后端和无外部资源请求的条件下开始并完成游戏。
-**Plans:** TBD
+**Plans:** 3 plans
+- [ ] 05-01-PLAN.md — 长流程分段完整通关证据（DELIV-01）
+- [ ] 05-02-PLAN.md — 桌面与手机横屏同一套流程、性能与重开 soak（DELIV-01）
+- [ ] 05-03-PLAN.md — 工坊导出单文件 HTML 与离线 file:// 完整通关（DELIV-02）
 **Research:** 可跳过通用研究阶段；沿用已核验的工坊构建/导出路径，但性能 profile、真机和完整对局验证仍是强制验收。
 **Verification:** 计划依次执行语法检查、工坊 build、桌面与 touch-landscape playtest、必要真机检查及 export；归档峰值帧时、完整八波、重开 soak、`buildCurrent`、导出大小和断网零外部请求证据。单次 60 秒 clean 报告不得冒充完整局验收；上述检查均尚未执行。
 
@@ -123,4 +126,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. 双端移动与自动战斗切片 | 3/3 | Complete    | 2027-01-01 |
 | 3. 八波成长与 Boss 闭环 | 0/0 | Not started | - |
 | 4. 双端音画、暂停与本地设置 | 0/0 | Not started | - |
-| 5. 完整验收与离线交付 | 0/0 | Not started | - |
+| 5. 完整验收与离线交付 | 0/3 | Planned | - |
