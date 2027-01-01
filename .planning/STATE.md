@@ -32,7 +32,7 @@ Status: Phase complete — ready for verification
 Last activity: 2027-01-01 — Phase 2 complete, transitioned to Phase 1
 
 Progress: [██░░░░░░░░] 20%
-Also planned: Phase 2 (双端移动与自动战斗切片) — 3 plans
+Also planned: Phase 3 (八波成长与 Boss 闭环) — 5 plans; Phase 4 (双端音画、暂停与本地设置) — 4 plans; Phase 5 (完整验收与离线交付) — 3 plans
 
 ## Performance Metrics
 

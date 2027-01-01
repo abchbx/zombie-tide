@@ -1,0 +1,51 @@
+{
+    "passed":  true,
+    "requirement":  "each PLAN: fails_when (per task) / success_criteria / threat_model / ## Artifacts this phase produces; every task has read_first with real file:line",
+    "files":  [
+                  {
+                      "file":  "03-01-PLAN.md",
+                      "artifacts_heading":  true,
+                      "fails_when":  3,
+                      "success_criteria":  true,
+                      "threat_model":  true,
+                      "read_first_tasks":  3,
+                      "task_count":  3
+                  },
+                  {
+                      "file":  "03-02-PLAN.md",
+                      "artifacts_heading":  true,
+                      "fails_when":  3,
+                      "success_criteria":  true,
+                      "threat_model":  true,
+                      "read_first_tasks":  3,
+                      "task_count":  3
+                  },
+                  {
+                      "file":  "03-03-PLAN.md",
+                      "artifacts_heading":  true,
+                      "fails_when":  3,
+                      "success_criteria":  true,
+                      "threat_model":  true,
+                      "read_first_tasks":  3,
+                      "task_count":  3
+                  },
+                  {
+                      "file":  "03-04-PLAN.md",
+                      "artifacts_heading":  true,
+                      "fails_when":  3,
+                      "success_criteria":  true,
+                      "threat_model":  true,
+                      "read_first_tasks":  3,
+                      "task_count":  3
+                  },
+                  {
+                      "file":  "03-05-PLAN.md",
+                      "artifacts_heading":  true,
+                      "fails_when":  3,
+                      "success_criteria":  true,
+                      "threat_model":  true,
+                      "read_first_tasks":  3,
+                      "task_count":  3
+                  }
+              ]
+}

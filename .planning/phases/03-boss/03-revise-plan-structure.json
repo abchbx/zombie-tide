@@ -1,0 +1,74 @@
+{
+    "command":  "$env:ELECTRON_RUN_AS_NODE=\u00271\u0027; \u0026 \u0027D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\u0027 \u0027C:\\Users\\Administrator\\.codex\\gsd-core\\bin\\gsd-tools.cjs\u0027 verify plan-structure \u003cfile\u003e  (each of 5, run from worktree root)",
+    "run_at":  "2027-01-01 14:47:28",
+    "worktree":  "D:\\Personal\\game\\.worktrees\\phase3-waves",
+    "branch":  "feat/phase3-waves",
+    "results":  [
+                    {
+                        "file":  ".planning/phases/03-boss/03-01-PLAN.md",
+                        "valid":  true,
+                        "errors":  0,
+                        "warnings":  0,
+                        "task_count":  3,
+                        "raw_errors":  [
+
+                                       ],
+                        "raw_warnings":  [
+
+                                         ]
+                    },
+                    {
+                        "file":  ".planning/phases/03-boss/03-02-PLAN.md",
+                        "valid":  true,
+                        "errors":  0,
+                        "warnings":  0,
+                        "task_count":  3,
+                        "raw_errors":  [
+
+                                       ],
+                        "raw_warnings":  [
+
+                                         ]
+                    },
+                    {
+                        "file":  ".planning/phases/03-boss/03-03-PLAN.md",
+                        "valid":  true,
+                        "errors":  0,
+                        "warnings":  0,
+                        "task_count":  3,
+                        "raw_errors":  [
+
+                                       ],
+                        "raw_warnings":  [
+
+                                         ]
+                    },
+                    {
+                        "file":  ".planning/phases/03-boss/03-04-PLAN.md",
+                        "valid":  true,
+                        "errors":  0,
+                        "warnings":  0,
+                        "task_count":  3,
+                        "raw_errors":  [
+
+                                       ],
+                        "raw_warnings":  [
+
+                                         ]
+                    },
+                    {
+                        "file":  ".planning/phases/03-boss/03-05-PLAN.md",
+                        "valid":  true,
+                        "errors":  0,
+                        "warnings":  0,
+                        "task_count":  3,
+                        "raw_errors":  [
+
+                                       ],
+                        "raw_warnings":  [
+
+                                         ]
+                    }
+                ],
+    "all_valid":  true
+}
