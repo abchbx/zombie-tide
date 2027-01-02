@@ -1444,6 +1444,11 @@
     writer.uint((simulation.progress && simulation.progress.level) || 0);
     writer.uint((simulation.progress && simulation.progress.pendingLevelUps) || 0);
     writer.uint((simulation.progress && simulation.progress.xpToNext) || 0);
+    writer.uint(simulation.progress.dropSeq);
+    writer.uint(simulation.pickups.length);
+    for (const pickup of simulation.pickups) {
+      writer.string(pickup.id); writer.float(pickup.x); writer.float(pickup.y); writer.uint(pickup.ttl);
+    }
     for (const e of simulation.enemies) {
       writer.uint(ENEMY_KIND_CODES[e.kind] || 0);
       writer.uint(Number(e.alive)); writer.scaled(e.hp === undefined ? 100 : e.hp);
@@ -1453,6 +1458,7 @@
     writer.uint((simulation.wave && simulation.wave.restEnteredAtTick) || 0);
     writer.uint(simulation.phaseEnteredTick || 0); writer.uint(simulation.phaseTransitionCount || 0);
     writer.uint(Number(simulation.bossDefeated)); writer.string((simulation.result && simulation.result.kind) || '');
+    writer.uint(simulation.result.waveReached); writer.float(simulation.result.tick); writer.uint(simulation.result.kills);
     const boss = simulation.boss;
     if (boss && boss.ai) {
       const ai = boss.ai, warning = ai.warning;
@@ -1568,7 +1574,7 @@
       this.boss = null;
       this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, dropSeq: 0, summonSeq: 0 };
       this.pickups = [];
-      this.result = { shown: false, kind: null, tick: -1, waveReached: 0, survivalSeconds: 0 };
+      this.result = { shown: false, kind: null, tick: -1, waveReached: 0, survivalSeconds: 0, kills: 0 };
       this.stats = Object.assign({ heroHp: COMBAT_RULES.actorMaxHp }, buildStats(this.progress.levels), { projectilesPerShot: buildStats(this.progress.levels).projectiles, maxHp: buildStats(this.progress.levels).heroMaxHp });
       this.phaseEnteredTick = 0;
       this.phaseTransitionCount = 0;
@@ -1600,7 +1606,10 @@
         this.tick = tick;
         this.seq = seq;
         this.restartCount = restartCount;
-      } else if (command.action === 'restartRun' && (this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'levelup')) {
+      } else if (command.action === 'restartRun' && (this.phase === 'victory' || this.phase === 'defeat')) {
+        this._restartRunBegin = restartSimulationRun(this);
+        if (this._restartRunBegin) this.tick = command.tick - 1;
+      } else if (command.action === 'restartRun' && this.phase === 'levelup' && !this.wavesEnabled) {
         this._restartRunBegin = true;
         this.reset(this.map.spawn, 'playing', this.actorFactory);
         this.moveX = 0; this.moveY = 0;
@@ -1639,6 +1648,7 @@
       // RestartRun is a new run boundary: do not advance its freshly reset world in this tick.
       if (!restarted && (this.phase === 'playing' || this.phase === 'rest')) {
         this.playingTick += 1;
+        if (this.phase === 'playing') stepPickups(this);
         const heroStats = applyStats(this);
         const direction = normalized(this.moveX, this.moveY);
         const heroSpeed = heroStats.heroSpeed;
@@ -1948,6 +1958,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       }
       const accepted = MapAcceptance.generateValidated(runSeed, this.previousSpawn, options || {});
       if (!accepted.ok) return accepted;
+      if (options && options.requireNewLayout && accepted.map.layoutHash === this.layoutHash) return { ok: false, error: 'unchanged layout' };
       this.runSeed = runSeed;
       this.map = accepted.map;
       this.layoutHash = accepted.map.layoutHash;
@@ -1994,7 +2005,10 @@ function syncStatusAnnouncements() {
     if (event.kind === 'reload_start') announceStatus(`开始换弹，弹匣 ${event.ammo} 发，后备弹药无限。`);
     else if (event.kind === 'reload_end') announceStatus(`换弹完成，弹匣 ${event.ammo} 发。`);
     else if (event.kind === 'paused') announceStatus('游戏已暂停。');
-    else if (event.kind === 'resumed') announceStatus('继续战斗。');
+     else if (event.kind === 'resumed') announceStatus('继续战斗。');
+     else if (event.kind === 'wave_clear_heal') announceStatus(`清波恢复 ${event.amount} 点生命。`);
+     else if (event.kind === 'pickup_heal') announceStatus(`医疗包恢复 ${event.amount} 点生命。`);
+     else if (event.kind === 'result') announceStatus(`${event.kindResult === 'victory' ? '突围成功' : '战斗结束'}。到达第 ${event.waveReached} 波，生存 ${Math.floor(event.survivalSeconds)} 秒。`);
   }
 }
   window.__rafStarts = 0;
@@ -2879,15 +2893,53 @@ function syncStatusAnnouncements() {
   }
   // 03-04 replaces the stub with the real clear-wave heal; the phase contract is already live.
   function applyWaveClearHeal(sim) {
-    return 0;
+    if (sim.wave.index >= WAVE_TABLE.length - 1) return 0;
+    // A clear is healed once. Level-up freezes/replays of the same rest cannot repeat it.
+    if (sim.wave.clearHealIndex === sim.wave.index) return 0;
+    sim.wave.clearHealIndex = sim.wave.index;
+    if (sim.hero.hp >= sim.hero.maxHp) return 0;
+    const base = Math.min(10, Math.round(sim.hero.maxHp * 0.15));
+    const before = sim.hero.hp;
+    sim.hero.hp = Math.min(sim.hero.maxHp, sim.hero.hp + base);
+    sim.stats.heroHp = sim.hero.hp;
+    const amount = sim.hero.hp - before;
+    if (amount > 0) sim.announcements.push({ kind: 'wave_clear_heal', amount });
+    return amount;
+  }
+  const PICKUP_HEAL = 25, PICKUP_TTL = 900;
+  const DROP_CHANCE = { walker: .12, runner: .18, heavy: .45, spitter: .45, summon: .06, boss: 1 };
+  function maybeDropPickup(sim, enemy) {
+    const kind = enemy && (enemy.kind === 'summon' ? 'summon' : enemy.kind);
+    const chance = Object.prototype.hasOwnProperty.call(DROP_CHANCE, kind) ? DROP_CHANCE[kind] : 0;
+    if (!chance || sim.phase !== 'playing') return null;
+    sim.progress.dropSeq += 1;
+    const roll = sim.rng.fork('drop:' + sim.progress.dropSeq).next();
+    if (roll >= chance || !circleFree(enemy.x, enemy.y, 10, sim.map.obstacles)) return null;
+    if (sim.pickups.length >= 32) sim.pickups.shift();
+    const pickup = { id: 'pk:' + sim.progress.dropSeq, x: enemy.x, y: enemy.y, ttl: PICKUP_TTL, heal: PICKUP_HEAL, spawnSeq: sim.enemySpawnSeq || 0 };
+    sim.pickups.push(pickup);
+    return pickup;
+  }
+  function stepPickups(sim) {
+    for (const pickup of sim.pickups) {
+      if (pickup.ttl <= 0) continue;
+      pickup.ttl -= 1;
+      if (pickup.ttl <= 0) continue;
+      if (Math.hypot(sim.hero.x - pickup.x, sim.hero.y - pickup.y) > HERO_RADIUS + 14) continue;
+      const before = sim.hero.hp, hp = Math.min(sim.hero.maxHp, before + pickup.heal);
+      sim.hero.hp = hp; sim.stats.heroHp = hp; pickup.ttl = 0;
+      if (hp > before) sim.announcements.push({ kind: 'pickup_heal', amount: hp - before });
+    }
+    if (sim.pickups.length) sim.pickups = sim.pickups.filter(pickup => pickup.ttl > 0);
   }
   function finishRun(sim, kind) {
     if (sim.phase === 'victory' || sim.phase === 'defeat') return;
-    sim.result.shown = true;
+    sim.result.shown = false;
     sim.result.kind = kind;
     sim.result.tick = sim.playingTick;
     sim.result.waveReached = sim.wave.index;
     sim.result.survivalSeconds = sim.playingTick / FIXED_HZ;
+    sim.result.kills = sim.weapon.kills;
     setPhase(sim, kind);
   }
   function rollUpgradeChoices(sim) {
@@ -2959,11 +3011,12 @@ function syncStatusAnnouncements() {
     }
           if (typeof enemy.waveIndex === 'number') sim.wave.enemiesRemaining = Math.max(0, sim.wave.enemiesRemaining - 1);
     if (enemy.summoned && sim.boss && sim.boss.ai) sim.boss.ai.summonsAlive = summonedAliveCount(sim);
+    maybeDropPickup(sim, enemy);
     grantXp(sim, enemy.xp !== undefined ? enemy.xp : (ENEMY_TYPES[enemy.kind] || ENEMY_TYPES.walker).xp || 0);
     const bossAlive = Boolean(sim.boss && sim.boss.alive === true);
     if (sim.wavesEnabled === true && sim.phase === 'playing' && sim.bossDefeated && sim.wave.index === WAVE_TABLE.length - 1 && sim.wave.spawnRemaining === 0 && sim.wave.enemiesRemaining === 0 && !bossAlive) {
       if (setPhase(sim, 'victory')) {
-        sim.result = { shown: false, kind: 'victory', tick: sim.playingTick, waveReached: 8, survivalSeconds: +(sim.playingTick / FIXED_HZ).toFixed(2) };
+        sim.result = { shown: false, kind: 'victory', tick: sim.playingTick, waveReached: 8, survivalSeconds: sim.playingTick / FIXED_HZ, kills: sim.weapon.kills };
       }
     } else checkWaveClear(sim);
     return true;
@@ -2971,10 +3024,9 @@ function syncStatusAnnouncements() {
   function damageHero(sim, amount, sourceId) {
     const hero = sim.hero;
     if (sim.phase !== 'playing') return 0;
-    const damage = Number.isFinite(amount) && amount > 0 ? amount : 0;
-    if (damage === 0) return 0;
     const before = hero.hp;
-    hero.hp = Math.max(0, hero.hp - damage);
+    hero.hp = clamp(hero.hp - (Number.isFinite(amount) ? Math.max(0, amount) : 0), 0, hero.maxHp);
+    if (hero.hp === before) return 0;
     hero.lastDamageTick = sim.playingTick;
     sim.stats.heroHp = hero.hp;
     sim.stats.lastDamageSource = sourceId || null;
@@ -2983,13 +3035,14 @@ function syncStatusAnnouncements() {
     return before - hero.hp;
   }
   function restartSimulationRun(sim) {
-    if (sim === simulation) { sim.restartRunRequested = true; return true; }
     if (!window.crypto || !window.crypto.getRandomValues) return false;
     const seed = window.crypto.getRandomValues(new Uint32Array(1))[0];
     const accepted = MapAcceptance.generateValidated(seed, sim.runManifest && sim.runManifest.previousSpawn || null, {});
-    if (!accepted.ok) return false;
+    if (!accepted.ok || accepted.map.layoutHash === sim.map.layoutHash) return false;
     sim.map = accepted.map;
     sim.runSeed = seed;
+    sim.rng = new PRNG(mix32(seed ^ tagHash('authoritative-simulation')));
+    sim.restartCount += 1;
     sim.runManifest = { newRun: true, runSeed: seed, previousSpawn: { areaId: accepted.map.spawnAreaId, facing: accepted.map.spawnFacing, layoutHash: accepted.map.layoutHash } };
     sim.reset(accepted.map.spawn, 'playing', sim.actorFactory);
     return true;
@@ -3003,7 +3056,9 @@ function syncStatusAnnouncements() {
     touchUI.captureOwner = null;
     releaseTouchCapture(oldStickPointerId);
     // The production run is the only place the wave director is switched on.
+    const priorRestartCount = simulation ? simulation.restartCount || 0 : 0;
     simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase, waves: true });
+    simulation.restartCount = priorRestartCount;
     simulation.runManifest = { newRun: true, runSeed: runController.runSeed, previousSpawn: null };
     simulation.phase = phase;
     testEntities = simulation.enemies;
@@ -3387,7 +3442,14 @@ function syncStatusAnnouncements() {
     const bossWarning = simulation.boss && simulation.boss.ai && simulation.boss.ai.warning;
     drawBossWarning(bossWarning);
     for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
-    const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
+    for (const pickup of simulation.pickups) {
+      if (pickup.ttl <= 0) continue;
+      const pulse = pickup.ttl < 180 ? .55 + .45 * (1 - pickup.ttl / 180) : 1;
+      ctx.save(); ctx.globalAlpha *= pulse;
+      ctx.fillStyle = '#e4f3e5';
+      ctx.fillRect(pickup.x - 10, pickup.y - 10, 20, 20);
+      ctx.fillStyle = '#3e9770'; ctx.fillRect(pickup.x - 2, pickup.y - 7, 4, 14); ctx.fillRect(pickup.x - 7, pickup.y - 2, 14, 4); ctx.restore();
+    }    const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
     for (const entity of sortedEnemies) {
       if (entity.alive) {
         drawCharacter(ctx, 'enemy', entity.x, entity.y, entity.radius, 0);
@@ -3486,6 +3548,7 @@ function syncStatusAnnouncements() {
     ctx.font = '700 15px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
     const currentStats = buildStats(simulation.progress.levels);
     ctx.fillText('Lv.' + simulation.progress.level + '  XP ' + simulation.progress.xp + '/' + simulation.progress.xpToNext + '  火力 ' + currentStats.damage + ' × ' + currentStats.projectiles, hud.x + 16, hud.y + 108, Math.max(0, hud.w - 32));
+    ctx.fillStyle = '#d5ece2'; ctx.font = '600 16px sans-serif'; const secs = Math.floor(simulation.playingTick / FIXED_HZ); ctx.fillText(['波次', Math.min(8, simulation.wave.index), '/ 8', '生命', simulation.hero.hp + '/' + simulation.hero.maxHp, '时间', String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')].join('  '), hud.x + 16, hud.y + 134, Math.max(0, hud.w - 32));
     if (model.reloading) {
       ctx.fillStyle = 'rgba(111,214,200,0.22)';
       ctx.fillRect(hud.x + 16, hud.y + 88, 328, 4);
@@ -3514,12 +3577,17 @@ function syncStatusAnnouncements() {
       ctx.fillStyle = 'rgba(8,18,24,0.88)'; ctx.fillRect(0, 0, cssW, cssH);
       ctx.textAlign = 'center'; ctx.fillStyle = simulation.phase === 'victory' ? '#f2f5dc' : '#eaa4a4';
       ctx.font = '700 40px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText(simulation.phase === 'victory' ? '突围成功 · 废城重归寂静' : '倒在了尸潮中 · 再战一次', cssW / 2, cssH / 2 - 20);
+      ctx.fillText(simulation.phase === 'victory' ? '突围成功 · 废城重归寂静' : '倒在了尸潮中 · 再战一次', cssW / 2, cssH / 2 - 104);
+      ctx.fillStyle = '#d5ece2'; ctx.font = '500 21px sans-serif'; const sec = Math.max(0, Math.floor(simulation.result.survivalSeconds || 0)); ctx.fillText(['击杀数', simulation.weapon.kills, '到达波次', simulation.result.waveReached, '生存时间', String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0')].join('  ·  '), cssW / 2, cssH / 2 - 44); if (!simulation.result.announced) { simulation.result.shown = true; simulation.result.announced = true; simulation.announcements.push({ kind: 'result', shown: true, kindResult: simulation.result.kind, waveReached: simulation.result.waveReached, survivalSeconds: simulation.result.survivalSeconds }); }
       ctx.fillStyle = '#173440'; ctx.fillRect(cssW / 2 - 138, cssH / 2 + 42, 276, 72);
       ctx.strokeStyle = '#6fd6c8'; ctx.strokeRect(cssW / 2 - 137.5, cssH / 2 + 42.5, 275, 71);
       ctx.fillStyle = '#f2f5dc'; ctx.font = '700 22px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
       ctx.fillText(touch ? '轻触重新开始' : 'Enter / 点击重新开始', cssW / 2, cssH / 2 + 86);
       ctx.textAlign = 'left';
+    }
+    if (simulation.phase === 'paused' || simulation.phase === 'defeat' || simulation.phase === 'victory') {
+      ctx.textAlign = 'left'; ctx.fillStyle = '#d5ece2'; ctx.font = '600 18px sans-serif';
+      ctx.fillText('波次 ' + Math.min(8, simulation.wave.index) + '/8  生命 ' + simulation.hero.hp + '/' + simulation.hero.maxHp + '  击杀 ' + simulation.weapon.kills, 16, 26, Math.max(240, cssW - 96));
     }
     if (simulation.boss && simulation.boss.kind === 'boss' && simulation.boss.ai) {
       const boss = simulation.boss;
@@ -3737,8 +3805,11 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       choices: model.progress.choices.map(choice => Object.assign({}, choice)),
       upgrades: Object.assign({}, model.progress.levels),
       heroMaxHp: model.hero.maxHp,
+      layoutHash: model.map.layoutHash,
+      restartCount: model.restartCount,
+      pickupCount: model.pickups.length,
       phaseTransitionCount: model.phaseTransitionCount || 0,
-      result: { shown: model.result.shown, kind: model.result.kind, waveReached: model.result.waveReached, survivalSeconds: model.result.survivalSeconds },
+      result: { shown: model.result.shown, kind: model.result.kind, waveReached: model.result.waveReached, survivalSeconds: model.result.survivalSeconds, kills: model.result.kills },
       enemyProjectileStats: Object.assign({}, model.enemyProjectileStats)
     };
   }
@@ -5609,9 +5680,16 @@ if (!best) return violation('no-reachable-target');
   }
   // D-32: the phase 3 fixture surface exists only under a #test URL, exactly like Phase 2.
   if (location.hash.indexOf('test') >= 0) {
-    window.__phase3Test = {
+    window.__phase3Test = { testBridge:true,
       // Builds a throwaway simulation with the wave director on, so a fixture can spawn a
       // named kind without disturbing the live run.
+      installRun(sim) { simulation = sim; return gameState(); },
+      damageForFixture(sim, amount) { return damageHero(sim, amount, 'test'); },
+      renderNow() { renderWorld(); renderHud(); return gameState(); },
+       inputSnapshot() { return { accumulator, pending:input.pending.length, held:input.heldCodes.size, stickOwner:touchUI.stickPointerId }; },
+       liveSurvivalFixture() { return simulation; },
+      inputReset() { input.reset(); return input.pending.length; },
+      touchEnabled() { return touchUI.enabled; },
       makeWaveSim(options) {
         const opts = options || {};
         const map = opts.map || runController.map;
@@ -5934,8 +6012,12 @@ if (!best) return violation('no-reachable-target');
   window.addEventListener('focus', () => { suspended = false; clearInput(); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') {
-      // Mouse keeps only the title primary click; it never owns or drives the stick.
+      // Mouse never owns the stick, but uses the same result action as touch.
       if (event.button === 0 && simulation.phase === 'title') { touchUI.log('mouse-title-start', event.pointerId); input.queue(simulation.tick + 1, 'start'); }
+      else if (event.button === 0 && (simulation.phase === 'victory' || simulation.phase === 'defeat')) {
+        const rect = canvas.getBoundingClientRect();
+        if (touchUI.hitTest(event.clientX - rect.left, event.clientY - rect.top) === 'restartRun') input.queue(simulation.tick + 1, 'restartRun');
+      }
       return;
     }
     if (event.pointerType !== 'touch') return;
@@ -6088,7 +6170,7 @@ if (!best) return violation('no-reachable-target');
         fpsWindowFrames = 0;
       }
     }
-    if (simulation.phase === 'playing') {
+    if (simulation.phase === 'playing' || simulation.phase === 'rest') {
       const pendingRestart = input.pending.some(command => command.action === 'restart');
       if (pendingRestart) {
         input.consume(simulation.tick + 1);
@@ -6117,7 +6199,15 @@ if (!best) return violation('no-reachable-target');
         accumulator = 0;
       } else {
         const pending = input.consume(simulation.tick + 1);
-        if (pending.length) simulation.step(pending);
+        if ((simulation.phase === 'victory' || simulation.phase === 'defeat') && pending.some(command => command.action === 'restartRun')) {
+          const restartCount = simulation.restartCount;
+          for (let attempt = 0; attempt < 8; attempt += 1) {
+            if (runController.newRun(undefined, { requireNewLayout: true }).ok) {
+              simulation.restartCount = restartCount + 1;
+              break;
+            }
+          }
+        } else if (pending.length) simulation.step(pending);
       }
     }
     camera.update(simulation.hero, simulation.moveX, simulation.moveY, Math.min(0.05, wallDelta / 1000), simulation.tick);
