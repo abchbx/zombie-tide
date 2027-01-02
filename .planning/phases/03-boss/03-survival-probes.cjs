@@ -79,7 +79,8 @@ async function main() {
     }
     const next = await page.evaluate(() => {
       const a=__phase3Test,s=a.liveSurvivalFixture();
-      s.wave.index=8; s.wave.spawnRemaining=0; s.wave.enemiesRemaining=1;
+      s.phase='playing'; s.wave.index=8; s.wave.spawnRemaining=0; s.wave.enemiesRemaining=1;
+      s.wave.clearHealIndex=undefined; s.progress.pendingLevelUps=0; s.progress.choices=[]; s.bossDefeated=false;
       const b=a.spawnKind(s,'boss',s.hero.x,s.hero.y); a.kill(s,b.id); a.renderNow();
       s.pickups.push({id:'old-pickup',x:s.hero.x,y:s.hero.y,ttl:900,heal:25});
       a.spawnKind(s,'summon',s.hero.x,s.hero.y); a.spawnProjectile(s,s.hero.x,s.hero.y,1,0,{seq:100000});

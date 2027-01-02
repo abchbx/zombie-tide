@@ -23,13 +23,16 @@
     Object.freeze({ id: 'pierce', name: '穿透弹芯', max: 3 }),
     Object.freeze({ id: 'bounce', name: '弹射火药', max: 3 })
   ]);
-  function buildStats(levels = {}) {
+  const GENERIC_FALLBACK = Object.freeze({ id: 'genericSurge', name: '应急强化', bonus: 0.05 });
+  function buildStats(levels = {}, surgeStacks = 0) {
     const level = id => {
       const item = UPGRADE_POOL.find(upgrade => upgrade.id === id);
       return Math.min(item.max, Math.max(0, Math.floor(Number(levels[id]) || 0)));
     };
+    const surgeValue = Number(surgeStacks);
+    const surge = Number.isFinite(surgeValue) ? Math.max(0, Math.floor(surgeValue)) : 0;
     return {
-      damage: COMBAT_RULES.damage * (1 + level('damage') * 0.2),
+      damage: COMBAT_RULES.damage * (1 + level('damage') * 0.2) * (1 + GENERIC_FALLBACK.bonus * surge),
       fireIntervalTicks: Math.max(4, COMBAT_RULES.fireIntervalTicks - level('fireRate')),
       reloadTicks: COMBAT_RULES.reloadTicks - level('reload') * 12,
       heroSpeed: HERO_SPEED + level('moveSpeed') * 8,
@@ -40,7 +43,7 @@
     };
   }
   function applyStats(sim, preserveHealth = true) {
-    const next = buildStats(sim.progress.levels);
+    const next = buildStats(sim.progress.levels, sim.progress.surgeStacks);
     const oldMaxHp = sim.hero.maxHp;
     sim.hero.maxHp = next.heroMaxHp;
     if (!preserveHealth) sim.hero.hp = next.heroMaxHp;
@@ -1572,10 +1575,10 @@
       // D-28: every phase 3 field is initialised here, so constructor and restart share one source.
       this.wave = { index: 0, enemiesRemaining: 0, spawnRemaining: 0, spawnCursor: 0, spawnTimer: 0, spawned: 0, restTicksRemaining: 0, restEnteredAtTick: 0, spawnRetries: 0, beginTick: 0 };
       this.boss = null;
-      this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, dropSeq: 0, summonSeq: 0 };
+      this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, surgeStacks: 0, dropSeq: 0, summonSeq: 0 };
       this.pickups = [];
       this.result = { shown: false, kind: null, tick: -1, waveReached: 0, survivalSeconds: 0, kills: 0 };
-      this.stats = Object.assign({ heroHp: COMBAT_RULES.actorMaxHp }, buildStats(this.progress.levels), { projectilesPerShot: buildStats(this.progress.levels).projectiles, maxHp: buildStats(this.progress.levels).heroMaxHp });
+      this.stats = Object.assign({ heroHp: COMBAT_RULES.actorMaxHp }, buildStats(this.progress.levels, this.progress.surgeStacks), { projectilesPerShot: buildStats(this.progress.levels, this.progress.surgeStacks).projectiles, maxHp: buildStats(this.progress.levels, this.progress.surgeStacks).heroMaxHp });
       this.phaseEnteredTick = 0;
       this.phaseTransitionCount = 0;
       this.phaseTransitionLog = [];
@@ -1616,7 +1619,7 @@
         this.tick = command.tick - 1;
         this.lastReplayHash = combatHash(this);
       } else if (command.action === 'pickUpgrade') {
-        pickUpgrade(this, command.a === undefined ? 0 : command.a);
+        pickUpgrade(this, command.a);
       } else if (command.action === 'move') {
         const a = Number(command.a) || 0;
         const b = Number(command.b) || 0;
@@ -1732,10 +1735,10 @@
       this.stick.x = 0;
       this.stick.y = 0;
     }
-    canonical(tick, action, a = 0, b = 0) {
-      return { tick, seq: ++this.seq, action, a, b };
+    canonical(tick, action, a, b = 0) {
+      return { tick, seq: ++this.seq, action, a: a === undefined && action !== 'pickUpgrade' ? 0 : a, b };
     }
-    queue(tick, action, a = 0, b = 0) {
+    queue(tick, action, a, b = 0) {
       const command = this.canonical(tick, action, a, b);
       this.pending.push(command);
       return command;
@@ -2065,7 +2068,7 @@ function syncStatusAnnouncements() {
     const R = COMBAT_RULES;
     if (!w.rejections) w.rejections = { capacity: 0, nonfinite: 0, duplicate: 0, overflow: 0 };
     // D-08/D-11: existing reload advances first, exactly one tick per playing tick.
-    const heroStats = buildStats(sim.progress.levels);
+    const heroStats = buildStats(sim.progress.levels, sim.progress.surgeStacks);
     if (w.reloading && w.reloadTicksRemaining > 0) {
       w.reloadTicksRemaining -= 1;
       if (w.reloadTicksRemaining <= 0) {
@@ -2145,7 +2148,7 @@ function syncStatusAnnouncements() {
       shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: x, prevY: y,
       x, y, dirX: dx / heading, dirY: dy / heading, speed: COMBAT_RULES.projectileSpeed,
       range: Number.isFinite(options.range) ? options.range : COMBAT_RULES.projectileRange,
-      damage: Number.isFinite(options.damage) ? options.damage : buildStats(sim.progress.levels).damage,
+      damage: Number.isFinite(options.damage) ? options.damage : buildStats(sim.progress.levels, sim.progress.surgeStacks).damage,
       travelled: 0, active: true, hitIds: new Set(),
       pierceRemaining: Math.max(0, Math.floor(Number(options.pierce) || 0)),
       bounceRemaining: Math.max(0, Math.floor(Number(options.bounce) || 0))
@@ -2952,6 +2955,9 @@ function syncStatusAnnouncements() {
       const swap = eligible[i]; eligible[i] = eligible[j]; eligible[j] = swap;
     }
     p.choices = eligible.slice(0, count).map(item => ({ id: item.id, name: item.name, level: (p.levels[item.id] || 0) + 1, max: item.max }));
+    if (eligible.length > 0 && eligible.length < 3) {
+      p.choices.push(Object.assign({}, GENERIC_FALLBACK, { level: 1, max: 1, generic: true }));
+    }
     return p.choices;
   }
   function grantXp(sim, amount) {
@@ -2978,8 +2984,10 @@ function syncStatusAnnouncements() {
     if (sim.phase !== 'levelup' || !Number.isInteger(index) || index < 0 || index >= sim.progress.choices.length) return false;
     const p = sim.progress, choice = p.choices[index];
     const definition = UPGRADE_POOL.find(item => item.id === choice.id);
-    if (!definition || (p.levels[choice.id] || 0) >= definition.max || p.pendingLevelUps <= 0) return false;
-    p.levels[choice.id] = (p.levels[choice.id] || 0) + 1;
+    const generic = choice.generic === true && choice.id === GENERIC_FALLBACK.id && !definition;
+    if ((!generic && (!definition || (p.levels[choice.id] || 0) >= definition.max)) || p.pendingLevelUps <= 0) return false;
+    if (generic) p.surgeStacks = (p.surgeStacks || 0) + 1;
+    else p.levels[choice.id] = (p.levels[choice.id] || 0) + 1;
     applyStats(sim);
     p.pendingLevelUps -= 1;
     p.choices = [];
@@ -3546,7 +3554,7 @@ function syncStatusAnnouncements() {
     ctx.fillText(model.statsLine, hud.x + 16, hud.y + 80, Math.max(0, hud.w - 32));
     ctx.fillStyle = '#6fd6c8';
     ctx.font = '700 15px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-    const currentStats = buildStats(simulation.progress.levels);
+    const currentStats = buildStats(simulation.progress.levels, simulation.progress.surgeStacks);
     ctx.fillText('Lv.' + simulation.progress.level + '  XP ' + simulation.progress.xp + '/' + simulation.progress.xpToNext + '  火力 ' + currentStats.damage + ' × ' + currentStats.projectiles, hud.x + 16, hud.y + 108, Math.max(0, hud.w - 32));
     ctx.fillStyle = '#d5ece2'; ctx.font = '600 16px sans-serif'; const secs = Math.floor(simulation.playingTick / FIXED_HZ); ctx.fillText(['波次', Math.min(8, simulation.wave.index), '/ 8', '生命', simulation.hero.hp + '/' + simulation.hero.maxHp, '时间', String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')].join('  '), hud.x + 16, hud.y + 134, Math.max(0, hud.w - 32));
     if (model.reloading) {
@@ -3804,6 +3812,7 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       pendingLevelUps: model.progress.pendingLevelUps,
       choices: model.progress.choices.map(choice => Object.assign({}, choice)),
       upgrades: Object.assign({}, model.progress.levels),
+      surgeStacks: model.progress.surgeStacks || 0,
       heroMaxHp: model.hero.maxHp,
       layoutHash: model.map.layoutHash,
       restartCount: model.restartCount,
@@ -3974,7 +3983,7 @@ if (!best) return violation('no-reachable-target');
       if (!item || typeof item !== 'object') { errors.push('non-object command'); continue; }
       if (typeof item.tick !== 'number' || !Number.isFinite(item.tick) || item.tick < 0 || !Number.isInteger(item.tick)) { errors.push('invalid tick'); continue; }
       if (!PARITY_ACTIONS.includes(item.action)) { errors.push('invalid action ' + String(item.action)); continue; }
-      const a = item.action === 'move' ? Number(item.a) : item.action === 'pickUpgrade' ? Number(item.a === undefined ? 0 : item.a) : 0;
+      const a = item.action === 'move' ? Number(item.a) : item.action === 'pickUpgrade' ? item.a : 0;
       const b = item.action === 'move' ? Number(item.b) : 0;
       if (item.action === 'pickUpgrade' && !Number.isInteger(a)) { errors.push('upgrade index must be an integer'); continue; }
       if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1 || Math.abs(b) > 1) { errors.push('non-finite or out-of-bounds axis'); continue; }
@@ -5723,7 +5732,7 @@ if (!best) return violation('no-reachable-target');
         sim.hero.hp = clamp(Number(value) || 0, 0, sim.hero.maxHp);
         return sim.hero.hp;
       },
-      progressStats(sim) { return sim ? buildStats(sim.progress.levels) : null; },
+      progressStats(sim) { return sim ? buildStats(sim.progress.levels, sim.progress.surgeStacks) : null; },
       gameStateFor(sim) {
         if (!sim) return gameState();
         const previous = simulation;
@@ -5731,7 +5740,7 @@ if (!best) return violation('no-reachable-target');
       },
       spawnProjectile(sim, x, y, dx, dy, options = {}) {
         if (!sim) return null;
-        const stats = buildStats(sim.progress.levels);
+        const stats = buildStats(sim.progress.levels, sim.progress.surgeStacks);
         return spawnHeroProjectile(sim, x, y, dx, dy, Object.assign({ pierce: stats.pierce, bounce: stats.bounce }, options));
       },
       grantXp(sim, amount) { if (sim) grantXp(sim, Number(amount) || 0); return sim ? { xp: sim.progress.xp, level: sim.progress.level, pendingLevelUps: sim.progress.pendingLevelUps } : null; },
