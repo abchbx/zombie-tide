@@ -30,7 +30,7 @@
     };
     return {
       damage: COMBAT_RULES.damage * (1 + level('damage') * 0.2),
-      fireIntervalTicks: COMBAT_RULES.fireIntervalTicks - level('fireRate'),
+      fireIntervalTicks: Math.max(4, COMBAT_RULES.fireIntervalTicks - level('fireRate')),
       reloadTicks: COMBAT_RULES.reloadTicks - level('reload') * 12,
       heroSpeed: HERO_SPEED + level('moveSpeed') * 8,
       heroMaxHp: COMBAT_RULES.actorMaxHp + level('maxHp') * 20,
