@@ -13,81 +13,8 @@
   const FIXED_HZ = Math.max(1, Math.floor(Number(RULES.fixedHz) || 60));
   const COMBAT_RULES = Object.freeze({ range:560, magazine:24, fireIntervalTicks:8, projectileSpeed:900, damage:25,
     projectileRange:620, projectileVisualRadius:2, reloadTicks:96, actorMaxHp:100, enemySpeed:72, dynamicCellSize:64, projectileCapacity:64, muzzleOffset:20, trainingCount:6, actorRadius:16 });
-  const UPGRADE_POOL = Object.freeze([
-    Object.freeze({ id: 'damage', name: '强化弹头', max: 5 }),
-    Object.freeze({ id: 'fireRate', name: '极速枪机', max: 5 }),
-    Object.freeze({ id: 'maxHp', name: '生命扩容', max: 5 }),
-    Object.freeze({ id: 'moveSpeed', name: '轻装疾行', max: 4 }),
-    Object.freeze({ id: 'reload', name: '快速装填', max: 4 }),
-    Object.freeze({ id: 'extraProjectiles', name: '多重射击', max: 4 }),
-    Object.freeze({ id: 'pierce', name: '穿透弹芯', max: 3 }),
-    Object.freeze({ id: 'bounce', name: '弹射火药', max: 3 })
-  ]);
-  const GENERIC_FALLBACK = Object.freeze({ id: 'genericSurge', name: '应急强化', bonus: 0.05 });
-  function buildStats(levels = {}, surgeStacks = 0) {
-    const level = id => {
-      const item = UPGRADE_POOL.find(upgrade => upgrade.id === id);
-      return Math.min(item.max, Math.max(0, Math.floor(Number(levels[id]) || 0)));
-    };
-    const surgeValue = Number(surgeStacks);
-    const surge = Number.isFinite(surgeValue) ? Math.max(0, Math.floor(surgeValue)) : 0;
-    return {
-      damage: COMBAT_RULES.damage * (1 + level('damage') * 0.2) * (1 + GENERIC_FALLBACK.bonus * surge),
-      fireIntervalTicks: Math.max(4, COMBAT_RULES.fireIntervalTicks - level('fireRate')),
-      reloadTicks: COMBAT_RULES.reloadTicks - level('reload') * 12,
-      heroSpeed: HERO_SPEED + level('moveSpeed') * 8,
-      heroMaxHp: COMBAT_RULES.actorMaxHp + level('maxHp') * 20,
-      projectiles: 1 + level('extraProjectiles'),
-      pierce: level('pierce'),
-      bounce: level('bounce')
-    };
-  }
-  function applyStats(sim, preserveHealth = true) {
-    const next = buildStats(sim.progress.levels, sim.progress.surgeStacks);
-    const oldMaxHp = sim.hero.maxHp;
-    sim.hero.maxHp = next.heroMaxHp;
-    if (!preserveHealth) sim.hero.hp = next.heroMaxHp;
-    else if (next.heroMaxHp > oldMaxHp) sim.hero.hp = Math.min(next.heroMaxHp, sim.hero.hp + next.heroMaxHp - oldMaxHp);
-    else sim.hero.hp = Math.min(next.heroMaxHp, sim.hero.hp);
-    Object.assign(sim.stats, next, { heroHp: sim.hero.hp, maxHp: sim.hero.maxHp, projectilesPerShot: next.projectiles });
-    return next;
-  }
   const FIXED_DT = 1 / FIXED_HZ;
   const MAX_CATCHUP_STEPS = Math.max(1, Math.floor(Number(RULES.maxCatchUpSteps) || 5));
-  // D-01: every enemy statistic lives in one frozen table; behaviour code only reads it.
-  const ENEMY_TYPES = Object.freeze({
-    walker: Object.freeze({ kind: 'walker', maxHp: 100, speed: 72, radius: 16, xp: 8, attackDamage: 12, attackCooldownTicks: 45 }),
-    runner: Object.freeze({ kind: 'runner', maxHp: 60, speed: 124, radius: 13, xp: 10, attackDamage: 8, attackCooldownTicks: 36, dashEveryTicks: 180, dashTicks: 30, dashBoost: 1.55 }),
-    heavy: Object.freeze({ kind: 'heavy', maxHp: 340, speed: 46, radius: 26, xp: 26, attackDamage: 26, attackCooldownTicks: 60, knockbackImmune: true }),
-    spitter: Object.freeze({ kind: 'spitter', maxHp: 120, speed: 60, radius: 15, xp: 18, keepDistance: 320, retreatBoost: 1.15, fireCooldownTicks: 150, muzzleOffset: 18, projectileDamage: 14, projectileSpeed: 420, projectileRange: 620 }),
-    boss: Object.freeze({ kind: 'boss', maxHp: 12000, speed: 58, radius: 52, xp: 0, attackDamage: 30, attackCooldownTicks: 70, knockbackImmune: true }),
-    summon: Object.freeze({ kind: 'summon', maxHp: 100, speed: 72, radius: 16, xp: 4, attackDamage: 12, attackCooldownTicks: 45, summoned: true })
-  });
-  // D-01: stable numeric mapping so combatHash never depends on string concatenation order.
-  const ENEMY_KIND_CODES = Object.freeze({ undefined: 0, walker: 1, runner: 2, heavy: 3, spitter: 4, boss: 5, summon: 6 });
-  // D-12: eight waves drive composition, cadence and the on-screen cap.
-  const WAVE_TABLE = Object.freeze([null,
-    Object.freeze({ walker: 18, runner: 0, heavy: 0, spitter: 0, boss: 0, spawnIntervalTicks: 90, maxAlive: 8 }),
-    Object.freeze({ walker: 24, runner: 4, heavy: 0, spitter: 0, boss: 0, spawnIntervalTicks: 84, maxAlive: 10 }),
-    Object.freeze({ walker: 28, runner: 8, heavy: 0, spitter: 2, boss: 0, spawnIntervalTicks: 78, maxAlive: 12 }),
-    Object.freeze({ walker: 26, runner: 12, heavy: 3, spitter: 4, boss: 0, spawnIntervalTicks: 72, maxAlive: 14 }),
-    Object.freeze({ walker: 30, runner: 14, heavy: 5, spitter: 6, boss: 0, spawnIntervalTicks: 66, maxAlive: 16 }),
-    Object.freeze({ walker: 32, runner: 18, heavy: 7, spitter: 8, boss: 0, spawnIntervalTicks: 60, maxAlive: 18 }),
-    Object.freeze({ walker: 36, runner: 20, heavy: 9, spitter: 10, boss: 0, spawnIntervalTicks: 54, maxAlive: 20 }),
-    Object.freeze({ walker: 24, runner: 10, heavy: 0, spitter: 4, boss: 1, spawnIntervalTicks: 60, maxAlive: 22 })
-  ]);
-  const SPAWN_ORDER = Object.freeze(['walker', 'runner', 'heavy', 'spitter', 'boss']);
-  // D-08..D-10: the only balance table for boss abilities and the summon population cap.
-  const BOSS_ABILITIES = Object.freeze([
-    Object.freeze({ id: 'charge', warnTicks: 66, cooldownTicks: 300, speed: 620, maxDistance: 900, damage: 30, hitRadius: 52 }),
-    Object.freeze({ id: 'slam', warnTicks: 54, cooldownTicks: 240, radius: 300, damage: 34 }),
-    Object.freeze({ id: 'summon', warnTicks: 48, cooldownTicks: 420, count: 3, maxSummons: 6 })
-  ]);
-  const MAX_SUMMONS = 6;
-  const SPAWN_MIN_HERO_DISTANCE = 520;
-  const SPAWN_RETRY_TICKS = 12;
-  const SPAWN_MAX_RETRIES = 8;
-  const SPAWN_SAMPLE_TRIES = 40;
   const WALL_DELTA_CAP_MS = Number(RULES.wallDeltaCapMs) || 100;
   const CONTACT_SKIN = 0.01;
   const GEOMETRY_EPSILON = 1e-9;
@@ -1434,47 +1361,6 @@
     writer.string(simulation.target ? simulation.target.enemy.id : '');
     const rejections = w.rejections || {};
     for (const key of ['capacity', 'nonfinite', 'duplicate', 'overflow']) writer.uint(rejections[key] || 0);
-    // D-29: phase 3 state joins the authoritative digest so 30/60/120 Hz replay equality
-    // covers waves, progression and per-kind enemy state, not just hero kinematics.
-    writer.uint((simulation.wave && simulation.wave.index) || 0);
-    writer.uint((simulation.wave && simulation.wave.enemiesRemaining) || 0);
-    writer.uint((simulation.wave && simulation.wave.spawnRemaining) || 0);
-    writer.uint((simulation.wave && simulation.wave.spawnCursor) || 0);
-    writer.uint((simulation.wave && simulation.wave.spawned) || 0);
-    writer.float((simulation.wave && simulation.wave.spawnTimer) || 0);
-    writer.uint((simulation.wave && simulation.wave.spawnRetries) || 0);
-    writer.uint((simulation.progress && simulation.progress.xp) || 0);
-    writer.uint((simulation.progress && simulation.progress.level) || 0);
-    writer.uint((simulation.progress && simulation.progress.pendingLevelUps) || 0);
-    writer.uint((simulation.progress && simulation.progress.xpToNext) || 0);
-    writer.uint(simulation.progress.dropSeq);
-    writer.uint(simulation.pickups.length);
-    for (const pickup of simulation.pickups) {
-      writer.string(pickup.id); writer.float(pickup.x); writer.float(pickup.y); writer.uint(pickup.ttl);
-    }
-    for (const e of simulation.enemies) {
-      writer.uint(ENEMY_KIND_CODES[e.kind] || 0);
-      writer.uint(Number(e.alive)); writer.scaled(e.hp === undefined ? 100 : e.hp);
-      writer.float(e.x); writer.float(e.y);
-    }
-    writer.uint((simulation.wave && simulation.wave.restTicksRemaining) || 0);
-    writer.uint((simulation.wave && simulation.wave.restEnteredAtTick) || 0);
-    writer.uint(simulation.phaseEnteredTick || 0); writer.uint(simulation.phaseTransitionCount || 0);
-    writer.uint(Number(simulation.bossDefeated)); writer.string((simulation.result && simulation.result.kind) || '');
-    writer.uint(simulation.result.waveReached); writer.float(simulation.result.tick); writer.uint(simulation.result.kills);
-    const boss = simulation.boss;
-    if (boss && boss.ai) {
-      const ai = boss.ai, warning = ai.warning;
-      writer.uint(Number(boss.alive)); writer.scaled(boss.hp); writer.uint(ai.abilityIndex || 0);
-      writer.string(ai.phase || ''); writer.uint(ai.cooldownRemaining || 0);
-      writer.string(ai.chargeEndReason || ''); writer.scaled(ai.chargeTravelled || 0);
-      writer.uint(Number(ai.chargeActive)); writer.uint(Number(ai.chargeHit));
-      if (warning) {
-        writer.string(warning.kind || ''); writer.uint(warning.ticksRemaining || 0);
-        writer.scaled(warning.radius || 0); writer.scaled(warning.dirX || 0); writer.scaled(warning.dirY || 0);
-        writer.float(warning.originX || 0); writer.float(warning.originY || 0);
-      } else { writer.string(''); writer.uint(0); writer.scaled(0); writer.scaled(0); writer.scaled(0); writer.float(0); writer.float(0); }
-    } else { writer.uint(0); writer.string('no-boss'); }
     return writer.digest();
   }
   function quantizedDebugState(simulation) {
@@ -1482,57 +1368,9 @@
     return { tick: simulation.tick, x: quantize(simulation.hero.x), y: quantize(simulation.hero.y), vx: quantize(simulation.hero.vx), vy: quantize(simulation.hero.vy) };
   }
 
-  // D-15: the single phase transition graph. Every phase change in the simulation goes
-  // through setPhase(); reset() is the only other place that seeds the initial phase.
-  const PHASE_TRANSITIONS = Object.freeze({
-    title: Object.freeze(['playing']),
-    playing: Object.freeze(['rest', 'levelup', 'victory', 'defeat', 'paused']),
-    rest: Object.freeze(['playing']),
-    levelup: Object.freeze(['playing']),
-    paused: Object.freeze(['playing']),
-    victory: Object.freeze(['playing']),
-    defeat: Object.freeze(['playing'])
-  });
-  function setPhase(sim, next) {
-    if (sim.phase === next) return false;
-    if (!PHASE_TRANSITIONS[sim.phase] || PHASE_TRANSITIONS[sim.phase].indexOf(next) === -1) { sim.phaseRejected = (sim.phaseRejected || 0) + 1; return false; }
-    if (sim.phase === 'levelup' && next === 'playing' && sim.progress && sim.progress.pendingLevelUps > 0) { sim.phaseRejected = (sim.phaseRejected || 0) + 1; return false; }
-    const from = sim.phase;
-    sim.phase = next;
-    sim.phaseEnteredTick = sim.playingTick;
-    sim.phaseTransitionCount = (sim.phaseTransitionCount || 0) + 1;
-    (sim.phaseTransitionLog || (sim.phaseTransitionLog = [])).push({ from, to: next, tick: sim.playingTick });
-    if (sim.phaseTransitionLog.length > 64) sim.phaseTransitionLog.shift();
-    sim.announcements.push({ kind: 'phase', phase: next });
-    return true;
-  }
-  // D-12: single definition point for wave counters. Only reset() (wave 1) and stepWaves()
-  // (next wave after rest) call this; it never touches sim.phase.
-  function beginWave(sim, index) {
-    const def = WAVE_TABLE[index];
-    if (!def) return false;
-    if (!sim.wavesEnabled) { sim.wave.index = 0; sim.wave.spawnRemaining = sim.wave.enemiesRemaining = 0; return false; }
-    const total = (def.walker || 0) + (def.runner || 0) + (def.heavy || 0) + (def.spitter || 0) + (def.boss || 0);
-    sim.wave.index = index;
-    sim.wave.spawnRemaining = total;
-    sim.wave.enemiesRemaining = total;
-    sim.wave.spawnCursor = 0;
-    sim.wave.spawned = 0;
-    sim.wave.spawnRetries = 0;
-    sim.wave.spawnTimer = def.spawnIntervalTicks;
-    sim.wave.restTicksRemaining = 0;
-    sim.wave.restEnteredAtTick = 0;
-    sim.wave.beginTick = sim.playingTick;
-    return true;
-  }
-
   class FixedStepSimulation {
     constructor(options = {}) {
-    this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
-    this.wavesRequested = options.waves === true;
-    // Legacy Phase 2 harnesses measure combat against the six-trainee training roster; they
-    // opt in with `training: true` so the wave director stays off and their numbers stay valid.
-    this.trainingRequested = options.training === true;
+      this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
       this.map = options.map || MapData.generate(options.runSeed || INITIAL_RUN_SEED, options.attempt || 0);
       this.runSeed = options.runSeed === undefined ? this.map.runSeed : options.runSeed >>> 0;
       this.rng = new PRNG(mix32(this.runSeed ^ tagHash('authoritative-simulation')));
@@ -1546,93 +1384,40 @@
       this.spawn = { x: spawn.x, y: spawn.y };
       const spawnSector = MapValidator.SECTOR_NAMES.indexOf(this.map.spawnFacing);
       const spawnHeading = spawnSector >= 0 ? spawnSector * Math.PI / 4 : -Math.PI / 2;
-      this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: spawnHeading, hp: COMBAT_RULES.actorMaxHp, maxHp: COMBAT_RULES.actorMaxHp, lastDamageTick: -1 };
-      // Phase 4 (04-01): HUD source fields. Phase 2/3 combat systems write these; until they land the
-      // initial loadout values are reported verbatim by HudModel.snapshot (no draw-side guessing).
-      this.combat = { maxHp: COMBAT_RULES.actorMaxHp, ammo: 30, ammoReserve: 90, wave: 1, waveTotal: 8, kills: 0 };
-      this.elapsedTicks = 0;
-      this.pauseReason = null;
+      this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: spawnHeading, hp: 100 };
       this.moveX = 0;
       this.moveY = 0;
       this.restartCount = this.restartCount || 0;
-      this._restartRunBegin = false;
       this.entities = [];
       this.sweepContactCap = 0;
       this.lastSweep = { x: spawn.x, y: spawn.y, contacts: [], cap: false };
       this.lastReplayHash = '';
-      // D-12/D-28: production runs the wave director (empty roster, then spawned bodies).
-      // A test that needs a scripted roster injects actorFactory and takes over spawning.
-      this.injectedActors = typeof actorFactory === 'function';
-      this.trainingRoster = !this.injectedActors && this.trainingRequested === true;
-      // Wave spawning is opt-in: the production run turns it on, while a geometry or replay
-      // fixture keeps a quiet world unless it asks for `waves: true`.
-      this.wavesEnabled = !this.injectedActors && !this.trainingRoster && this.wavesRequested === true;
-      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map)
-        : (this.trainingRoster ? makeCombatActors(this.map) : []);
+      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map) : makeCombatActors(this.map);
       this.entities = this.enemies;
-      this.projectilePool = Array.from({length:COMBAT_RULES.projectileCapacity}, () => ({active:false,id:0,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0,shotSeq:-1,hitIds:new Set(),pierceRemaining:0,bounceRemaining:0}));
+      this.projectilePool = Array.from({length:COMBAT_RULES.projectileCapacity}, () => ({active:false,id:0,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0,shotSeq:-1}));
       this.projectilePoolCursor = 0; this.projectiles = []; this.projectileContacts = []; this.recentProjectileContacts = []; this.dynamicIndex = new Map();
       indexDynamicEnemies(this);
       this.weapon = {shots:0,hits:0,kills:0,ammoInMagazine:COMBAT_RULES.magazine,reserveAmmoInfinite:true,reloading:false,reloadTicksRemaining:0,reloadCount:0,shotSeq:0,muzzleTick:0,lastHitTick:0,lastHitEnemyId:null,reloadStartedAt:-1,targetId:null,legalTargetId:null,aimHeading:spawnHeading,aimX:null,aimY:null,rejections:{capacity:0,nonfinite:0,duplicate:0,overflow:0}};
       this.playingTick = 0; this.nextFirePlayingTick = 1; this.target = null; this.combatReport = {shots:[],hits:[],deaths:[],impacts:[]}; this.navigation = {grid:null}; this.announcements = [];
       this.hero.weapon = this.weapon;
       this.commandHistory = [];
-      // D-28: every phase 3 field is initialised here, so constructor and restart share one source.
-      this.wave = { index: 0, enemiesRemaining: 0, spawnRemaining: 0, spawnCursor: 0, spawnTimer: 0, spawned: 0, restTicksRemaining: 0, restEnteredAtTick: 0, spawnRetries: 0, beginTick: 0 };
-      this.boss = null;
-      this.progress = { xp: 0, level: 1, xpToNext: 24, pendingLevelUps: 0, levelUpSeq: 0, choices: [], levels: {}, surgeStacks: 0, dropSeq: 0, summonSeq: 0 };
-      this.pickups = [];
-      this.result = { shown: false, kind: null, tick: -1, waveReached: 0, survivalSeconds: 0, kills: 0 };
-      this.stats = Object.assign({ heroHp: COMBAT_RULES.actorMaxHp }, buildStats(this.progress.levels, this.progress.surgeStacks), { projectilesPerShot: buildStats(this.progress.levels, this.progress.surgeStacks).projectiles, maxHp: buildStats(this.progress.levels, this.progress.surgeStacks).heroMaxHp });
-      this.phaseEnteredTick = 0;
-      this.phaseTransitionCount = 0;
-      this.phaseTransitionLog = [];
-      this.bossDefeated = false;
-      this.phaseRejected = 0;
-      this.enemyProjectileSeq = 0;
-      // Pre-allocated enemy projectiles: spitter fire never allocates during a tick.
-      this.enemyProjectilePool = Array.from({length:ENEMY_PROJECTILE_POOL_SIZE}, () => ({active:false,id:null,shotSeq:0,owner:'enemy',sourceId:null,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0}));
-      this.enemyProjectilePoolCursor = 0;
-      this.enemyProjectileStats = { fired: 0, wallHits: 0, heroHits: 0 };
-      // The production roster is spawned by wave 1; an injected actorFactory (tests) keeps its actors.
-      this.enemySpawnSeq = 0;
-      if (this.wavesEnabled) beginWave(this, 1);
     }
     applyCommand(command) {
-      this.seq = Math.max(this.seq, Number.isInteger(command.seq) && command.seq >= 0 ? command.seq >>> 0 : 0);
+      this.seq = Math.max(this.seq, command.seq >>> 0);
       if (command.action === 'start') {
-        if (this.phase === 'title') setPhase(this, 'playing');
+        if (this.phase === 'title') this.phase = 'playing';
       } else if (command.action === 'pause') {
-        if (this.phase === 'playing') {
-          if (setPhase(this, 'paused')) this.pauseReason = command.reason === 'auto' ? 'auto' : 'manual';
-        }
+        if (this.phase === 'playing') { this.phase = 'paused'; this.announcements.push({ kind: 'paused' }); }
       } else if (command.action === 'resume') {
-        if (this.phase === 'paused') {
-          if (setPhase(this, 'playing')) {
-            this.pauseReason = null;
-            this.announcements.push({ kind: 'resumed' });
-          }
-        }
+        if (this.phase === 'paused') { this.phase = 'playing'; this.announcements.push({ kind: 'resumed' }); }
       } else if (command.action === 'restart') {
         const tick = this.tick;
         const seq = this.seq;
         const restartCount = this.restartCount + 1;
-        recordRunBoundary(this, 'restart');
         this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing', this.actorFactory);
         this.tick = tick;
         this.seq = seq;
         this.restartCount = restartCount;
-      } else if (command.action === 'restartRun' && (this.phase === 'victory' || this.phase === 'defeat')) {
-        this._restartRunBegin = restartSimulationRun(this);
-        if (this._restartRunBegin) this.tick = command.tick - 1;
-      } else if (command.action === 'restartRun' && this.phase === 'levelup' && !this.wavesEnabled) {
-        this._restartRunBegin = true;
-        this.reset(this.map.spawn, 'playing', this.actorFactory);
-        this.moveX = 0; this.moveY = 0;
-        this.tick = command.tick - 1;
-        this.lastReplayHash = combatHash(this);
-      } else if (command.action === 'pickUpgrade') {
-        pickUpgrade(this, command.a);
       } else if (command.action === 'move') {
         const a = Number(command.a) || 0;
         const b = Number(command.b) || 0;
@@ -1645,56 +1430,28 @@
     }
     step(commands = []) {
       const nextTick = this.tick + 1;
-      const ordered = [];
-      for (const command of commands) if (command.tick === nextTick) ordered.push(command);
-      ordered.sort((a, b) => a.seq - b.seq);
-      let restarted = false;
-      for (const command of ordered) {
-        const wasPhase = this.phase;
-        this._restartRunBegin = false;
-        this.applyCommand(command);
-        if (command.action === 'restartRun' && this._restartRunBegin) restarted = true;
-      }
-      // The hero walks whenever the run is live: the short rest between waves only pauses
-      // combat, never movement, so repositioning during the breather is real player agency.
-      if (restarted) {
-        this.playingTick = 0;
-        this.phase = 'playing';
-      }
-      // RestartRun is a new run boundary: do not advance its freshly reset world in this tick.
-      if (!restarted && (this.phase === 'playing' || this.phase === 'rest')) {
+      const ordered = commands.filter(command => command.tick === nextTick).slice().sort((a, b) => a.seq - b.seq);
+      for (const command of ordered) this.applyCommand(command);
+      if (this.phase === 'playing') {
         this.playingTick += 1;
-        if (this.phase === 'playing') stepPickups(this);
-        const heroStats = applyStats(this);
         const direction = normalized(this.moveX, this.moveY);
-        const heroSpeed = heroStats.heroSpeed;
-        const dx = direction.x * heroSpeed * FIXED_DT;
-        const dy = direction.y * heroSpeed * FIXED_DT;
+        const dx = direction.x * HERO_SPEED * FIXED_DT;
+        const dy = direction.y * HERO_SPEED * FIXED_DT;
         const result = GeometryService.sweepCircle(this.hero.x, this.hero.y, HERO_RADIUS, dx, dy, this.map.obstacles);
         this.hero.x = clamp(result.x, HERO_RADIUS, WORLD_W - HERO_RADIUS);
         this.hero.y = clamp(result.y, HERO_RADIUS, WORLD_H - HERO_RADIUS);
-        this.hero.vx = direction.x * heroSpeed;
-        this.hero.vy = direction.y * heroSpeed;
+        this.hero.vx = direction.x * HERO_SPEED;
+        this.hero.vy = direction.y * HERO_SPEED;
         if (direction.x || direction.y) this.hero.heading = Math.atan2(direction.y, direction.x);
         this.lastSweep = result;
         if (result.cap) this.sweepContactCap += 1;
-        if (this.phase === 'playing') {
-          stepWaves(this);
-          stepTrainees(this);
-          stepBoss(this);
-          if (this.phase !== 'levelup' && this.phase !== 'victory' && this.phase !== 'defeat') advanceCombat(this);
-        } else {
-          // Rest: no enemies exist, no shot is resolved, only the countdown advances.
-          stepWaves(this);
-        }
+        stepTrainees(this);
+        advanceCombat(this);
       } else {
         this.hero.vx = 0;
         this.hero.vy = 0;
       }
-      // D-13 (04-03): while paused the fixed-step clock is frozen. nextTick stays the command
-      // cursor only and is never written back, and no movement/wave/timer sub-step runs, so
-      // any number of rendered frames leaves simulation.tick exactly where the pause found it.
-      if (this.phase !== 'paused') this.tick = nextTick;
+      this.tick = nextTick;
       this.lastReplayHash = combatHash(this);
       return this.lastReplayHash;
     }
@@ -1751,11 +1508,11 @@
       this.stick.x = 0;
       this.stick.y = 0;
     }
-    canonical(tick, action, a = 0, b = 0, reason = null) {
-      return { tick, seq: ++this.seq, action, a: a === undefined && action !== 'pickUpgrade' ? 0 : a, b, reason };
+    canonical(tick, action, a = 0, b = 0) {
+      return { tick, seq: ++this.seq, action, a, b };
     }
-    queue(tick, action, a = 0, b = 0, reason = null) {
-      const command = this.canonical(tick, action, a, b, reason);
+    queue(tick, action, a = 0, b = 0) {
+      const command = this.canonical(tick, action, a, b);
       this.pending.push(command);
       return command;
     }
@@ -1830,21 +1587,20 @@
       const read = value => { const n = parseFloat(value); return Number.isFinite(n) && n > 0 ? n : 0; };
       this.safeArea = { top: read(styles.paddingTop), right: read(styles.paddingRight), bottom: read(styles.paddingBottom), left: read(styles.paddingLeft) };
     },
-    cachedLayout: null,
     layout(safeAreaOverride) {
       const { cssW, cssH } = renderState;
       const raw = safeAreaOverride || this.safeArea;
       const safe = { top: clamp(raw.top || 0, 0, 48), right: clamp(raw.right || 0, 0, 48), bottom: clamp(raw.bottom || 0, 0, 32), left: clamp(raw.left || 0, 0, 48) };
       const baseR = Math.min(64, Math.max(44, cssH * 0.16));
       const stick = { cx: safe.left + 28 + baseR, cy: cssH - safe.bottom - 28 - baseR, baseR, hatR: baseR * 0.46, acquireRadius: baseR + 28, reserve: 28 };
-      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 26, acquireRadius: 46 };
+      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 30, acquireRadius: 46 };
       const panelW = Math.min(580, Math.max(0, cssW - safe.left - safe.right - 32));
       const panelH = 196;
       const panelTop = Math.max(safe.top + 16, (cssH - 320) / 2);
       const start = { cx: safe.left + (cssW - safe.left - safe.right) / 2, cy: Math.min(cssH / 2 + 160, cssH - safe.bottom - 24 - 32), w: 260, h: 64 };
       const pauseTop = (cssH - 260) / 2;
-      // D-13 (04-03): one continue entry shared by touch and mouse; hit area >= 44x44 CSS px.
-      const resume = { cx: cssW / 2, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 200, h: 64 };
+      const resume = { cx: cssW / 2 - 82, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 140, h: 52 };
+      const restart = { cx: cssW / 2 + 82, cy: resume.cy, w: 140, h: 52 };
       const hud = { x: safe.left + 16, y: safe.top + 16, w: Math.min(360, Math.max(0, cssW - safe.left - safe.right - 32)), h: 96 };
 const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
       // DT-02 bounded invariants: computed from the real viewport and measured safe area.
@@ -1853,7 +1609,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (!(safe.left >= 0 && safe.top >= 0 && safe.right >= 0 && safe.bottom >= 0 && safe.left + safe.right < cssW && safe.top + safe.bottom < cssH)) reasons.push('safe-area-exceeds-viewport');
       const rectOf = (item, pad = 0) => ({ x1: item.cx - item.w / 2 - pad, x2: item.cx + item.w / 2 + pad, y1: item.cy - item.h / 2 - pad, y2: item.cy + item.h / 2 + pad });
       const insideSafe = rect => rect.x1 >= safe.left && rect.y1 >= safe.top && rect.x2 <= cssW - safe.right && rect.y2 <= cssH - safe.bottom;
-      for (const [name, item] of [['start', start], ['resume', resume], ['continue', resume]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
+      for (const [name, item] of [['start', start], ['resume', resume], ['restart', restart]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
       const stickAcquire = { x1: stick.cx - stick.acquireRadius, x2: stick.cx + stick.acquireRadius, y1: stick.cy - stick.acquireRadius, y2: stick.cy + stick.acquireRadius };
       if (stickAcquire.y1 < safe.top + 96) reasons.push('stick-acquisition-top-under-' + (safe.top + 96));
       if (stickAcquire.x1 < safe.left || stickAcquire.y2 > cssH - safe.bottom) reasons.push('stick-acquisition-outside-safe');
@@ -1863,11 +1619,8 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (intersects(hud, pauseAcquire)) reasons.push('hud-intersects-pause');
       if (intersects(hud, stickAcquire)) reasons.push('hud-intersects-stick');
       if (panelTop < safe.top || panelW < 260) reasons.push('title-panel-outside-safe');
-      if (!insideSafe(rectOf(resume, 0))) reasons.push('continue-hit-outside-safe');
-      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
-    },
-    currentLayout() {
-      return this.cachedLayout || this.layout();
+      if (!insideSafe(rectOf(resume, 0)) && !insideSafe(rectOf(restart, 0))) reasons.push('pause-actions-outside-safe');
+      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, restart, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
     },
     hitTest(x, y, layoutOverride) {
       const layout = layoutOverride || this.layout();
@@ -1884,20 +1637,11 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       }
       if (phase === 'paused') {
         if (inRect(layout.resume, 16)) return 'resume';
-      }
-      if (phase === 'levelup') {
-        for (let i = 0; i < Math.min(3, simulation.progress.choices.length); i += 1) {
-          const cx = layout.cssW / 2 + (i - 1) * 230;
-          if (inRect({ cx, cy: layout.cssH / 2, w: 212, h: 202 }, 12)) return 'choose:' + i;
-        }
-      }
-      if (phase === 'victory' || phase === 'defeat') {
-        if (inRect({ cx: layout.cssW / 2, cy: layout.cssH / 2 + 78, w: 276, h: 72 }, 12)) return 'restartRun';
+        if (inRect(layout.restart, 16)) return 'restart';
       }
       return null;
     }
   };
-
 
   function introFrame(tick) {
     if (tick < 12) {
@@ -1980,7 +1724,6 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       }
       const accepted = MapAcceptance.generateValidated(runSeed, this.previousSpawn, options || {});
       if (!accepted.ok) return accepted;
-      if (options && options.requireNewLayout && accepted.map.layoutHash === this.layoutHash) return { ok: false, error: 'unchanged layout' };
       this.runSeed = runSeed;
       this.map = accepted.map;
       this.layoutHash = accepted.map.layoutHash;
@@ -2012,7 +1755,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
   let lastHostPost = 0;
   let captureFreeze = false;
   let suspended = false;
-const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0, droppedPausedCommands: 0 };
+const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0 };
 const statusLog = [];
 let statusNode = null;
 function announceStatus(text) {
@@ -2027,10 +1770,7 @@ function syncStatusAnnouncements() {
     if (event.kind === 'reload_start') announceStatus(`开始换弹，弹匣 ${event.ammo} 发，后备弹药无限。`);
     else if (event.kind === 'reload_end') announceStatus(`换弹完成，弹匣 ${event.ammo} 发。`);
     else if (event.kind === 'paused') announceStatus('游戏已暂停。');
-     else if (event.kind === 'resumed') announceStatus('继续战斗。');
-     else if (event.kind === 'wave_clear_heal') announceStatus(`清波恢复 ${event.amount} 点生命。`);
-     else if (event.kind === 'pickup_heal') announceStatus(`医疗包恢复 ${event.amount} 点生命。`);
-     else if (event.kind === 'result') announceStatus(`${event.kindResult === 'victory' ? '突围成功' : '战斗结束'}。到达第 ${event.waveReached} 波，生存 ${Math.floor(event.survivalSeconds)} 秒。`);
+    else if (event.kind === 'resumed') announceStatus('继续战斗。');
   }
 }
   window.__rafStarts = 0;
@@ -2087,7 +1827,6 @@ function syncStatusAnnouncements() {
     const R = COMBAT_RULES;
     if (!w.rejections) w.rejections = { capacity: 0, nonfinite: 0, duplicate: 0, overflow: 0 };
     // D-08/D-11: existing reload advances first, exactly one tick per playing tick.
-    const heroStats = buildStats(sim.progress.levels, sim.progress.surgeStacks);
     if (w.reloading && w.reloadTicksRemaining > 0) {
       w.reloadTicksRemaining -= 1;
       if (w.reloadTicksRemaining <= 0) {
@@ -2114,70 +1853,36 @@ function syncStatusAnnouncements() {
     if (mayFire && target) {
       // D-06 preflight: every admission check runs before any mutation.
       const enemy = target.enemy;
-      const count = heroStats.projectiles, firstSeq = w.shotSeq + 1;
+      const seq = w.shotSeq + 1;
       const dx = enemy.x - target.muzzleX, dy = enemy.y - target.muzzleY, len = Math.hypot(dx, dy);
       const finiteInputs = Number.isFinite(target.muzzleX + target.muzzleY + target.angle + dx + dy + len) && len > 0 && Number.isFinite(w.ammoInMagazine) && Number.isFinite(sim.playingTick);
-      const selected = [];
-      for (let i = 0; i < sim.projectilePool.length && selected.length < count; i += 1) {
+      let p = null;
+      for (let i = 0; i < sim.projectilePool.length; i += 1) {
         const slot = (sim.projectilePoolCursor + i) % sim.projectilePool.length;
-        if (!sim.projectilePool[slot].active) selected.push(slot);
+        if (!sim.projectilePool[slot].active) {
+          p = sim.projectilePool[slot];
+          break;
+        }
       }
-      const seqTaken = new Set(sim.projectiles.map(p => p.shotSeq).concat(sim.projectilePool.filter(p => p.active).map(p => p.shotSeq), sim.combatReport.shots.map(p => p.shotSeq)));
       const duplicateEntity = sim.enemies.filter(other => other !== enemy && String(other.id) === String(enemy.id)).length > 0;
-      let duplicateSeq = false, overflow = false;
-      for (let j = 0; j < count; j += 1) { const seq = firstSeq + j; if (seqTaken.has(seq)) duplicateSeq = true; if (!Number.isSafeInteger(seq) || seq <= 0 || seq > 0x7fffffff) overflow = true; }
-      if (!finiteInputs) w.rejections.nonfinite += 1;
-      else if (selected.length !== count) w.rejections.capacity += 1;
-      else if (duplicateEntity || duplicateSeq) w.rejections.duplicate += 1;
-      else if (overflow) w.rejections.overflow += 1;
+      const duplicateSeq = sim.projectiles.some(other => other.shotSeq === seq) || sim.projectilePool.some(other => other.active && other.shotSeq === seq) || sim.combatReport.shots.some(other => other.shotSeq === seq);
+      if (!finiteInputs) { w.rejections.nonfinite += 1; }
+      else if (!p) { w.rejections.capacity += 1; }
+      else if (duplicateEntity || duplicateSeq) { w.rejections.duplicate += 1; }
+      else if (!Number.isSafeInteger(seq) || seq <= 0 || seq > 0x7fffffff) { w.rejections.overflow += 1; }
       else {
         sim.target = target;
-        for (let j = 0; j < count; j += 1) {
-          const seq = firstSeq + j;
-          const angle = Math.atan2(dy, dx) + (j - (count - 1) / 2) * 0.06;
-          const shot = spawnHeroProjectile(sim, target.muzzleX, target.muzzleY, Math.cos(angle), Math.sin(angle), { seq, pierce: heroStats.pierce, bounce: heroStats.bounce, damage: heroStats.damage });
-          if (!shot) throw new Error('Projectile pool reservation changed during shot');
-        }
-        sim.projectilePoolCursor = (selected[selected.length - 1] + 1) % sim.projectilePool.length;
-        w.shotSeq += count; w.ammoInMagazine -= 1; w.shots += 1; w.muzzleTick = sim.playingTick; sim.nextFirePlayingTick = sim.playingTick + heroStats.fireIntervalTicks;
-        if (w.ammoInMagazine === 0) { w.reloading = true; w.reloadTicksRemaining = heroStats.reloadTicks; w.reloadStartedAt = sim.playingTick; w.reloadCount += 1; sim.announcements.push({ kind: 'reload_start', ammo: w.ammoInMagazine }); }
+        sim.projectilePoolCursor = (sim.projectilePool.indexOf(p) + 1) % sim.projectilePool.length;
+      {
+        Object.assign(p, { id: 'hero:' + seq, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0, shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: target.muzzleX, prevY: target.muzzleY, x: target.muzzleX, y: target.muzzleY, dirX: dx / len, dirY: dy / len, speed: COMBAT_RULES.projectileSpeed, range: COMBAT_RULES.projectileRange, damage: COMBAT_RULES.damage, travelled: 0, active: true });
+        w.shotSeq = seq; w.ammoInMagazine -= 1; w.shots += 1; w.muzzleTick = sim.playingTick; sim.nextFirePlayingTick = sim.playingTick + COMBAT_RULES.fireIntervalTicks;
+        recordCombat(sim.combatReport, 'shots', { tick: sim.playingTick, shotSeq: seq, x: p.x, y: p.y, dx: p.dirX, dy: p.dirY });
+        if (w.ammoInMagazine === 0) { w.reloading = true; w.reloadTicksRemaining = COMBAT_RULES.reloadTicks; w.reloadStartedAt = sim.playingTick; w.reloadCount += 1; sim.announcements.push({ kind: 'reload_start', ammo: w.ammoInMagazine }); }
+        sim.projectiles.push(p);
+      }
       }
     }
     stepProjectiles(sim);
-  }
-  // One allocation path for automatic fire and production callers; the pool never grows.
-  function spawnHeroProjectile(sim, x, y, dx, dy, options = {}) {
-    if (sim.phase !== 'playing') return null;
-    const heading = Math.hypot(dx, dy);
-    if (!Number.isFinite(x + y + dx + dy + heading + sim.playingTick) || heading <= 0) {
-      throw new RangeError('Non-finite projectile inputs or zero heading');
-    }
-    const p = sim.projectilePool.find(slot => !slot.active);
-    if (!p) {
-      sim.weapon.rejections.capacity += 1;
-      return null;
-    }
-    if (!Number.isInteger(options.seq)) sim.weapon.shotSeq += 1;
-    const seq = Number.isInteger(options.seq) ? options.seq : sim.weapon.shotSeq;
-    const wasUsed = Number.isInteger(p.shotSeq) && p.shotSeq >= 0;
-    if (!Number.isSafeInteger(seq) || seq <= 0 || seq > 0x7fffffff) throw new RangeError('Invalid projectile sequence');
-    if (sim.projectiles.some(other => other.active && other.shotSeq === seq)) throw new RangeError('Projectile sequence already allocated');
-    Object.assign(p, {
-      id: 'hero:' + seq, creditedKills: 0, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0,
-      shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: x, prevY: y,
-      x, y, dirX: dx / heading, dirY: dy / heading, speed: COMBAT_RULES.projectileSpeed,
-      range: Number.isFinite(options.range) ? options.range : COMBAT_RULES.projectileRange,
-      damage: Number.isFinite(options.damage) ? options.damage : buildStats(sim.progress.levels, sim.progress.surgeStacks).damage,
-      travelled: 0, active: true, hitIds: new Set(),
-      pierceRemaining: Math.max(0, Math.floor(Number(options.pierce) || 0)),
-      bounceRemaining: Math.max(0, Math.floor(Number(options.bounce) || 0))
-    });
-    p.reused = wasUsed;
-    if (!Number.isInteger(options.seq)) sim.weapon.shotSeq = seq;
-    sim.projectilePoolCursor = (sim.projectilePool.indexOf(p) + 1) % sim.projectilePool.length;
-    sim.projectiles.push(p);
-    recordCombat(sim.combatReport, 'shots', { tick: sim.playingTick, shotSeq: seq, x, y, dirX: p.dirX, dirY: p.dirY });
-    return p;
   }
   function recordCombat(report,kind,entry) { report[kind].push(entry); if (report[kind].length > 64) report[kind].shift(); }
   function indexDynamicEnemies(sim) {
@@ -2216,46 +1921,6 @@ function syncStatusAnnouncements() {
       const pdx = p.dirX * len, pdy = p.dirY * len;
       const nx = p.x + pdx, ny = p.y + pdy;
       let hit = null;
-      // Phase 3: an enemy-owned projectile never touches enemies; it sweeps walls and the
-      // hero body only. Both branches share the same wall cast so a spitter shot stops on a
-      // building exactly like a hero round does.
-      if (p.owner === 'enemy') {
-        if (len > 0) {
-          const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
-          if (wall) hit = { t: wall.t, kind: 'wall', id: wall.obstacleId, enemy: null };
-        }
-        const heroRadius = sim.hero.radius || HERO_RADIUS;
-        const rx = p.prevX - sim.hero.x, ry = p.prevY - sim.hero.y;
-        const vx = pdx, vy = pdy;
-        const a = vx * vx + vy * vy, b = 2 * (rx * vx + ry * vy), c = rx * rx + ry * ry - heroRadius * heroRadius;
-        let ht = c <= 0 ? 0 : -1;
-        if (a > 0) {
-          const disc = b * b - 4 * a * c;
-          if (disc >= 0) {
-            const root = Math.sqrt(disc), lo = (-b - root) / (2 * a), hi = (-b + root) / (2 * a);
-            if (lo >= 0 && lo <= 1) ht = lo; else if (hi >= 0 && hi <= 1) ht = hi;
-          }
-        }
-        if (ht >= 0 && ht <= 1 && (!hit || ht <= hit.t)) {
-          if (sim.phase === 'playing') hit = { t: ht, kind: 'hero', id: 'hero', enemy: null };
-        }
-        sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null });
-        p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny;
-        p.travelled += hit ? len * hit.t : len;
-        if (hit || p.range - p.travelled <= 1e-9) {
-          p.active = false;
-          if (hit && hit.kind === 'hero') {
-            sim.enemyProjectileStats.heroHits += 1;
-            damageHero(sim, p.damage, p.sourceId);
-            recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: 'hero', id: 'hero', x: p.x, y: p.y });
-          } else if (hit) {
-            sim.enemyProjectileStats.wallHits += 1;
-            recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: 'wall', id: hit.id, x: p.x, y: p.y });
-          }
-        }
-        if (p.active) sim.projectiles[write++] = p;
-        continue;
-      }
       if (len > 0) {
         const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
         const wallT = wall ? wall.t : Infinity;
@@ -2286,94 +1951,22 @@ function syncStatusAnnouncements() {
           }
         }
       }
-      if (p.owner !== undefined || p.shooterId !== 'hero') { p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny; p.travelled += hit ? len * hit.t : len; if (hit || p.range - p.travelled <= 1e-9) p.active = false; sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null }); if (p.active) sim.projectiles[write++] = p; continue; }
       sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null });
-      // A projectile can cross several bodies within one fixed step. Only its final
-      // contact is a motion endpoint; all earlier contacts still resolve once.
-      if (!(p.hitIds instanceof Set)) p.hitIds = new Set();
-      let bounceCapacity = Math.max(0, Math.floor(Number(p.bounceRemaining) || 0));
-      let pierceCapacity = Math.max(0, Math.floor(Number(p.pierceRemaining) || 0));
-      if (p.active) {
-        // Continue through all contacts within this tick's swept leg.
-        let segX = p.prevX, segY = p.prevY, remaining = len, remainingRange = p.range - p.travelled, directionX = p.dirX, directionY = p.dirY;
-        p.x = segX; p.y = segY;
-        let lastHit = null, wallNormalX = 0, wallNormalY = 0;
-        for (let contacts = 0; contacts < 16 && remaining > 1e-7 && remainingRange > 1e-9; contacts += 1) {
-          const dxStep = directionX * remaining, dyStep = directionY * remaining;
-          let contact = null;
-          const wallContact = GeometryService.castSegment(segX, segY, dxStep, dyStep, sim.map.obstacles);
-          if (wallContact) contact = { t: wallContact.t, kind: 'wall', id: wallContact.obstacleId, enemy: null, face: wallContact };
-          const wallT = wallContact ? wallContact.t : Infinity;
-          const minCX = clamp(Math.floor((Math.min(segX, segX + dxStep) - COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
-          const maxCX = clamp(Math.floor((Math.max(segX, segX + dxStep) + COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
-          const rows = Math.ceil(WORLD_H / cell);
-          const minCY = clamp(Math.floor((Math.min(segY, segY + dyStep) - COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
-          const maxCY = clamp(Math.floor((Math.max(segY, segY + dyStep) + COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
-          seen.clear();
-          for (let cy = minCY; cy <= maxCY; cy += 1) for (let cx = minCX; cx <= maxCX; cx += 1) {
-            const bucket = sim.dynamicIndex.get(cy * columns + cx);
-            if (!bucket) continue;
-            for (const e of bucket) {
-              if (seen.has(e)) continue;
-              seen.add(e);
-              if (!e.alive || !(e.hp > 0) || p.hitIds.has(e.id)) continue;
-              const epx = Number.isFinite(e.prevX) ? e.prevX : e.x, epy = Number.isFinite(e.prevY) ? e.prevY : e.y;
-              const rx = segX - epx, ry = segY - epy;
-              const vx = dxStep - (e.x - epx), vy = dyStep - (e.y - epy);
-              const a = vx * vx + vy * vy, b = 2 * (rx * vx + ry * vy), c = rx * rx + ry * ry - e.radius * e.radius;
-              let t = c <= 0 ? 0 : -1;
-              if (c > 0 && a > 0) { const disc = b * b - 4 * a * c; if (disc >= 0) { const root = (-b - Math.sqrt(disc)) / (2 * a); if (root >= 0 && root <= 1) t = root; } }
-              if (t >= 0 && t <= 1 && t <= wallT && (!contact || t < contact.t - 1e-9 || (Math.abs(t - contact.t) <= 1e-9 && contact.kind === 'enemy' && String(e.id) < String(contact.enemy.id)))) contact = { t, kind: 'enemy', id: e.id, enemy: e };
-            }
+      p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny;
+      p.travelled += hit ? len * hit.t : len;
+      if (hit || p.range - p.travelled <= 1e-9) {
+        p.active = false;
+        if (hit) {
+          recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: hit.kind, id: hit.id, x: p.x, y: p.y });
+          if (hit.kind === 'enemy') {
+            const e = hit.enemy, hp = Math.max(0, e.hp - COMBAT_RULES.damage); e.hp = hp;
+            sim.weapon.hits++; sim.weapon.lastHitTick = sim.playingTick;
+            recordCombat(sim.combatReport, 'hits', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id, hp });
+            if (hp === 0) { e.alive = false; e.deadTick = sim.playingTick; sim.weapon.kills++; recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id }); }
           }
-          if (!contact) { p.x = segX + dxStep; p.y = segY + dyStep; p.travelled += remaining; break; }
-          const tx = contact.t;
-          p.x = segX + dxStep * tx; p.y = segY + dyStep * tx;
-          p.travelled += remaining * tx; remainingRange -= remaining * tx;
-          const mayContinue = contact.kind === 'enemy' ? pierceCapacity > 0 : bounceCapacity > 0;
-          if (contact.kind === 'enemy') {
-            if (mayContinue) pierceCapacity -= 1;
-          } else if (mayContinue) {
-            bounceCapacity -= 1;
-            const face = contact.face;
-            if (!face || !Number.isFinite(face.nx + face.ny) || Math.abs(Math.hypot(face.nx, face.ny) - 1) > 1e-6) throw new RangeError('Invalid wall contact normal');
-            wallNormalX = face.nx; wallNormalY = face.ny;
-            const intoNormal = directionX * wallNormalX + directionY * wallNormalY;
-            directionX -= 2 * intoNormal * wallNormalX;
-            directionY -= 2 * intoNormal * wallNormalY;
-            p.dirX = directionX; p.dirY = directionY;
-            segX = p.x + wallNormalX * 0.01; segY = p.y + wallNormalY * 0.01;
-            p.x = segX; p.y = segY;
-          }
-          p.dirX = directionX; p.dirY = directionY;
-          recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: contact.kind, id: contact.id, x: p.x, y: p.y });
-          if (contact.kind === 'enemy') {
-            if (!p.hitIds.has(contact.id)) {
-              p.hitIds.add(contact.id);
-              const e = contact.enemy, hp = Math.max(0, e.hp - (Number.isFinite(p.damage) ? p.damage : COMBAT_RULES.damage)); e.hp = hp;
-              sim.weapon.hits += 1; sim.weapon.lastHitTick = sim.playingTick;
-              recordCombat(sim.combatReport, 'hits', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id, hp });
-              if (hp === 0) {
-                if (killEnemy(sim, e, p.shotSeq) && p.owner === undefined && p.shooterId === 'hero' && p.creditedKills === 0) p.creditedKills = 1;
-              } else if (e.kind && !e.knockbackImmune) {
-                const push = GeometryService.sweepCircle(e.x, e.y, e.radius, directionX * 8, directionY * 8, sim.map.obstacles);
-                e.x = push.x; e.y = push.y;
-              }
-            }
-          }
-          lastHit = contact;
-          if (!mayContinue) { p.active = false; break; }
-          segX = p.x; segY = p.y; remaining *= 1 - tx;
         }
-        if (p.active && p.range - p.travelled <= 1e-9) p.active = false;
-        p.pierceRemaining = pierceCapacity; p.bounceRemaining = bounceCapacity;
-        if (lastHit) p.lastHit = lastHit;
       }
-      if (p.active && p.travelled < p.range) {
-        p.contX = p.x + p.dirX * Math.min(4, p.range - p.travelled);
-        p.contY = p.y + p.dirY * Math.min(4, p.range - p.travelled);
-      }
-      if (p.active) { sim.projectiles[write++] = p; }
+      if (p.active) sim.projectiles[write++] = p;
     }
     sim.projectiles.length = write;
   }
@@ -2392,11 +1985,10 @@ function syncStatusAnnouncements() {
     const colOf=(x)=>clamp(Math.floor(x/cell),0,cols-1), rowOf=(y)=>clamp(Math.floor(y/cell),0,rows-1);
     let hx=sim.hero.x, hy=sim.hero.y, heroKey=rowOf(hy)*cols+colOf(hx);
     let rooted=circleFree(hx,hy,HERO_RADIUS,sim.map.obstacles) && !nav.grid.blocked[heroKey];
-    let nearest=null;
     if(!rooted) {
       nav.failures++;
       // A finite search for a legal anchor, never a rewrite of hero authority.
-      let best=32*32+1;
+      let nearest=null, best=32*32+1;
       for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
         const x=col*cell+cell/2,y=row*cell+cell/2;
         const d2=(x-hx)*(x-hx)+(y-hy)*(y-hy);
@@ -2416,7 +2008,6 @@ function syncStatusAnnouncements() {
     }
     for(const e of sim.enemies) {
       e.prevX=e.x;e.prevY=e.y;e.vx=0;e.vy=0;
-      if (e.kind === 'boss') continue;
       if (injected) {
         // Scripted trajectory: the test's declared speed/velocity is
         // authoritative; walls still stop the body via swept circle query.
@@ -2438,68 +2029,16 @@ function syncStatusAnnouncements() {
       if(!d || !Number.isFinite(d)) continue;
       const actorSpeed = Number.isFinite(e.speed) ? e.speed : COMBAT_RULES.enemySpeed; 
       if (!(actorSpeed > 0)) continue;
-      // D-13: movement intent is per kind, the displacement is always a swept circle, so a
-      // runner dash or a spitter retreat can never pass through a wall.
-      let moveX = dx, moveY = dy, moveDistance = d, speed = actorSpeed;
-      const heroDx = sim.hero.x - e.x, heroDy = sim.hero.y - e.y, heroDist = Math.hypot(heroDx, heroDy) || 1e-9;
-      if (e.kind === 'runner' && e.dashEveryTicks > 0) {
-        if (e.dashTicksRemaining > 0) {
-          speed = actorSpeed * (e.dashBoost || 1);
-          e.dashTicksRemaining -= 1;
-        } else {
-          e.dashEveryRemaining -= 1;
-          if (e.dashEveryRemaining <= 0) {
-            e.dashTicksRemaining = e.dashTicks;
-            e.dashEveryRemaining = e.dashEveryTicks;
-            speed = actorSpeed * (e.dashBoost || 1);
-          }
-        }
-      }
-      if (e.kind === 'spitter') {
-        const keep = e.keepDistance || 0;
-        if (heroDist < keep) {
-          // Retreat straight away from the hero while keeping the swept-circle guarantee.
-           if (heroDist <= GEOMETRY_EPSILON) continue;
-           moveX = -heroDx; moveY = -heroDy; moveDistance = heroDist;
-           speed = actorSpeed * (e.retreatBoost || 1);
-        } else if (heroDist <= keep + 40) { continue; }
-      }
-      // Path following never overshoots the next cell; a retreat is a plain one-tick stride.
-      const stepDistance = moveDistance === d ? Math.min(d, speed * FIXED_DT) : speed * FIXED_DT;
-      const fill = moveDistance > 0 ? 1 / moveDistance : 0;
-      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,moveX*fill*stepDistance,moveY*fill*stepDistance,sim.map.obstacles);
+      const stepDistance = Math.min(d, actorSpeed * FIXED_DT);
+      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dx/d*stepDistance,dy/d*stepDistance,sim.map.obstacles);
       e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
       e.x=result.x; e.y=result.y;
-    }
-    // D-13 attacks: melee kinds damage on contact with their cooldown; a spitter fires a
-    // pooled projectile only when it has line of sight. Injected fixtures never attack.
-    if (!injected) {
-      for (const e of sim.enemies) {
-        if (!e.alive || !(e.hp > 0) || !Number.isFinite(e.x + e.y)) continue;
-        if (e.attackCooldownRemaining > 0) e.attackCooldownRemaining -= 1;
-        if (e.fireCooldownRemaining > 0) e.fireCooldownRemaining -= 1;
-        if (e.kind === 'boss') continue; // Boss abilities are owned by stepBoss, never generic melee.
-        const reach = e.radius + HERO_RADIUS + 6;
-        const distance = Math.hypot(e.x - sim.hero.x, e.y - sim.hero.y);
-        if (e.kind === 'spitter') {
-          if (e.fireCooldownRemaining === 0 && distance <= (ENEMY_TYPES.spitter.projectileRange || 620)
-              && GeometryService.hasLineOfSight(e.x, e.y, sim.hero.x, sim.hero.y, sim.map.obstacles)) {
-            fireEnemyProjectile(sim, e);
-          }
-          continue;
-        }
-        if (e.attackDamage > 0 && distance <= reach && e.attackCooldownRemaining === 0) {
-          damageHero(sim, e.attackDamage, e.id);
-          e.attackCooldownRemaining = e.attackCooldownTicks || 45;
-        }
-      }
     }
     // No-melee Phase 2-01: trainees stop at a body-radius stand-off from the hero
     // instead of walking onto the player. Resolve positions deterministically in id
     // order; a blocked push is simply dropped (never through walls).
     for(const e of sim.enemies) {
       if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
-      if (e.kind === 'boss') continue;
       const dx=e.x-sim.hero.x,dy=e.y-sim.hero.y,d=Math.hypot(dx,dy);
       const floor=e.radius + HERO_RADIUS + 0.01, gap=floor-d;
       if(gap>0 && d>0) {
@@ -2516,11 +2055,9 @@ function syncStatusAnnouncements() {
     for (let a = 0; a < sim.enemies.length; a++) {
       const first = sim.enemies[a];
       if (!first.alive || !(first.hp > 0)) continue;
-      if (first.kind === 'boss') continue;
       for (let b = a + 1; b < sim.enemies.length; b++) {
         const second = sim.enemies[b];
         if (!second.alive || !(second.hp > 0)) continue;
-        if (second.kind === 'boss') continue;
         const dx = second.x - first.x, dy = second.y - first.y, d = Math.hypot(dx, dy);
         const minimum = first.radius + second.radius;
         if (d >= minimum || d <= 0) continue;
@@ -2537,557 +2074,13 @@ function syncStatusAnnouncements() {
   function stepTrainees(sim) {
     updateEnemies(sim);
   }
-  // ---------------------------------------------------------------- Phase 3 combat core
-  const REST_TICKS_BETWEEN_WAVES = 300;
-  const BOSS_SPAWN_MIN_HERO_DISTANCE = 700;
-  const SUMMON_RING_OFFSET = 128;
-  const ENEMY_PROJECTILE_POOL_SIZE = 96;
-  const WAVE_QUEUE_CACHE = new Map();
-  function waveQueue(index) {
-    const def = WAVE_TABLE[index];
-    if (!def) return [];
-    const cached = WAVE_QUEUE_CACHE.get(index);
-    if (cached) return cached;
-    const kinds = SPAWN_ORDER.filter(kind => (def[kind] || 0) > 0);
-    const queue = [];
-    const used = {};
-    const total = kinds.reduce((sum, kind) => sum + def[kind], 0);
-    for (let i = 0; i < total; i += 1) {
-      let best = kinds[0], bestScore = Infinity;
-      for (const kind of kinds) {
-        // Proportional interleave: the kind with the largest remaining share of its
-        // quota is spawned next, so every kind is spread across the wave.
-        const score = (used[kind] || 0) / def[kind];
-        if (score < bestScore) { bestScore = score; best = kind; }
-      }
-      used[best] = (used[best] || 0) + 1;
-      queue.push(best);
-    }
-    // The boss always closes the wave.
-    const bossAt = queue.indexOf('boss');
-    if (bossAt >= 0) { queue.splice(bossAt, 1); queue.push('boss'); }
-    WAVE_QUEUE_CACHE.set(index, queue);
-    return queue;
-  }
-  function liveWaveEnemyCount(sim) {
-    let alive = 0;
-    for (const e of sim.enemies) if (e.alive && e.hp > 0 && typeof e.waveIndex === 'number') alive += 1;
-    return alive;
-  }
-  function spawnCellCache(sim, radius) {
-    const cache = sim.wave.cells;
-    const heroKey = (Math.floor(sim.hero.x / NAV_CELL) << 16) ^ Math.floor(sim.hero.y / NAV_CELL);
-    if (cache && cache.radius === radius && cache.heroKey === heroKey && cache.list) return cache;
-    const grid = MapValidator.clearanceGrid(sim.map, radius);
-    const field = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
-    const list = [];
-    for (let row = 0; row < grid.rows; row += 1) {
-      for (let col = 0; col < grid.columns; col += 1) {
-        if (!field.visited[row * grid.columns + col]) continue;
-        const x = col * NAV_CELL + NAV_CELL / 2, y = row * NAV_CELL + NAV_CELL / 2;
-        if (!circleFree(x, y, radius, sim.map.obstacles)) continue;
-        const distance = Math.hypot(x - sim.hero.x, y - sim.hero.y);
-        if (distance < SPAWN_MIN_HERO_DISTANCE) continue;
-        list.push({ x, y, distance });
-      }
-    }
-    list.sort((a, b) => (a.distance - b.distance) || (a.y - b.y) || (a.x - b.x));
-    sim.wave.cells = { radius, heroKey, list };
-    return sim.wave.cells;
-  }
-  // D-16: spawn randomness is derived from run seed + wave + spawn ordinal, never Math.random,
-  // so a 30/60/120 Hz replay of the same command stream places identical bodies.
-  function findSpawnSpot(sim, kind) {
-    const def = ENEMY_TYPES[kind];
-    const cache = spawnCellCache(sim, def.radius);
-    const list = cache.list;
-    if (!list.length) return null;
-    const rng = new PRNG(mix32(mix32(sim.runSeed >>> 0) ^ tagHash('wave-spawn:' + sim.wave.index + ':' + sim.wave.spawnCursor)));
-    for (let attempt = 0; attempt < SPAWN_SAMPLE_TRIES; attempt += 1) {
-      const cell = list[rng.int(0, list.length - 1)];
-      if (!cell) continue;
-      // Reject a spot that would drop the body straight into another body.
-      let clear = true;
-      for (const e of sim.enemies) {
-        if (!e.alive || !(e.hp > 0)) continue;
-        if ((e.x - cell.x) ** 2 + (e.y - cell.y) ** 2 < (e.radius + def.radius + 4) ** 2) { clear = false; break; }
-      }
-      if (!clear) continue;
-      if (!circleFree(cell.x, cell.y, def.radius, sim.map.obstacles)) continue;
-      return { x: cell.x, y: cell.y };
-    }
-    return null;
-  }
-  function farthestSpawnSpot(sim, kind) {
-    const def = ENEMY_TYPES[kind];
-    const cache = spawnCellCache(sim, def.radius);
-    const list = cache.list;
-    return list.length ? { x: list[list.length - 1].x, y: list[list.length - 1].y } : null;
-  }
-  function spawnEnemyAt(sim, kind, x, y) {
-    const def = ENEMY_TYPES[kind];
-    sim.enemySpawnSeq = (sim.enemySpawnSeq || 0) + 1;
-    const seq = sim.enemySpawnSeq;
-    const id = kind === 'boss' ? 'boss-01' : (kind === 'summon' ? 'summon-' : kind + '-') + String(seq).padStart(4, '0');
-    const enemy = {
-      id, kind, x, y, prevX: x, prevY: y, vx: 0, vy: 0,
-      radius: def.radius, hp: def.maxHp, maxHp: def.maxHp, alive: true, deadTick: -1,
-      speed: def.speed, xp: def.xp || 0, waveIndex: sim.wave.index, spawnSeq: seq,
-      attackCooldownRemaining: def.attackCooldownTicks || 0,
-      attackCooldownTicks: def.attackCooldownTicks || 0,
-      attackDamage: def.attackDamage || 0,
-      knockbackImmune: def.knockbackImmune === true,
-      summoned: def.summoned === true,
-      dashEveryTicks: def.dashEveryTicks || 0, dashEveryRemaining: def.dashEveryTicks || 0,
-      dashTicks: def.dashTicks || 0, dashTicksRemaining: 0, dashBoost: def.dashBoost || 1,
-      fireCooldownTicks: def.fireCooldownTicks || 0, fireCooldownRemaining: def.fireCooldownTicks || 0,
-      keepDistance: def.keepDistance || 0, retreatBoost: def.retreatBoost || 1,
-      counted: true
-    };
-    if (kind === 'boss') {
-      enemy.ai = { phase: 'idle', abilityIndex: 0, cooldownRemaining: 120, warning: null,
-        chargeDirX: 0, chargeDirY: 0, chargeTravelled: 0, chargeActive: false, chargeHit: false,
-        chargeStopTick: -1, chargeEndReason: null, summonsAlive: 0 };
-    }
-    sim.enemies.push(enemy);
-    if (kind === 'boss') sim.boss = enemy;
-    return enemy;
-  }
-  function spawnSummons(sim, boss, count) {
-    const def = ENEMY_TYPES.summon, ability = BOSS_ABILITIES[2];
-    const limit = Math.max(0, Math.min(MAX_SUMMONS, ability.maxSummons, Number(count) || 0));
-    if (limit === 0) return 0;
-    const grid = MapValidator.clearanceGrid(sim.map, def.radius);
-    const reachable = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
-    const sequence = sim.progress.summonSeq || 0;
-    sim.progress.summonSeq = sequence + 1;
-    const rng = sim.rng.fork('summon:' + sequence);
-    const distance = boss.radius + def.radius + SUMMON_RING_OFFSET;
-    const start = rng.int(0, 7);
-    let added = 0;
-    // D-10: eight deterministic bearings, each point individually re-validated for
-    // body clearance, navigation reachability and distance from the hero before spawning.
-    for (let i = 0; i < 8 && added < limit; i += 1) {
-      const angle = ((start + i * 3) % 8) * TAU / 8;
-      const x = boss.x + Math.cos(angle) * distance, y = boss.y + Math.sin(angle) * distance;
-      if (Math.hypot(x - sim.hero.x, y - sim.hero.y) < 320) continue;
-      if (!circleFree(x, y, def.radius, sim.map.obstacles)) continue;
-      const col = Math.floor(x / grid.cellSize), row = Math.floor(y / grid.cellSize);
-      if (col < 0 || row < 0 || col >= grid.columns || row >= grid.rows || !reachable.visited[row * grid.columns + col]) continue;
-      const enemy = spawnEnemyAt(sim, 'summon', x, y);
-      sim.wave.enemiesRemaining += 1;
-      added += 1;
-    }
-    if (sim.boss && sim.boss.ai) sim.boss.ai.summonsAlive = summonedAliveCount(sim);
-    return added;
-  }
-  function summonedAliveCount(sim) {
-    let alive = 0;
-    for (const e of sim.enemies) if (e.summoned === true && e.alive && e.hp > 0) alive += 1;
-    return alive;
-  }
-  function spawnBoss(sim) {
-    if (!sim || sim.wave.index !== WAVE_TABLE.length - 1 || sim.boss) return sim ? sim.boss : null;
-    const def = ENEMY_TYPES.boss;
-    const grid = MapValidator.clearanceGrid(sim.map, def.radius);
-    const reachable = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
-    const spots = [];
-    for (let row = 0; row < grid.rows; row += 1) {
-      for (let col = 0; col < grid.columns; col += 1) {
-        if (!reachable.visited[row * grid.columns + col]) continue;
-        const x = col * grid.cellSize + grid.cellSize / 2, y = row * grid.cellSize + grid.cellSize / 2;
-        if (Math.hypot(x - sim.hero.x, y - sim.hero.y) < BOSS_SPAWN_MIN_HERO_DISTANCE) continue;
-        if (!circleFree(x, y, def.radius, sim.map.obstacles)) continue;
-        spots.push({ x, y });
-      }
-    }
-    if (!spots.length) return null;
-    const spawnRng = sim.rng.fork('boss:spawn');
-    const boss = spawnEnemyAt(sim, 'boss', 0, 0);
-    // Sample a seeded offset, then take the first actually free reachable cell. The
-    // navigation grid is only a candidate source; circleFree remains the placement gate.
-    const start = spawnRng.int(0, spots.length - 1);
-    for (let i = 0; i < spots.length; i += 1) {
-      const spot = spots[(start + i) % spots.length];
-      if (!circleFree(spot.x, spot.y, def.radius, sim.map.obstacles)) continue;
-      boss.x = boss.prevX = spot.x; boss.y = boss.prevY = spot.y;
-      return boss;
-    }
-    // Unreachable in practice because every listed spot passed circleFree; remove the
-    // unplaced boss rather than leaving a phantom counted body in the roster.
-    sim.enemies.pop();
-    if (sim.boss === boss) sim.boss = null;
-    return null;
-  }
-  function beginBossWarning(sim, boss) {
-    const ai = boss.ai, ability = BOSS_ABILITIES[ai.abilityIndex];
-    let dirX = 0, dirY = 0;
-    if (ability.id === 'charge') {
-      const aim = normalized(sim.hero.x - boss.x, sim.hero.y - boss.y);
-      dirX = aim.x || aim.y ? aim.x : 1; dirY = aim.x || aim.y ? aim.y : 0;
-      ai.chargeDirX = dirX; ai.chargeDirY = dirY;
-      ai.chargeTravelled = 0; ai.chargeEndReason = null; ai.chargeStopTick = -1; ai.chargeHit = false;
-    }
-    const radius = ability.id === 'charge' ? 60 : ability.id === 'slam' ? ability.radius : 120;
-    ai.phase = 'warn';
-    ai.warning = { kind: ability.id, ticksRemaining: ability.warnTicks, totalTicks: ability.warnTicks,
-      radius, dirX, dirY, originX: boss.x, originY: boss.y };
-  }
-  // D-08..D-10: warn is harmless; only active reads the same warning object it rendered.
-  function stepBoss(sim) {
-    const boss = sim.boss;
-    if (sim.phase !== 'playing' || !boss || !boss.alive || !boss.ai) return;
-    const ai = boss.ai;
-    if (ai.phase === 'idle') {
-      if (ai.cooldownRemaining > 0) ai.cooldownRemaining -= 1;
-      if (ai.cooldownRemaining <= 0) beginBossWarning(sim, boss);
-      return;
-    }
-    if (ai.phase === 'warn') {
-      if (!ai.warning) { ai.phase = 'recover'; return; }
-      ai.warning.ticksRemaining = Math.max(0, ai.warning.ticksRemaining - 1);
-      if (ai.warning.ticksRemaining === 0) {
-        ai.phase = 'active';
-        if (ai.warning.kind === 'charge') ai.chargeActive = true;
-      }
-      return;
-    }
-    if (ai.phase === 'active') {
-      const warning = ai.warning;
-      if (!warning) { ai.phase = 'recover'; return; }
-      if (warning.kind === 'charge') {
-        const ability = BOSS_ABILITIES[0];
-        const remaining = Math.max(0, ability.maxDistance - ai.chargeTravelled);
-        let stepDist = Math.min(ability.speed * FIXED_DT, remaining);
-        let dx = warning.dirX * stepDist, dy = warning.dirY * stepDist;
-        const minX = boss.radius - boss.x, maxX = WORLD_W - boss.radius - boss.x;
-        const minY = boss.radius - boss.y, maxY = WORLD_H - boss.radius - boss.y;
-        let boundary = false;
-        if (dx < minX) { dx = minX; boundary = true; } else if (dx > maxX) { dx = maxX; boundary = true; }
-        if (dy < minY) { dy = minY; boundary = true; } else if (dy > maxY) { dy = maxY; boundary = true; }
-        const allowed = Math.hypot(dx, dy);
-        // A charge uses the first time of impact, not the general walker's sliding tangent.
-        const contact = GeometryService.sweepCircle(boss.x, boss.y, boss.radius, dx, dy, sim.map.obstacles, 1);
-        const impact = !contact.overlap && contact.contacts.length > 0;
-        const hitT = contact.contacts.length > 0 ? contact.contacts[0].localT : 0;
-        const cast = contact.overlap ? contact : impact ? { x: boss.x + dx * hitT, y: boss.y + dy * hitT } : contact;
-        const beforeX = boss.x, beforeY = boss.y;
-        if (!contact.overlap) { boss.x = cast.x; boss.y = cast.y; }
-        const moved = cast.overlap ? 0 : Math.hypot(boss.x - beforeX, boss.y - beforeY);
-        boss.vx = (boss.x - beforeX) / FIXED_DT; boss.vy = (boss.y - beforeY) / FIXED_DT;
-        ai.chargeTravelled += moved;
-        ai.chargeStopTick = sim.playingTick;
-        const reason = contact.overlap ? 'overlap' : impact ? 'wall' : boundary || allowed + 1e-7 < stepDist ? 'wall'
-          : ai.chargeTravelled + 1e-7 >= ability.maxDistance ? 'maxDistance' : null;
-        if (reason) {
-          ai.chargeActive = false; ai.chargeEndReason = reason; ai.phase = 'recover'; ai.warning = null;
-          return;
-        }
-        if (!ai.chargeHit && Math.hypot(boss.x - sim.hero.x, boss.y - sim.hero.y) <= ability.hitRadius + HERO_RADIUS + 6) {
-          ai.chargeHit = true;
-          damageHero(sim, ability.damage, 'boss-charge');
-        }
-        return;
-      }
-      if (warning.kind === 'slam') {
-        const distance = Math.hypot(sim.hero.x - warning.originX, sim.hero.y - warning.originY);
-        if (distance <= warning.radius && GeometryService.hasLineOfSight(warning.originX, warning.originY, sim.hero.x, sim.hero.y, sim.map.obstacles)) {
-          damageHero(sim, BOSS_ABILITIES[1].damage, 'boss-slam');
-        }
-        ai.warning = null; ai.phase = 'recover';
-        return;
-      }
-      if (warning.kind === 'summon') {
-        const ability = BOSS_ABILITIES[2];
-        const alive = summonedAliveCount(sim);
-        const allowed = Math.min(ability.count, Math.max(0, Math.min(MAX_SUMMONS, ability.maxSummons) - alive));
-        if (allowed > 0) spawnSummons(sim, boss, allowed);
-        ai.summonsAlive = summonedAliveCount(sim);
-        ai.warning = null; ai.phase = 'recover';
-        return;
-      }
-      ai.warning = null; ai.phase = 'recover';
-      return;
-    }
-    if (ai.phase === 'recover') {
-      const ability = BOSS_ABILITIES[ai.abilityIndex] || BOSS_ABILITIES[0];
-      ai.cooldownRemaining = ability.cooldownTicks;
-      ai.abilityIndex = (ai.abilityIndex + 1) % BOSS_ABILITIES.length;
-      ai.phase = 'idle'; ai.warning = null; ai.chargeActive = false; ai.chargeHit = false;
-    }
-  }
-  // Fires one spitter round. The projectile comes from a fixed pool, so a wave does not
-  // allocate; it joins sim.projectiles for the shared sweep in stepProjectiles.
-  function fireEnemyProjectile(sim, enemy) {
-    const def = ENEMY_TYPES[enemy.kind];
-    if (!def || !def.projectileSpeed) return false;
-    const pool = sim.enemyProjectilePool;
-    let slot = null;
-    for (let i = 0; i < pool.length; i += 1) {
-      const candidate = (sim.enemyProjectilePoolCursor + i) % pool.length;
-      if (!pool[candidate].active) { slot = pool[candidate]; break; }
-    }
-    if (!slot) { sim.enemyProjectileStats.overflow = (sim.enemyProjectileStats.overflow || 0) + 1; return false; }
-    const dx = sim.hero.x - enemy.x, dy = sim.hero.y - enemy.y, len = Math.hypot(dx, dy);
-    if (!(len > 0) || !Number.isFinite(len)) return false;
-    sim.enemyProjectileSeq += 1;
-    // Negative sequence space keeps enemy ids disjoint from hero shotSeq (which starts at 1).
-    const seq = -sim.enemyProjectileSeq;
-    slot.active = true; slot.id = 'enemy:' + seq; slot.shotSeq = seq; slot.owner = 'enemy';
-    slot.sourceId = enemy.id;
-    slot.prevX = enemy.x + dx / len * (def.muzzleOffset || 0);
-    slot.prevY = enemy.y + dy / len * (def.muzzleOffset || 0);
-    slot.x = slot.prevX; slot.y = slot.prevY;
-    slot.dirX = dx / len; slot.dirY = dy / len;
-    slot.speed = def.projectileSpeed; slot.range = def.projectileRange; slot.travelled = 0;
-    slot.damage = def.projectileDamage;
-    sim.enemyProjectilePoolCursor = (pool.indexOf(slot) + 1) % pool.length;
-    sim.projectiles.push(slot);
-    sim.enemyProjectileStats.fired += 1;
-    enemy.fireCooldownRemaining = def.fireCooldownTicks;
-    return true;
-  }
-  function stepWaves(sim) {
-    if (sim.wavesEnabled !== true) return;
-    if (sim.phase === 'rest') {
-      if (sim.wave.restTicksRemaining > 0) sim.wave.restTicksRemaining -= 1;
-      if (sim.wave.restTicksRemaining <= 0) {
-        beginWave(sim, sim.wave.index + 1);
-        if (setPhase(sim, 'playing') && sim.wave.index === WAVE_TABLE.length - 1) spawnBoss(sim);
-      }
-      return;
-    }
-    if (sim.phase !== 'playing') return;
-    const def = WAVE_TABLE[sim.wave.index];
-    if (!def) return;
-        // Even between spawn calls, a dead boss must not keep the wave in 'playing'.
-        if (sim.wave.spawnRemaining <= 0) { checkWaveClear(sim); return; }
-    if (sim.wave.spawnTimer > 0) { sim.wave.spawnTimer -= 1; if (sim.wave.spawnTimer > 0) return; }
-    if (liveWaveEnemyCount(sim) >= def.maxAlive) { sim.wave.spawnTimer = 1; return; }
-    const queue = waveQueue(sim.wave.index);
-    const kind = queue[sim.wave.spawnCursor];
-    if (!kind) { sim.wave.spawnRemaining = 0; checkWaveClear(sim); return; }
-    // Wave eight creates its single Boss on entry. The roster also contains a boss
-    // sentinel for accounting; consume that sentinel without spawning a duplicate id.
-    if (kind === 'boss' && sim.boss && sim.boss.alive) {
-      sim.wave.spawnCursor += 1;
-      sim.wave.spawnRemaining -= 1;
-      sim.wave.spawned += 1;
-      sim.wave.spawnRetries = 0;
-      sim.wave.spawnTimer = def.spawnIntervalTicks;
-      checkWaveClear(sim);
-      return;
-    }
-    const spot = findSpawnSpot(sim, kind);
-    if (!spot) {
-      sim.wave.spawnRetries += 1;
-      if (sim.wave.spawnRetries >= SPAWN_MAX_RETRIES) {
-        const forced = farthestSpawnSpot(sim, kind);
-        if (forced) { spawnEnemyAt(sim, kind, forced.x, forced.y); sim.wave.spawnCursor += 1; sim.wave.spawnRemaining -= 1; sim.wave.spawned += 1; sim.wave.spawnRetries = 0; sim.wave.spawnTimer = def.spawnIntervalTicks; checkWaveClear(sim); }
-        else { sim.wave.spawnRetries = 0; sim.wave.spawnTimer = SPAWN_RETRY_TICKS; }
-      } else sim.wave.spawnTimer = SPAWN_RETRY_TICKS;
-      return;
-    }
-    spawnEnemyAt(sim, kind, spot.x, spot.y);
-    sim.wave.spawnCursor += 1;
-    sim.wave.spawnRemaining -= 1;
-    sim.wave.spawned += 1;
-    sim.wave.spawnRetries = 0;
-    sim.wave.spawnTimer = def.spawnIntervalTicks;
-    checkWaveClear(sim);
-  }
-  function checkWaveClear(sim) {
-    if (sim.wavesEnabled !== true) return;
-    if (sim.wave.spawnRemaining > 0 || sim.wave.enemiesRemaining > 0) return;
-    if (liveWaveEnemyCount(sim) > 0) return;
-    if (sim.phase !== 'playing') return;
-    // Wave eight never rests here: its only exit is the boss-aware killEnemy gate.
-    if (sim.wave.index >= WAVE_TABLE.length - 1) return;
-    enterRest(sim);
-  }
-  function enterRest(sim) {
-    if (!sim || sim.wave.restTicksRemaining > 0 || sim.phase !== 'playing') return false;
-    if (!setPhase(sim, 'rest')) return false;
-    sim.wave.restTicksRemaining = REST_TICKS_BETWEEN_WAVES;
-    sim.wave.restEnteredAtTick = sim.playingTick;
-    applyWaveClearHeal(sim);
-    return true;
-  }
-  // 03-04 replaces the stub with the real clear-wave heal; the phase contract is already live.
-  function applyWaveClearHeal(sim) {
-    if (sim.wave.index >= WAVE_TABLE.length - 1) return 0;
-    // A clear is healed once. Level-up freezes/replays of the same rest cannot repeat it.
-    if (sim.wave.clearHealIndex === sim.wave.index) return 0;
-    sim.wave.clearHealIndex = sim.wave.index;
-    if (sim.hero.hp >= sim.hero.maxHp) return 0;
-    const base = Math.min(10, Math.round(sim.hero.maxHp * 0.15));
-    const before = sim.hero.hp;
-    sim.hero.hp = Math.min(sim.hero.maxHp, sim.hero.hp + base);
-    sim.stats.heroHp = sim.hero.hp;
-    const amount = sim.hero.hp - before;
-    if (amount > 0) sim.announcements.push({ kind: 'wave_clear_heal', amount });
-    return amount;
-  }
-  const PICKUP_HEAL = 25, PICKUP_TTL = 900;
-  const DROP_CHANCE = { walker: .12, runner: .18, heavy: .45, spitter: .45, summon: .06, boss: 1 };
-  function maybeDropPickup(sim, enemy) {
-    const kind = enemy && (enemy.kind === 'summon' ? 'summon' : enemy.kind);
-    const chance = Object.prototype.hasOwnProperty.call(DROP_CHANCE, kind) ? DROP_CHANCE[kind] : 0;
-    if (!chance || sim.phase !== 'playing') return null;
-    sim.progress.dropSeq += 1;
-    const roll = sim.rng.fork('drop:' + sim.progress.dropSeq).next();
-    if (roll >= chance || !circleFree(enemy.x, enemy.y, 10, sim.map.obstacles)) return null;
-    if (sim.pickups.length >= 32) sim.pickups.shift();
-    const pickup = { id: 'pk:' + sim.progress.dropSeq, x: enemy.x, y: enemy.y, ttl: PICKUP_TTL, heal: PICKUP_HEAL, spawnSeq: sim.enemySpawnSeq || 0 };
-    sim.pickups.push(pickup);
-    return pickup;
-  }
-  function stepPickups(sim) {
-    for (const pickup of sim.pickups) {
-      if (pickup.ttl <= 0) continue;
-      pickup.ttl -= 1;
-      if (pickup.ttl <= 0) continue;
-      if (Math.hypot(sim.hero.x - pickup.x, sim.hero.y - pickup.y) > HERO_RADIUS + 14) continue;
-      const before = sim.hero.hp, hp = Math.min(sim.hero.maxHp, before + pickup.heal);
-      sim.hero.hp = hp; sim.stats.heroHp = hp; pickup.ttl = 0;
-      if (hp > before) sim.announcements.push({ kind: 'pickup_heal', amount: hp - before });
-    }
-    if (sim.pickups.length) sim.pickups = sim.pickups.filter(pickup => pickup.ttl > 0);
-  }
-  function finishRun(sim, kind) {
-    if (sim.phase === 'victory' || sim.phase === 'defeat') return;
-    sim.result.shown = false;
-    sim.result.kind = kind;
-    sim.result.tick = sim.playingTick;
-    sim.result.waveReached = sim.wave.index;
-    sim.result.survivalSeconds = sim.playingTick / FIXED_HZ;
-    sim.result.kills = sim.weapon.kills;
-    setPhase(sim, kind);
-  }
-  function rollUpgradeChoices(sim) {
-    const p = sim.progress;
-    const eligible = UPGRADE_POOL.filter(item => (p.levels[item.id] || 0) < item.max).slice();
-    const random = sim.rng.fork('upgrade:' + p.levelUpSeq);
-    const count = Math.min(3, eligible.length);
-    for (let i = 0; i < count; i += 1) {
-      const j = i + Math.floor(random.next() * (eligible.length - i));
-      const swap = eligible[i]; eligible[i] = eligible[j]; eligible[j] = swap;
-    }
-    p.choices = eligible.slice(0, count).map(item => ({ id: item.id, name: item.name, level: (p.levels[item.id] || 0) + 1, max: item.max }));
-    if (eligible.length > 0 && eligible.length < 3) {
-      p.choices.push(Object.assign({}, GENERIC_FALLBACK, { level: 1, max: 1, generic: true }));
-    }
-    return p.choices;
-  }
-  function grantXp(sim, amount) {
-    if (sim.phase === 'victory' || sim.phase === 'defeat') return;
-    const p = sim.progress;
-    p.xp += Math.max(0, Number(amount) || 0);
-    while (p.level < 25 && p.xp >= p.xpToNext) {
-      const threshold = p.xpToNext;
-      p.xp -= threshold;
-      p.level += 1;
-      p.pendingLevelUps += 1;
-      // Each threshold takes one ticket; the second ticket is not rolled until the first is picked.
-      p.xpToNext = 24 + 20 * (p.level - 1);
-    }
-    if (p.pendingLevelUps > 0 && p.choices.length === 0 && sim.phase === 'playing') {
-        // Draw from a stable fork so duplicate frames cannot consume the logic PRNG.
-        p.levelUpSeq += 1;
-        p.choices = rollUpgradeChoices(sim).map(choice => ({ ...choice }));
-        if (p.choices.length === 0) { p.pendingLevelUps = 0; return; }
-        setPhase(sim, 'levelup');
-      }
-  }
-  function pickUpgrade(sim, index) {
-    if (sim.phase !== 'levelup' || !Number.isInteger(index) || index < 0 || index >= sim.progress.choices.length) return false;
-    const p = sim.progress, choice = p.choices[index];
-    const definition = UPGRADE_POOL.find(item => item.id === choice.id);
-    const generic = choice.generic === true && choice.id === GENERIC_FALLBACK.id && !definition;
-    if ((!generic && (!definition || (p.levels[choice.id] || 0) >= definition.max)) || p.pendingLevelUps <= 0) return false;
-    if (generic) p.surgeStacks = (p.surgeStacks || 0) + 1;
-    else p.levels[choice.id] = (p.levels[choice.id] || 0) + 1;
-    applyStats(sim);
-    p.pendingLevelUps -= 1;
-    p.choices = [];
-    if (p.pendingLevelUps > 0) {
-      // Keep the ticket stamped at threshold crossing: this pending choice is still its draw.
-      p.levelUpSeq += 1;
-      p.choices = rollUpgradeChoices(sim).map(choice => ({ ...choice }));
-      if (p.choices.length === 0) p.pendingLevelUps = 0;
-    }
-    if (p.pendingLevelUps === 0) {
-      setPhase(sim, 'playing');
-    }
-    return true;
-  }
-  function killEnemy(sim, enemy, shotSeq) {
-    if (!enemy || !enemy.alive) return false;
-    enemy.alive = false;
-    // Weapon kill credit belongs to this single lethal transition. A pooled shot can hit
-    // only once and a repeated fixture kill of the same body returns above.
-    sim.weapon.kills += 1;
-    sim.weapon.lastKillTick = sim.playingTick;
-    enemy.hp = 0;
-    enemy.deadTick = sim.playingTick;
-    enemy.vx = 0; enemy.vy = 0;
-    recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: shotSeq === undefined ? -1 : shotSeq, enemyId: enemy.id });
-    if (enemy.kind === 'boss') {
-      sim.bossDefeated = true;
-      if (sim.boss === enemy) sim.boss = enemy;
-    }
-          if (typeof enemy.waveIndex === 'number') sim.wave.enemiesRemaining = Math.max(0, sim.wave.enemiesRemaining - 1);
-    if (enemy.summoned && sim.boss && sim.boss.ai) sim.boss.ai.summonsAlive = summonedAliveCount(sim);
-    maybeDropPickup(sim, enemy);
-    grantXp(sim, enemy.xp !== undefined ? enemy.xp : (ENEMY_TYPES[enemy.kind] || ENEMY_TYPES.walker).xp || 0);
-    const bossAlive = Boolean(sim.boss && sim.boss.alive === true);
-    if (sim.wavesEnabled === true && sim.phase === 'playing' && sim.bossDefeated && sim.wave.index === WAVE_TABLE.length - 1 && sim.wave.spawnRemaining === 0 && sim.wave.enemiesRemaining === 0 && !bossAlive) {
-      if (setPhase(sim, 'victory')) {
-        sim.result = { shown: false, kind: 'victory', tick: sim.playingTick, waveReached: 8, survivalSeconds: sim.playingTick / FIXED_HZ, kills: sim.weapon.kills };
-      }
-    } else checkWaveClear(sim);
-    return true;
-  }
-  function damageHero(sim, amount, sourceId) {
-    const hero = sim.hero;
-    if (sim.phase !== 'playing') return 0;
-    const before = hero.hp;
-    hero.hp = clamp(hero.hp - (Number.isFinite(amount) ? Math.max(0, amount) : 0), 0, hero.maxHp);
-    if (hero.hp === before) return 0;
-    hero.lastDamageTick = sim.playingTick;
-    sim.stats.heroHp = hero.hp;
-    sim.stats.lastDamageSource = sourceId || null;
-    sim.announcements.push({ kind: 'hero_hurt', hp: hero.hp, sourceId: sourceId || null });
-    if (hero.hp === 0 && before > 0) finishRun(sim, 'defeat');
-    return before - hero.hp;
-  }
-  function restartSimulationRun(sim) {
-    if (!window.crypto || !window.crypto.getRandomValues) return false;
-    const seed = window.crypto.getRandomValues(new Uint32Array(1))[0];
-    const accepted = MapAcceptance.generateValidated(seed, sim.runManifest && sim.runManifest.previousSpawn || null, {});
-    if (!accepted.ok || accepted.map.layoutHash === sim.map.layoutHash) return false;
-    sim.map = accepted.map;
-    sim.runSeed = seed;
-    sim.rng = new PRNG(mix32(seed ^ tagHash('authoritative-simulation')));
-    sim.restartCount += 1;
-    sim.runManifest = { newRun: true, runSeed: seed, previousSpawn: { areaId: accepted.map.spawnAreaId, facing: accepted.map.spawnFacing, layoutHash: accepted.map.layoutHash } };
-    sim.reset(accepted.map.spawn, 'playing', sim.actorFactory);
-    return true;
-  }
   function resetForNewRun(map, phase) {
-    if (runController.runs > 0) input.reset();
-    accumulator = 0;
     const oldStickPointerId = touchUI.stickPointerId;
     if (oldStickPointerId !== null) touchUI.log('restart-owner-release', oldStickPointerId);
     touchUI.stickPointerId = null;
     touchUI.captureOwner = null;
     releaseTouchCapture(oldStickPointerId);
-    // The production run is the only place the wave director is switched on.
-    const priorRestartCount = simulation ? simulation.restartCount || 0 : 0;
-    simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase, waves: true });
-    simulation.restartCount = priorRestartCount;
-    simulation.runManifest = { newRun: true, runSeed: runController.runSeed, previousSpawn: null };
-    simulation.phase = phase;
+    simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase });
     testEntities = simulation.enemies;
     camera = new Camera(map);
     input.reset();
@@ -3107,9 +2100,6 @@ function syncStatusAnnouncements() {
     renderState = { cssW, cssH, dpr, fit, offsetX: (cssW - VIEW_W * fit) / 2, offsetY: (cssH - VIEW_H * fit) / 2 };
     touchUI.detect();
     touchUI.readSafeArea();
-    // Phase 4 (04-01) D-04: keep a cached layout for the current viewport so draw and hit paths
-    // never recompute per frame; innerHeight changes (address bar collapse) only update this cache.
-    touchUI.cachedLayout = touchUI.layout();
     // D-02/D-11: a layout transition to portrait/unsupported clears active pointer ownership
     // and held vectors before the overlay masks the controls; returning requires a fresh pointerdown/keydown.
     if (simulation) {
@@ -3144,7 +2134,7 @@ function syncStatusAnnouncements() {
     context.beginPath();
     context.ellipse(-radius * 0.12, radius * 0.42, radius * 0.95, radius * 0.58, 0, 0, TAU);
     context.fill();
-    if (kind === 'enemy' || kind === 'heavy' || kind === 'boss' || kind === 'summon') {
+    if (kind === 'enemy' || kind === 'heavy') {
       context.fillStyle = '#5f7951';
       context.strokeStyle = '#26372b';
       context.lineWidth = Math.max(2, radius * 0.12);
@@ -3174,22 +2164,6 @@ function syncStatusAnnouncements() {
         context.fillRect(-radius * 0.72, -radius * 0.26, radius * 0.82, radius * 0.72);
         context.strokeRect(-radius * 0.72, -radius * 0.26, radius * 0.82, radius * 0.72);
       }
-      if (kind === 'boss') {
-        context.fillStyle = '#4a2830';
-        context.strokeStyle = '#f08a66';
-        context.lineWidth = Math.max(3, radius * 0.09);
-        context.beginPath();
-        for (let point = 0; point < 8; point += 1) {
-          const angle = point * TAU / 8, r = point % 2 === 0 ? radius * 1.10 : radius * 0.64;
-          if (point === 0) context.moveTo(Math.cos(angle) * r, Math.sin(angle) * r);
-          else context.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
-        }
-        context.closePath(); context.fill(); context.stroke();
-        context.fillStyle = '#ffe1a6';
-        context.beginPath(); context.arc(-radius * 0.22, -radius * 0.12, radius * 0.14, 0, TAU); context.fill();
-        context.fillStyle = '#361722';
-        context.beginPath(); context.arc(-radius * 0.22, -radius * 0.12, radius * 0.065, 0, TAU); context.fill();
-      }
     } else {
       context.fillStyle = '#243844';
       context.fillRect(-radius * 0.94, -radius * 0.56, radius * 0.58, radius * 1.12);
@@ -3218,48 +2192,6 @@ function syncStatusAnnouncements() {
       context.stroke();
     }
     context.restore();
-  }
-  // D-08/D-09: read the exact warning object the state machine settles. No parallel
-  // geometry constants for the ground telegraphs; radius/direction/ticks live on warning.
-  function drawBossWarning(warning) {
-    if (!warning) return;
-    const total = Math.max(1, warning.totalTicks || 0);
-    const progress = clamp(1 - warning.ticksRemaining / total, 0, 1);
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,210,111,0.94)';
-    ctx.lineWidth = 6;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    if (warning.kind === 'charge') {
-      const length = BOSS_ABILITIES[0].maxDistance;
-      ctx.translate(warning.originX, warning.originY);
-      ctx.rotate(Math.atan2(warning.dirY, warning.dirX));
-      ctx.fillStyle = 'rgba(239,116,73,0.14)';
-      ctx.fillRect(0, -warning.radius, length, warning.radius * 2);
-      ctx.strokeRect(0, -warning.radius, length, warning.radius * 2);
-      ctx.fillStyle = 'rgba(255,227,137,0.35)';
-      ctx.fillRect(0, -warning.radius * progress, length, warning.radius * 2 * progress);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(length, 0); ctx.stroke();
-    } else if (warning.kind === 'slam') {
-      ctx.translate(warning.originX, warning.originY);
-      ctx.fillStyle = 'rgba(221,85,92,0.16)';
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#ffd26f';
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = '#fb8b74';
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius * progress, 0, TAU); ctx.stroke();
-    } else if (warning.kind === 'summon') {
-      ctx.translate(warning.originX, warning.originY);
-      ctx.fillStyle = 'rgba(178,125,224,0.15)';
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#e8bdff';
-      ctx.setLineDash([18, 12]);
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius, 0, TAU); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#b482f1';
-      ctx.beginPath(); ctx.arc(0, 0, warning.radius * progress, 0, TAU); ctx.stroke();
-    }
-    ctx.restore();
   }
 
   function drawObstacle(context, obstacle, debug = false) {
@@ -3469,17 +2401,8 @@ function syncStatusAnnouncements() {
     }
     drawLegalTargetRing();
     drawProjectileTrails();
-    const bossWarning = simulation.boss && simulation.boss.ai && simulation.boss.ai.warning;
-    drawBossWarning(bossWarning);
     for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
-    for (const pickup of simulation.pickups) {
-      if (pickup.ttl <= 0) continue;
-      const pulse = pickup.ttl < 180 ? .55 + .45 * (1 - pickup.ttl / 180) : 1;
-      ctx.save(); ctx.globalAlpha *= pulse;
-      ctx.fillStyle = '#e4f3e5';
-      ctx.fillRect(pickup.x - 10, pickup.y - 10, 20, 20);
-      ctx.fillStyle = '#3e9770'; ctx.fillRect(pickup.x - 2, pickup.y - 7, 4, 14); ctx.fillRect(pickup.x - 7, pickup.y - 2, 14, 4); ctx.restore();
-    }    const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
+    const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
     for (const entity of sortedEnemies) {
       if (entity.alive) {
         drawCharacter(ctx, 'enemy', entity.x, entity.y, entity.radius, 0);
@@ -3552,325 +2475,6 @@ function syncStatusAnnouncements() {
     const statsLine = `敌人 ${displayCount(alive, 999)} · 射击 ${displayCount(w.shots, 999999)} · 命中 ${displayCount(w.hits, 999999)} · 击杀 ${displayCount(w.kills, 999999)}`;
     return { title: '废城尸潮 · 自动战斗训练', ammoLine, statsLine, status, reloading: exact.reloading, reloadProgress: exact.reloading ? clamp((COMBAT_RULES.reloadTicks - exact.reloadTicksRemaining) / COMBAT_RULES.reloadTicks, 0, 1) : 0, exact };
   }
-  const HUD_FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-  const HUD_MIN_FONT_PX = 16;
-  const HUD_MIN_TOUCH_FONT_PX = 18;
-  // WCAG 2.1 contrast against the #0b0f14 panel background:
-  // #e8edf2 16.4:1 · #a9b4c0 9.4:1 · #f2b33d 10.4:1 · #e5484d 4.9:1 · #527a8a 4.1:1 · #6fd6c8 11.2:1
-  const HUD_COLORS = {
-    bg: '#0b0f14',
-    primary: '#e8edf2',
-    secondary: '#a9b4c0',
-    accent: '#f2b33d',
-    danger: '#e5484d',
-    panelBorder: '#527a8a',
-    track: '#22303a',
-    buttonBg: '#16232b',
-    buttonBorder: '#6fd6c8'
-  };
-  const STORAGE_UNAVAILABLE_NOTICE = '本机未持久化（存储不可用）：设置与纪录只在本次会话有效。';
-  const RECORDS_EMPTY_TITLE = '暂无本地纪录';
-  const RECORDS_EMPTY_HINT = '完成一局后，这里会显示你的最佳击杀、波次与存活时间。';
-
-  // Audit buffer: empty in production, filled only while the #test bridge asks for one audited frame.
-  const hudAudit = {
-    recording: false,
-    frames: 0,
-    snapshotCalls: 0,
-    lastFrame: { fonts: [], texts: [], values: null, sourceTick: null, mode: null, minFontPx: null, maxFontPx: null, storageNotice: false, recordsShown: null }
-  };
-
-  // ---- D-01: single source of truth for every HUD number ----
-  // snapshot(state) reads only the simulation state. Both desktop and touch rendering consume
-  // this exact object; nothing in the draw path recomputes a value.
-  const HudModel = {
-    FIELD_NAMES: ['hp', 'maxHp', 'ammo', 'ammoReserve', 'wave', 'waveTotal', 'kills', 'elapsedSec'],
-    snapshot(state) {
-      hudAudit.snapshotCalls += 1;
-      const sim = state || {};
-      const hero = sim.hero || {};
-      const combat = sim.combat || {};
-      const hp = Number.isFinite(hero.hp) ? hero.hp : 0;
-      const maxHp = Number.isFinite(combat.maxHp) ? combat.maxHp : 100;
-      const ammo = Number.isFinite(combat.ammo) ? combat.ammo : 0;
-      const ammoReserve = Number.isFinite(combat.ammoReserve) ? combat.ammoReserve : 0;
-      const wave = Number.isFinite(combat.wave) ? combat.wave : 1;
-      const waveTotal = Number.isFinite(combat.waveTotal) ? combat.waveTotal : 1;
-      const kills = Number.isFinite(combat.kills) ? combat.kills : 0;
-      const elapsedSec = Math.max(0, Math.floor((Number.isFinite(sim.elapsedTicks) ? sim.elapsedTicks : 0) / FIXED_HZ));
-      return { hp, maxHp, ammo, ammoReserve, wave, waveTotal, kills, elapsedSec };
-    }
-  };
-
-  // ---- shared guarded localStorage (D-11, D-21, D-23, D-27) ----
-  // Availability is never assumed: probe with setItem/removeItem on first use, catch
-  // SecurityError / QuotaExceededError, degrade to an in-memory state and never throw to callers.
-  const storageProbe = { done: false, available: false, reason: null, lastError: null };
-  function probeLocalStorage() {
-    if (storageProbe.done) return storageProbe;
-    storageProbe.done = true;
-    let storage = null;
-    try {
-      storage = window.localStorage;
-    } catch (error) {
-      storageProbe.reason = 'localStorage-unreadable';
-      storageProbe.lastError = String(error && error.name || error);
-      return storageProbe;
-    }
-    if (!storage) {
-      storageProbe.reason = 'localStorage-missing';
-      return storageProbe;
-    }
-    try {
-      const probeKey = '__fcsc_probe__';
-      storage.setItem(probeKey, '1');
-      const readBack = storage.getItem(probeKey);
-      storage.removeItem(probeKey);
-      if (readBack !== '1') {
-        storageProbe.reason = 'probe-readback-mismatch';
-        return storageProbe;
-      }
-      storageProbe.available = true;
-      storageProbe.reason = null;
-    } catch (error) {
-      storageProbe.reason = 'probe-write-failed';
-      storageProbe.lastError = String(error && error.name || error);
-    }
-    return storageProbe;
-  }
-  function storageGet(key) {
-    const probe = probeLocalStorage();
-    if (!probe.available) return { ok: false, value: null, reason: probe.reason };
-    try {
-      const raw = window.localStorage.getItem(key);
-      return { ok: true, value: raw, reason: null };
-    } catch (error) {
-      probe.available = false;
-      probe.reason = 'getItem-failed';
-      probe.lastError = String(error && error.name || error);
-      return { ok: false, value: null, reason: probe.reason };
-    }
-  }
-  function storageSet(key, value) {
-    const probe = probeLocalStorage();
-    if (!probe.available) return { ok: false, reason: probe.reason };
-    try {
-      window.localStorage.setItem(key, value);
-      return { ok: true, reason: null };
-    } catch (error) {
-      probe.available = false;
-      probe.reason = 'setItem-failed';
-      probe.lastError = String(error && error.name || error);
-      return { ok: false, reason: probe.reason };
-    }
-  }
-
-  const SETTINGS_KEY = 'fcsc.settings.v1';
-  const SETTINGS_DEFAULTS = Object.freeze({ muted: false, musicVolume: 0.7, sfxVolume: 0.8, reducedMotionMode: 'system' });
-  // D-11: one store for audio/accessibility settings. Fields are whitelisted on read (T-04-01).
-  const SettingsStore = {
-    KEY: SETTINGS_KEY,
-    DEFAULTS: SETTINGS_DEFAULTS,
-    storageAvailable: false,
-    degradedReason: null,
-    lastError: null,
-    values: Object.assign({}, SETTINGS_DEFAULTS),
-    isPersistent() { return Boolean(this.storageAvailable); },
-    load() {
-      const probe = probeLocalStorage();
-      this.storageAvailable = probe.available;
-      this.degradedReason = probe.reason;
-      this.lastError = probe.lastError;
-      const defaults = Object.assign({}, SETTINGS_DEFAULTS);
-      if (!probe.available) {
-        this.values = defaults;
-        return { ok: false, values: Object.assign({}, this.values), reason: probe.reason };
-      }
-      const read = storageGet(SETTINGS_KEY);
-      if (!read.ok || read.value === null) {
-        this.values = defaults;
-        return { ok: read.ok, values: Object.assign({}, this.values), reason: read.reason || 'empty' };
-      }
-      let parsed = null;
-      try {
-        parsed = JSON.parse(read.value);
-      } catch (error) {
-        this.degradedReason = 'malformed-json';
-        this.lastError = String(error && error.name || error);
-        this.values = defaults;
-        return { ok: false, values: Object.assign({}, this.values), reason: 'malformed-json' };
-      }
-      const clean = Object.assign({}, SETTINGS_DEFAULTS);
-      if (parsed && typeof parsed === 'object') {
-        if (typeof parsed.muted === 'boolean') clean.muted = parsed.muted;
-        if (typeof parsed.musicVolume === 'number' && Number.isFinite(parsed.musicVolume)) clean.musicVolume = clamp(parsed.musicVolume, 0, 1);
-        if (typeof parsed.sfxVolume === 'number' && Number.isFinite(parsed.sfxVolume)) clean.sfxVolume = clamp(parsed.sfxVolume, 0, 1);
-        if (parsed.reducedMotionMode === 'system' || parsed.reducedMotionMode === 'on' || parsed.reducedMotionMode === 'off') clean.reducedMotionMode = parsed.reducedMotionMode;
-      } else {
-        this.degradedReason = 'invalid-shape';
-      }
-      this.values = clean;
-      return { ok: true, values: Object.assign({}, this.values), reason: this.degradedReason };
-    },
-    save(values) {
-      const next = Object.assign({}, SETTINGS_DEFAULTS, this.values, values || {});
-      if (typeof next.muted !== 'boolean') next.muted = SETTINGS_DEFAULTS.muted;
-      if (!(typeof next.musicVolume === 'number' && Number.isFinite(next.musicVolume))) next.musicVolume = SETTINGS_DEFAULTS.musicVolume;
-      if (!(typeof next.sfxVolume === 'number' && Number.isFinite(next.sfxVolume))) next.sfxVolume = SETTINGS_DEFAULTS.sfxVolume;
-      next.musicVolume = clamp(next.musicVolume, 0, 1);
-      next.sfxVolume = clamp(next.sfxVolume, 0, 1);
-      if (next.reducedMotionMode !== 'system' && next.reducedMotionMode !== 'on' && next.reducedMotionMode !== 'off') next.reducedMotionMode = SETTINGS_DEFAULTS.reducedMotionMode;
-      this.values = { muted: next.muted, musicVolume: next.musicVolume, sfxVolume: next.sfxVolume, reducedMotionMode: next.reducedMotionMode };
-      const probe = probeLocalStorage();
-      if (!probe.available) {
-        this.storageAvailable = false;
-        this.degradedReason = probe.reason;
-        return { ok: false, persisted: false, reason: probe.reason };
-      }
-      let serialized;
-      try {
-        serialized = JSON.stringify(this.values);
-      } catch (error) {
-        this.degradedReason = 'serialize-failed';
-        this.lastError = String(error && error.name || error);
-        return { ok: false, persisted: false, reason: 'serialize-failed' };
-      }
-      const write = storageSet(SETTINGS_KEY, serialized);
-      this.storageAvailable = probe.available;
-      return { ok: write.ok, persisted: write.ok, reason: write.reason };
-    },
-    get() { return Object.assign({}, this.values); }
-  };
-
-  const RECORDS_KEY = 'fcsc.records.v1';
-  const RECORDS_DEFAULTS = Object.freeze({ bestKills: 0, bestWave: 0, bestSurvivalSec: 0, updatedAt: '' });
-  // D-21/D-22: the one record schema for this phase: {bestKills,bestWave,bestSurvivalSec,updatedAt}.
-  const RecordsStore = {
-    KEY: RECORDS_KEY,
-    DEFAULTS: RECORDS_DEFAULTS,
-    storageAvailable: false,
-    degradedReason: null,
-    lastError: null,
-    values: Object.assign({}, RECORDS_DEFAULTS),
-    isPersistent() { return Boolean(this.storageAvailable); },
-    hasAnyRecord() { return this.values.bestKills > 0 || this.values.bestWave > 0 || this.values.bestSurvivalSec > 0; },
-    _sanitize(source) {
-      const clean = Object.assign({}, RECORDS_DEFAULTS);
-      if (!source || typeof source !== 'object') return clean;
-      const intOrZero = value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
-      clean.bestKills = intOrZero(source.bestKills);
-      clean.bestWave = intOrZero(source.bestWave);
-      clean.bestSurvivalSec = intOrZero(source.bestSurvivalSec);
-      clean.updatedAt = typeof source.updatedAt === 'string' ? source.updatedAt : '';
-      return clean;
-    },
-    load() {
-      const probe = probeLocalStorage();
-      this.storageAvailable = probe.available;
-      this.degradedReason = probe.reason;
-      this.lastError = probe.lastError;
-      if (!probe.available) {
-        this.values = Object.assign({}, RECORDS_DEFAULTS);
-        return { ok: false, records: Object.assign({}, this.values), reason: probe.reason };
-      }
-      const read = storageGet(RECORDS_KEY);
-      if (!read.ok || read.value === null) {
-        this.values = Object.assign({}, RECORDS_DEFAULTS);
-        return { ok: read.ok, records: Object.assign({}, this.values), reason: read.reason || 'empty' };
-      }
-      let parsed = null;
-      try {
-        parsed = JSON.parse(read.value);
-      } catch (error) {
-        this.degradedReason = 'malformed-json';
-        this.lastError = String(error && error.name || error);
-        this.values = Object.assign({}, RECORDS_DEFAULTS);
-        return { ok: false, records: Object.assign({}, this.values), reason: 'malformed-json' };
-      }
-      if (!parsed || typeof parsed !== 'object') this.degradedReason = 'invalid-shape';
-      this.values = this._sanitize(parsed);
-      return { ok: true, records: Object.assign({}, this.values), reason: null };
-    },
-    save(records) {
-      const clean = this._sanitize(Object.assign({}, this.values, records || {}));
-      const any = clean.bestKills > 0 || clean.bestWave > 0 || clean.bestSurvivalSec > 0;
-      if (any && !clean.updatedAt) clean.updatedAt = new Date().toISOString();
-      if (!any) clean.updatedAt = '';
-      this.values = clean;
-      const probe = probeLocalStorage();
-      if (!probe.available) {
-        this.storageAvailable = false;
-        this.degradedReason = probe.reason;
-        return { ok: false, persisted: false, reason: probe.reason };
-      }
-      const write = storageSet(RECORDS_KEY, JSON.stringify(clean));
-      this.storageAvailable = probe.available;
-      return { ok: write.ok, persisted: write.ok, reason: write.reason };
-    },
-    // W-09: Math.max semantics. Returns which fields improved.
-    update(run) {
-      const next = Object.assign({}, this.values);
-      const kills = Number.isFinite(run && run.kills) ? Math.max(0, Math.floor(run.kills)) : 0;
-      const wave = Number.isFinite(run && run.wave) ? Math.max(0, Math.floor(run.wave)) : 0;
-      const survival = Number.isFinite(run && run.survivalSec) ? Math.max(0, Math.floor(run.survivalSec)) : 0;
-      const changed = [];
-      if (kills > next.bestKills) { next.bestKills = kills; changed.push('bestKills'); }
-      if (wave > next.bestWave) { next.bestWave = wave; changed.push('bestWave'); }
-      if (survival > next.bestSurvivalSec) { next.bestSurvivalSec = survival; changed.push('bestSurvivalSec'); }
-      if (changed.length) {
-        next.updatedAt = new Date().toISOString();
-        this.values = next;
-        const saved = this.save(next);
-        return { ok: true, persisted: saved.persisted, changed, records: Object.assign({}, this.values) };
-      }
-      return { ok: true, persisted: this.storageAvailable, changed, records: Object.assign({}, this.values) };
-    },
-    reset() {
-      this.values = Object.assign({}, RECORDS_DEFAULTS);
-      const probe = probeLocalStorage();
-      if (!probe.available) {
-        this.storageAvailable = false;
-        this.degradedReason = probe.reason;
-        return { ok: false, persisted: false, reason: probe.reason, records: Object.assign({}, this.values) };
-      }
-      const write = storageSet(RECORDS_KEY, JSON.stringify(RECORDS_DEFAULTS));
-      this.storageAvailable = probe.available;
-      return { ok: write.ok, persisted: write.ok, reason: write.reason, records: Object.assign({}, this.values) };
-    },
-    view(waveTotal) {
-      if (this.hasAnyRecord()) {
-        const v = this.values;
-        return {
-          hasRecords: true,
-          title: null,
-          hint: null,
-          lines: [
-            `最高击杀 ${v.bestKills}`,
-            `最远波次 ${v.bestWave}/${Number.isFinite(waveTotal) ? waveTotal : 1}`,
-            `最长存活 ${v.bestSurvivalSec}s`
-          ]
-        };
-      }
-      return { hasRecords: false, title: RECORDS_EMPTY_TITLE, hint: RECORDS_EMPTY_HINT, lines: [] };
-    },
-    snapshot() { return Object.assign({}, this.values); }
-  };
-
-  // First load happens before the first frame; failure degrades to in-memory state (never throws).
-  SettingsStore.load();
-  RecordsStore.load();
-  let lastRecordedRunKey = null;
-  // Hook into run restarts (manual restart is the only Phase 3-independent boundary; victory/defeat
-  // recording is precondition-blocked until Phase 3 delivers those phases).
-  function recordRunBoundary(sim, reason) {
-    if (!sim || reason === 'title') return null;
-    const snap = HudModel.snapshot(sim);
-    const key = `${sim.tick}:${snap.kills}:${snap.wave}:${snap.elapsedSec}:${reason}`;
-    if (key === lastRecordedRunKey) return null;
-    lastRecordedRunKey = key;
-    return RecordsStore.update({ kills: snap.kills, wave: snap.wave, survivalSec: snap.elapsedSec });
-  }
-
   function renderHud() {
     const { cssW, cssH, dpr } = renderState;
     const layout = touchUI.layout();
@@ -3879,213 +2483,81 @@ function syncStatusAnnouncements() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    // ---- phase4 (04-01) single-source model + audit ----
-    const model = combatHudModel();
-    const snap = HudModel.snapshot(simulation);
-    const audit = hudAudit.recording ? hudAudit.lastFrame : null;
-    hudAudit.bg = HUD_COLORS.bg;
-    if (audit) {
-      audit.fonts.length = 0;
-      audit.texts.length = 0;
-      audit.values = { hp: snap.hp, maxHp: snap.maxHp, ammo: snap.ammo, ammoReserve: snap.ammoReserve, wave: snap.wave, waveTotal: snap.waveTotal, kills: snap.kills, elapsedSec: snap.elapsedSec };
-      audit.sourceTick = simulation.tick;
-      audit.mode = touch ? 'touch' : 'desktop';
-      audit.storageNotice = false;
-      hudAudit.frames += 1;
+    const hud = layout.hud, model = combatHudModel();
+    ctx.fillStyle = '#142329';
+    ctx.fillRect(hud.x, hud.y, hud.w, hud.h);
+    ctx.strokeStyle = '#4f8f89';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(hud.x + .5, hud.y + .5, hud.w - 1, hud.h - 1);
+    ctx.fillStyle = '#e3eee8';
+    ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(model.title, hud.x + 16, hud.y + 28, Math.max(0, hud.w - 32));
+    ctx.fillStyle = model.reloading ? '#d8c777' : '#e3eee8';
+    ctx.fillText(model.ammoLine, hud.x + 16, hud.y + 56, Math.max(0, hud.w - 32));
+    ctx.fillStyle = '#8fb4ad';
+    ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.fillText(model.statsLine, hud.x + 16, hud.y + 80, Math.max(0, hud.w - 32));
+    if (model.reloading) {
+      ctx.fillStyle = 'rgba(111,214,200,0.22)';
+      ctx.fillRect(hud.x + 16, hud.y + 88, 328, 4);
+      ctx.fillStyle = '#6fd6c8';
+      ctx.fillRect(hud.x + 16, hud.y + 88, 328 * model.reloadProgress, 4);
     }
-    const text = (value, x, y, size, weight, color, align) => {
-      ctx.font = `${weight} ${size}px ${HUD_FONT_STACK}`;
-      ctx.fillStyle = color;
-      ctx.textAlign = align || 'left';
-      ctx.fillText(value, x, y);
-      if (audit) {
-        audit.fonts.push(size);
-        audit.texts.push({ text: String(value), size, color, bg: hudAudit.bg, align: align || 'left', x, y, width: ctx.measureText(String(value)).width });
-      }
-    };
-    const labelSize = touch ? HUD_MIN_TOUCH_FONT_PX : HUD_MIN_FONT_PX;
-    const valueSize = touch ? 20 : 18;
+    const controls = touch ? '左摇杆移动 · 自动射击 · 右上暂停' : 'WASD / 方向键移动 · 自动射击 · P 暂停';
+    ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    const hint = touch ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
+    ctx.fillStyle = 'rgba(10,17,20,0.80)';
+    ctx.fillRect(hint.x, hint.y, hint.w, hint.h);
+    ctx.fillStyle = '#c2d5ce';
+    ctx.fillText(controls, hint.x + hint.w / 2, hint.y + 22);
     if (simulation.phase === 'playing' && model.status) {
-      ctx.font = `700 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
+      ctx.font = '700 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
       ctx.fillStyle = '#8fb4ad';
       ctx.fillText(model.status, cssW / 2, cssH - safe.bottom - 56, Math.min(440, cssW - safe.left - safe.right - 32));
     }
-    // ---- top status bar: five fixed readouts (health, ammo, wave, kills, timer) ----
-    const barX = 18 + safe.left;
-    const barY = 16 + safe.top;
-    const barW = Math.max(320, Math.min(980, cssW - 36 - safe.left - safe.right));
-    const barH = touch ? 98 : 86;
-    hudAudit.bg = HUD_COLORS.bg;
-    ctx.fillStyle = HUD_COLORS.bg;
-    ctx.fillRect(barX, barY, barW, barH);
-    ctx.strokeStyle = HUD_COLORS.panelBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(barX + 1, barY + 1, barW - 2, barH - 2);
-    const lowHealth = snap.hp / snap.maxHp <= 0.3;
-    const row1Y = barY + 34;
-    const iconCy = barY + 26;
-    let cursor = barX + 16;
-    const divider = () => {
-      ctx.fillStyle = HUD_COLORS.panelBorder;
-      ctx.fillRect(cursor, barY + 12, 2, 30);
-      cursor += 14;
-    };
-    // heart icon (shape + number: state is never carried by colour alone)
-    ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
-    ctx.beginPath();
-    ctx.moveTo(cursor + 10, iconCy + 9);
-    ctx.bezierCurveTo(cursor - 2, iconCy + 1, cursor + 1, iconCy - 9, cursor + 10, iconCy - 3);
-    ctx.bezierCurveTo(cursor + 19, iconCy - 9, cursor + 22, iconCy + 1, cursor + 10, iconCy + 9);
-    ctx.closePath();
-    ctx.fill();
-    cursor += 26;
-    const hpText = `生命 ${snap.hp}/${snap.maxHp}`;
-    text(hpText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
-    cursor += ctx.measureText(hpText).width + 14;
-    divider();
-    // magazine icon + ammo numbers
-    ctx.strokeStyle = HUD_COLORS.accent;
-    ctx.fillStyle = HUD_COLORS.accent;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(cursor, iconCy - 8, 12, 18);
-    ctx.fillRect(cursor + 3, iconCy + 4, 6, 4);
-    cursor += 20;
-    const ammoText = `弹药 ${snap.ammo} 备弹 ${snap.ammoReserve}`;
-    text(ammoText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
-    cursor += ctx.measureText(ammoText).width + 14;
-    divider();
-    // wave flag icon + numbers
-    ctx.fillStyle = HUD_COLORS.accent;
-    ctx.beginPath();
-    ctx.moveTo(cursor + 2, iconCy - 9);
-    ctx.lineTo(cursor + 16, iconCy - 5);
-    ctx.lineTo(cursor + 2, iconCy + 1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(cursor + 2, iconCy - 9, 2, 20);
-    cursor += 22;
-    const waveText = `波次 ${snap.wave}/${snap.waveTotal}`;
-    text(waveText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
-    cursor += ctx.measureText(waveText).width + 14;
-    divider();
-    // kills crosshair icon + number
-    ctx.strokeStyle = HUD_COLORS.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cursor + 9, iconCy, 8, 0, TAU);
-    ctx.moveTo(cursor + 9, iconCy - 11); ctx.lineTo(cursor + 9, iconCy - 5);
-    ctx.moveTo(cursor + 9, iconCy + 5); ctx.lineTo(cursor + 9, iconCy + 11);
-    ctx.moveTo(cursor - 2, iconCy); ctx.lineTo(cursor + 4, iconCy);
-    ctx.moveTo(cursor + 14, iconCy); ctx.lineTo(cursor + 20, iconCy);
-    ctx.stroke();
-    cursor += 26;
-    const killText = `击杀 ${snap.kills}`;
-    text(killText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
-    cursor += ctx.measureText(killText).width + 14;
-    divider();
-    // clock icon + elapsed seconds
-    ctx.strokeStyle = HUD_COLORS.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(cursor + 9, iconCy, 9, 0, TAU);
-    ctx.moveTo(cursor + 9, iconCy); ctx.lineTo(cursor + 9, iconCy - 5);
-    ctx.moveTo(cursor + 9, iconCy); ctx.lineTo(cursor + 13, iconCy + 2);
-    ctx.stroke();
-    cursor += 24;
-    text(`计时 ${snap.elapsedSec}s`, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
-    // second row: technical telemetry (readable floor 16 / 18)
-    text(`seed ${runController.map.layoutSeed}  tick ${simulation.tick}  ${Math.round(fps)} fps`, barX + 16, barY + (touch ? 82 : 72), labelSize, '400', HUD_COLORS.secondary, 'left');
-
-    // ---- bottom-left health area (desktop; on touch the joystick owns that corner) ----
-    if (!touch) {
-      const hx = 18 + safe.left;
-      const hy = cssH - safe.bottom - 84;
-      const hw = 268;
-      const hh = 62;
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.fillStyle = HUD_COLORS.bg;
-      ctx.fillRect(hx, hy, hw, hh);
-      ctx.strokeStyle = HUD_COLORS.panelBorder;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(hx + 1, hy + 1, hw - 2, hh - 2);
-      ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
-      ctx.beginPath();
-      ctx.moveTo(hx + 26, hy + 32);
-      ctx.bezierCurveTo(hx + 12, hy + 22, hx + 15, hy + 10, hx + 26, hy + 17);
-      ctx.bezierCurveTo(hx + 37, hy + 10, hx + 40, hy + 22, hx + 26, hy + 32);
-      ctx.closePath();
-      ctx.fill();
-      text(`生命 ${snap.hp}/${snap.maxHp}`, hx + 48, hy + 30, valueSize, '700', HUD_COLORS.primary, 'left');
-      const trackX = hx + 16;
-      const trackY = hy + 42;
-      const trackW = hw - 32;
-      ctx.fillStyle = HUD_COLORS.track;
-      ctx.fillRect(trackX, trackY, trackW, 10);
-      ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
-      ctx.fillRect(trackX, trackY, Math.round(trackW * (snap.hp / snap.maxHp)), 10);
-    }
-
-    // ---- control hint bar (bottom centre) ----
-    const controls = touch ? '左摇杆移动 · 右上按钮暂停 · 暂停面板可重开' : 'WASD / 方向键移动 · 松开即停 · Enter 开始 · P 暂停 · ` 几何';
-    ctx.font = `${labelSize}px ${HUD_FONT_STACK}`;
-    const hintW = ctx.measureText(controls).width + 30;
-    hudAudit.bg = HUD_COLORS.bg;
-    ctx.fillStyle = HUD_COLORS.bg;
-    ctx.fillRect((cssW - hintW) / 2, cssH - 50 - safe.bottom, hintW, 38);
-    text(controls, cssW / 2, cssH - 24 - safe.bottom, labelSize, '400', HUD_COLORS.secondary, 'center');
-
-    // ---- storage degradation notice (D-11 / D-22): visible whenever persistence is unavailable ----
-    if (!SettingsStore.storageAvailable || !RecordsStore.storageAvailable) {
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.font = `700 ${labelSize}px ${HUD_FONT_STACK}`;
-      const noticeW = Math.min(cssW - 24, ctx.measureText(STORAGE_UNAVAILABLE_NOTICE).width + 28);
-      const noticeX = (cssW - noticeW) / 2;
-      const noticeY = cssH - 96 - safe.bottom;
-      ctx.fillStyle = HUD_COLORS.bg;
-      ctx.fillRect(noticeX, noticeY, noticeW, 38);
-      ctx.strokeStyle = HUD_COLORS.accent;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(noticeX + 1, noticeY + 1, noticeW - 2, 36);
-      text(STORAGE_UNAVAILABLE_NOTICE, cssW / 2, noticeY + 26, labelSize, '700', HUD_COLORS.accent, 'center');
-      if (audit) audit.storageNotice = true;
-    }
-
-    const panelW = layout.panelW, panelH = layout.panelH, panelTop = layout.panelTop;
-
     if (simulation.phase === 'title') {
-      const left = (cssW - panelW) / 2;
-      const top = (cssH - panelH) / 2;
-      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillStyle = 'rgba(4,10,13,0.62)';
+      ctx.fillRect(0, 0, cssW, cssH);
+      const panelW = layout.panelW, panelH = layout.panelH, left = (cssW - panelW) / 2, top = layout.panelTop;
+      ctx.fillStyle = '#142329';
       ctx.fillRect(left, top, panelW, panelH);
-      ctx.strokeStyle = HUD_COLORS.panelBorder;
+      ctx.strokeStyle = '#4f8f89';
       ctx.lineWidth = 2;
       ctx.strokeRect(left + 4, top + 4, panelW - 8, panelH - 8);
-      text('废城尸潮', cssW / 2, top + 72, 44, '700', HUD_COLORS.primary, 'center');
-      // Phase 1-3 slice note kept verbatim; new record UI lives beside it (04-04 extends this panel).
-      text('本切片无射击、敌潮、成长或道具', cssW / 2, top + 114, labelSize, '400', HUD_COLORS.secondary, 'center');
-      text(touch ? '触摸下方按钮进入城市 · 建议横屏' : 'Enter / Space / 点击进入城市', cssW / 2, top + 164, touch ? 20 : 18, '700', HUD_COLORS.accent, 'center');
-      text('大型废墟城市 · 即起即停 · 连续碰撞', cssW / 2, top + 204, labelSize, '400', HUD_COLORS.primary, 'center');
-      drawRecordsBlock(cssW, cssH, touch, text, left + panelW, top, panelH, snap);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e3eee8';
+      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('废城尸潮', cssW / 2, top + 44);
+      ctx.fillStyle = '#8fc8bd';
+      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('绕障寻找射界 · 自动步枪战斗训练', cssW / 2, top + 76);
+      ctx.fillStyle = '#d8c777';
+      ctx.fillText('24 发弹匣 · 无限后备弹药 · 单一训练僵尸', cssW / 2, top + 104);
+      ctx.fillStyle = '#8fb4ad';
+      ctx.fillText(touch ? '横屏移动，步枪自动射击' : 'Enter / Space / 点击开始战斗训练', cssW / 2, top + 132);
       if (touch) {
-        const start = touchUI.layout().start;
-        hudAudit.bg = HUD_COLORS.buttonBg;
-        ctx.fillStyle = HUD_COLORS.buttonBg;
+        const start = layout.start;
+        ctx.fillStyle = '#1d3a37';
         ctx.fillRect(start.cx - start.w / 2, start.cy - start.h / 2, start.w, start.h);
-        ctx.strokeStyle = HUD_COLORS.buttonBorder;
+        ctx.strokeStyle = '#6fd6c8';
         ctx.lineWidth = 2;
         ctx.strokeRect(start.cx - start.w / 2, start.cy - start.h / 2, start.w, start.h);
-        text('触摸开始', start.cx, start.cy + 8, 22, '700', HUD_COLORS.primary, 'center');
+        ctx.fillStyle = '#eafffa';
+        ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.fillText('开始战斗训练', start.cx, start.cy + 7);
+      } else {
+        ctx.fillStyle = '#eafffa';
+        ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.fillText('开始战斗训练', cssW / 2, top + 172);
       }
     }
-
-    // ---- touch controls ----
-    if (touch && simulation.phase === 'playing') {
-      const layout = touchUI.layout();
+    if (touch && simulation.phase === 'playing' && !layout.portrait) {
       ctx.beginPath();
       ctx.arc(layout.stick.cx, layout.stick.cy, layout.stick.baseR, 0, TAU);
       ctx.fillStyle = 'rgba(223,240,236,0.14)';
       ctx.fill();
-      ctx.strokeStyle = HUD_COLORS.buttonBorder;
+      ctx.strokeStyle = 'rgba(223,240,236,0.45)';
       ctx.lineWidth = 2;
       ctx.stroke();
       const mag = Math.hypot(input.stick.x, input.stick.y);
@@ -4093,190 +2565,123 @@ function syncStatusAnnouncements() {
       const dir = mag > 0 ? { x: input.stick.x / mag, y: input.stick.y / mag } : { x: 0, y: 0 };
       ctx.beginPath();
       ctx.arc(layout.stick.cx + dir.x * hatOffset, layout.stick.cy + dir.y * hatOffset, layout.stick.hatR, 0, TAU);
-      ctx.fillStyle = HUD_COLORS.buttonBorder;
+      ctx.fillStyle = 'rgba(223,240,236,0.55)';
       ctx.fill();
       ctx.beginPath();
       ctx.arc(layout.pause.cx, layout.pause.cy, layout.pause.r, 0, TAU);
-      ctx.fillStyle = HUD_COLORS.buttonBg;
+      ctx.fillStyle = 'rgba(223,240,236,0.18)';
       ctx.fill();
-      ctx.strokeStyle = HUD_COLORS.buttonBorder;
+      ctx.strokeStyle = 'rgba(223,240,236,0.55)';
       ctx.stroke();
-      ctx.fillStyle = HUD_COLORS.primary;
+      ctx.fillStyle = '#dfeeea';
       ctx.fillRect(layout.pause.cx - 9, layout.pause.cy - 12, 6, 24);
       ctx.fillRect(layout.pause.cx + 3, layout.pause.cy - 12, 6, 24);
-      ctx.font = `400 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
+      ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
       ctx.fillStyle = '#c2d5ce';
       ctx.fillText('暂停', layout.pause.cx, layout.pause.cy + 48);
     }
-
-    // ---- paused overlay ----
-    // D-13 (04-03): single continue entry on every input path. The card keeps the HUD bg token
-    // on its border/labels but paints its own surface at >= 4.5:1 against the mask so the
-    // title and the one button stay readable on both desktop and touch.
     if (simulation.phase === 'paused') {
       ctx.fillStyle = 'rgba(4,10,13,0.62)';
       ctx.fillRect(0, 0, cssW, cssH);
-      hudAudit.bg = '#16202a';
-      ctx.fillStyle = '#16202a';
-      ctx.fillRect(cssW / 2 - 220, cssH / 2 - 120, 440, 260);
-      ctx.strokeStyle = HUD_COLORS.panelBorder;
+      const pLeft = cssW / 2 - 220, pTop = layout.pauseTop;
+      ctx.fillStyle = '#142329';
+      ctx.fillRect(pLeft, pTop, 440, 260);
+      ctx.strokeStyle = '#4f8f89';
       ctx.lineWidth = 2;
-      ctx.strokeRect(cssW / 2 - 216, cssH / 2 - 116, 432, 252);
-      text('已暂停', cssW / 2, cssH / 2 - 60, 32, '700', HUD_COLORS.primary, 'center');
-      if (touch) {
-        const layout = touchUI.layout();
-        const drawAction = (button, label) => {
-          ctx.fillStyle = HUD_COLORS.buttonBg;
+      ctx.strokeRect(pLeft + 4, pTop + 4, 432, 252);
+      ctx.fillStyle = '#e3eee8';
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('已暂停', cssW / 2, pTop + 52);
+      ctx.fillStyle = '#8fb4ad';
+      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('战斗、弹体与换弹计时已冻结', cssW / 2, pTop + 86);
+      if (touch && !layout.portrait) {
+        const drawAction = (button, label, danger) => {
+          ctx.fillStyle = '#1d3a37';
           ctx.fillRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
-          ctx.strokeStyle = HUD_COLORS.buttonBorder;
+          ctx.strokeStyle = danger ? '#e26d5a' : '#6fd6c8';
           ctx.lineWidth = 2;
           ctx.strokeRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
-          text(label, button.cx, button.cy + 7, 20, '700', HUD_COLORS.primary, 'center');
+          ctx.fillStyle = '#eafffa';
+          ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+          ctx.fillText(label, button.cx, button.cy + 7);
         };
-        drawAction(layout.resume, '继续游戏');
+        drawAction(layout.resume, '继续战斗', false);
+        drawAction(layout.restart, '重开训练', true);
       } else {
-        text('继续游戏', cssW / 2, cssH / 2 + 20, 20, '700', HUD_COLORS.primary, 'center');
+        ctx.fillStyle = '#d8c777';
+        ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.fillText('P 继续战斗 · R 重开训练', cssW / 2, pTop + 150);
       }
     }
-
-    // ---- portrait hint ----
-    if (touch && renderState.cssH > renderState.cssW) {
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.fillStyle = HUD_COLORS.bg;
-      ctx.fillRect(0, 0, cssW, cssH);
-      text('请横屏游玩', cssW / 2, cssH / 2 - 16, 30, '700', HUD_COLORS.primary, 'center');
-      text('旋转设备至横向以获得完整视野', cssW / 2, cssH / 2 + 20, labelSize, '400', HUD_COLORS.secondary, 'center');
-    }
-
-    // ---- debug overlay ----
     if (debugVisible) {
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.fillStyle = HUD_COLORS.bg;
-      ctx.fillRect(cssW - 400, 20, 384, 56);
-      ctx.strokeStyle = HUD_COLORS.panelBorder;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cssW - 399, 21, 382, 54);
-      text(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 24, 42, labelSize, '400', HUD_COLORS.accent, 'right');
-      text(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 24, 64, labelSize, '400', HUD_COLORS.accent, 'right');
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffcf5c';
+      ctx.font = '400 14px monospace';
+      ctx.fillText(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 20, 100);
+      ctx.fillText(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 20, 122);
     }
-    // ---- unsupported-layout overlay (main D-02/D-11): too little usable space for touch controls ----
-    if (layout.unsupported) {
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.fillStyle = HUD_COLORS.bg;
+    if (layout.portrait) {
+      ctx.fillStyle = 'rgba(4,10,13,0.94)';
       ctx.fillRect(0, 0, cssW, cssH);
-      text('可用空间不足 · 请横屏并扩大浏览器窗口', cssW / 2, cssH / 2, labelSize, '700', HUD_COLORS.primary, 'center');
+      ctx.fillStyle = '#e3eee8';
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('请横屏游玩', cssW / 2, cssH / 2 - 16);
+      ctx.fillStyle = '#8fc8bd';
+      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('旋转设备至横向以获得完整视野', cssW / 2, cssH / 2 + 20);
+      return;
     }
-    if (audit) {
-      audit.minFontPx = audit.fonts.length ? Math.min.apply(null, audit.fonts) : null;
-      audit.maxFontPx = audit.fonts.length ? Math.max.apply(null, audit.fonts) : null;
+if (layout.unsupported) {
+ctx.fillStyle = 'rgba(4,10,13,0.94)';
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillStyle = '#e3eee8';
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.font = '700 ' + Math.max(15, Math.min(32, Math.floor((cssW - 24) / 17))) + 'px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.fillText('可用空间不足 · 请横屏并扩大浏览器窗口', cssW / 2, cssH / 2);
     }
   }
-
-  // Records block on the title screen (D-22): three bests, or the exact empty-state copy.
-  function drawRecordsBlock(cssW, cssH, touch, text, panelRight, panelTop, panelH, snap) {
-    const view = RecordsStore.view(snap.waveTotal);
-    const labelSize = touch ? HUD_MIN_TOUCH_FONT_PX : HUD_MIN_FONT_PX;
-    const heading = '本地最佳纪录';
-    const sideBySide = cssW >= 1160;
-    const blockW = sideBySide ? Math.min(360, cssW - panelRight - 40) : Math.min(460, cssW - 48);
-    const blockX = sideBySide ? panelRight + 20 : (cssW - blockW) / 2;
-    const innerW = blockW - 32;
-    ctx.font = `400 ${labelSize}px ${HUD_FONT_STACK}`;
-    const lines = [];
-    if (view.hasRecords) {
-      for (const line of view.lines) lines.push({ value: line, color: HUD_COLORS.primary });
-    } else {
-      lines.push({ value: view.title, color: HUD_COLORS.primary });
-      // wrap the hint to the block width
-      let rest = view.hint;
-      while (rest.length) {
-        let cut = rest.length;
-        while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > innerW) cut -= 1;
-        lines.push({ value: rest.slice(0, cut), color: HUD_COLORS.secondary });
-        rest = rest.slice(cut);
-      }
-    }
-    const lineH = labelSize + 8;
-    const blockH = 16 + labelSize + 10 + lines.length * lineH + 8;
-    let blockY = sideBySide ? panelTop : panelTop + panelH + 12;
-    if (!sideBySide) blockY = Math.min(blockY, Math.max(12, cssH - blockH - 12));
-    ctx.fillStyle = HUD_COLORS.bg;
-    ctx.fillRect(blockX, blockY, blockW, blockH);
-    ctx.strokeStyle = HUD_COLORS.panelBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(blockX + 1, blockY + 1, blockW - 2, blockH - 2);
-    text(heading, blockX + 16, blockY + 16 + labelSize, labelSize, '700', HUD_COLORS.accent, 'left');
-    let lineY = blockY + 16 + labelSize + 10 + labelSize;
-    for (const line of lines) {
-      text(line.value, blockX + 16, lineY, labelSize, '400', line.color, 'left');
-      lineY += lineH;
-    }
-    if (hudAudit.recording) hudAudit.lastFrame.recordsShown = { hasRecords: view.hasRecords, heading, lines: lines.map(line => line.value), block: { x: blockX, y: blockY, w: blockW, h: blockH } };
-  }
-
-
-  // Records block on the title screen (D-22): three bests, or the exact empty-state copy.
-  function gameStateForSimulation(model = simulation) {
-    const screen = worldToScreen(model.hero.x, model.hero.y);
+  function gameState() {
+    const screen = worldToScreen(simulation.hero.x, simulation.hero.y);
     const margin = HERO_RADIUS * renderState.fit * camera.zoom;
     const heroOnScreen = screen.x >= renderState.offsetX - margin && screen.x <= renderState.offsetX + VIEW_W * renderState.fit + margin && screen.y >= renderState.offsetY - margin && screen.y <= renderState.offsetY + VIEW_H * renderState.fit + margin;
     return {
-      phase: model.phase,
+      phase: simulation.phase,
       score: 0,
       hearts: 3,
       fps: Math.round(fps),
-      tick: model.tick,
-      hero: { x: model.hero.x, y: model.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
-      pickups: model.pickups.map(pickup => ({ id: pickup.id, kind: pickup.kind, x: pickup.x, y: pickup.y, value: pickup.value })),
-      enemies: model.enemies.map(entity => {
+      tick: simulation.tick,
+      hero: { x: simulation.hero.x, y: simulation.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
+      pickups: [],
+      enemies: simulation.enemies.map(entity => {
       const point = worldToScreen(entity.x, entity.y);
-      return { id:entity.id,kind:entity.kind||'enemy',summoned:entity.summoned===true,waveIndex:entity.waveIndex===undefined?null:entity.waveIndex,fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
+      return { id:entity.id,kind:entity.kind||'enemy',fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
     }),
-    projectileCount: model.projectiles.length, ammoInMagazine: model.weapon.ammoInMagazine,
-    reloading: model.weapon.reloading, shots: model.weapon.shots, hits: model.weapon.hits, kills: model.weapon.kills,
-    magazineSize: COMBAT_RULES.magazine, reloadTicksRemaining: model.weapon.reloadTicksRemaining,
-    reserveAmmoInfinite: model.weapon.reserveAmmoInfinite !== false, reloadCount: model.weapon.reloadCount || 0,
-    legalTargetId: model.weapon.legalTargetId || null,
-    weaponRejections: Object.assign({}, model.weapon.rejections || {}),
+    projectileCount: simulation.projectiles.length, ammoInMagazine: simulation.weapon.ammoInMagazine,
+    reloading: simulation.weapon.reloading, shots: simulation.weapon.shots, hits: simulation.weapon.hits, kills: simulation.weapon.kills,
+    magazineSize: COMBAT_RULES.magazine, reloadTicksRemaining: simulation.weapon.reloadTicksRemaining,
+    reserveAmmoInfinite: simulation.weapon.reserveAmmoInfinite !== false, reloadCount: simulation.weapon.reloadCount || 0,
+    legalTargetId: simulation.weapon.legalTargetId || null,
+    weaponRejections: Object.assign({}, simulation.weapon.rejections || {}),
     cachedRender: { fit: renderState.fit, dpr: renderState.dpr, cssW: renderState.cssW, cssH: renderState.cssH },
     announcements: typeof statusLog !== 'undefined' ? statusLog.slice(-8) : [],
-    targetId: model.target?.enemy.id||null, aimHeading: model.weapon.aimHeading ?? null, heroHp: model.hero.hp,
+    targetId: simulation.target?.enemy.id||null, aimHeading: simulation.weapon.aimHeading ?? null, heroHp: simulation.hero.hp,
       world: { w: WORLD_W, h: WORLD_H },
       camera: { x: camera.x, y: camera.y, zoom: camera.zoom, stage: camera.stage, introLandmarkId: runController.map.introLandmarkId, routeHints: deepClone(runController.map.routeHints) },
-      input: { x: model.moveX, y: model.moveY },
+      input: { x: simulation.moveX, y: simulation.moveY },
       runSeed: runController.runSeed,
       layoutSeed: runController.map.layoutSeed,
       heroOnScreen,
-      sweepContactCap: model.sweepContactCap,
+      sweepContactCap: simulation.sweepContactCap,
       autoplayCommandViolations: input.autoplayCommandViolations,
-      replayHash: model.lastReplayHash,
+      replayHash: simulation.lastReplayHash,
       lifecycle: Object.assign({}, lifecycleCounters),
-      muted: Boolean(GAME.muted),
-      pauseReason: model.pauseReason === 'auto' || model.pauseReason === 'manual' ? model.pauseReason : null,
-      // Phase 3 additions (append-only; no Phase 2 key is renamed or removed).
-      wave: { index: model.wave.index, enemiesRemaining: model.wave.enemiesRemaining, spawnRemaining: model.wave.spawnRemaining, spawnCursor: model.wave.spawnCursor, spawned: model.wave.spawned, restTicksRemaining: model.wave.restTicksRemaining, restEnteredAtTick: model.wave.restEnteredAtTick },
-      boss: model.boss ? { id: model.boss.id, kind: model.boss.kind, hp: model.boss.hp, maxHp: model.boss.maxHp, alive: model.boss.alive,
-        ai: { phase: model.boss.ai.phase, abilityIndex: model.boss.ai.abilityIndex, cooldownRemaining: model.boss.ai.cooldownRemaining,
-          warning: model.boss.ai.warning ? { kind: model.boss.ai.warning.kind, ticksRemaining: model.boss.ai.warning.ticksRemaining, radius: model.boss.ai.warning.radius, dirX: model.boss.ai.warning.dirX, dirY: model.boss.ai.warning.dirY } : null,
-          chargeEndReason: model.boss.ai.chargeEndReason, summonsAlive: model.boss.ai.summonsAlive } } : null,
-      bossDefeated: model.bossDefeated === true,
-      xp: model.progress.xp,
-      level: model.progress.level,
-      xpToNext: model.progress.xpToNext,
-      pendingLevelUps: model.progress.pendingLevelUps,
-      choices: model.progress.choices.map(choice => Object.assign({}, choice)),
-      upgrades: Object.assign({}, model.progress.levels),
-      surgeStacks: model.progress.surgeStacks || 0,
-      heroMaxHp: model.hero.maxHp,
-      layoutHash: model.map.layoutHash,
-      restartCount: model.restartCount,
-      pickupCount: model.pickups.length,
-      phaseTransitionCount: model.phaseTransitionCount || 0,
-      result: { shown: model.result.shown, kind: model.result.kind, waveReached: model.result.waveReached, survivalSeconds: model.result.survivalSeconds, kills: model.result.kills },
-      enemyProjectileStats: Object.assign({}, model.enemyProjectileStats)
+      muted: Boolean(GAME.muted)
     };
   }
-  function gameState() { return gameStateForSimulation(simulation); }
 
   function postState(now = performance.now()) {
     if (window.parent === window || now - lastHostPost < 100) return;
@@ -4285,10 +2690,8 @@ function syncStatusAnnouncements() {
   }
 
   window.__gameState = gameState;
-  window.__gameStateFor = gameStateForSimulation;
-  window.__autoplay = (state, action) => {
+  window.__autoplay = state => {
     const source = state && typeof state === 'object' ? state : simulation;
-    const requested = action === undefined ? source.action : action;
     const phase = typeof source.phase === 'string' ? source.phase : simulation.phase;
     const tick = Number.isInteger(source.tick) ? source.tick : simulation.tick;
     const hero = source.hero && typeof source.hero === 'object' ? source.hero : simulation.hero;
@@ -4298,44 +2701,14 @@ function syncStatusAnnouncements() {
       if (input.autoplayViolationLog.length > 16) input.autoplayViolationLog.shift();
       return gameState();
     };
-    // Explicit invalid input must not fall through to the default decision.
-    if (requested === 'pickUpgrade' && (phase !== 'levelup' || simulation.phase !== 'levelup')) return violation('pick-upgrade-outside-levelup');
-    if (requested === 'restartRun' && ((phase !== 'victory' && phase !== 'defeat') || phase !== simulation.phase)) return violation('restart-run-outside-result');
-    // An autoplay request is one decision for one tick. Pending commands remain pending.
-    const response = () => state && typeof state === 'object' ? state : gameState();
+    // D-13/D-15: the controller is read-only with respect to combat authority.
+    // It may only queue canonical input commands: start on title, move while playing.
     if (phase === 'title') {
-      if (input.pending.length > 32) return gameState();
       if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-title-tick');
-      if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'start')) input.queue(tick + 1, 'start');
-      return response();
-    }
-    if (phase === 'levelup') {
-      if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-levelup-tick');
-      if (requested !== undefined && requested !== 'pickUpgrade') return response();
-      const index = requested === 'pickUpgrade' ? source.a : 0;
-      const choices = simulation.progress.choices;
-      if (!choices.length) return violation('no-choices');
-      if (!Number.isInteger(index) || index < 0 || index >= choices.length) return violation('invalid-upgrade-index');
-      const id = choices[index].id;
-      const definition = UPGRADE_POOL.find(item => item.id === id);
-      const level = simulation.progress.levels[id] || 0;
-      if (!definition || level >= definition.max) return violation('ineligible-choice');
-      if (input.pending.length > 32) return gameState();
-      if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'pickUpgrade')) input.queue(tick + 1, 'pickUpgrade', index, 0);
-      return response();
-    }
-    if (phase === 'victory' || phase === 'defeat') {
-      if (input.pending.length > 32) return gameState();
-      if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-result-tick');
-      if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'restartRun')) input.queue(tick + 1, 'restartRun');
-      return response();
-    }
-    if (phase === 'paused' || phase === 'rest') {
-      if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-passive-tick');
-      return response();
+      input.queue(tick + 1, 'start');
+      return gameState();
     }
     if (phase !== 'playing') return violation('illegal-phase:' + phase);
-    if (input.pending.length > 32) return gameState();
     if (!Number.isFinite(tick) || tick < 0) return violation('nonfinite-tick');
     if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) return violation('nonfinite-hero');
     const sim = simulation;
@@ -4384,7 +2757,7 @@ if (!best) return violation('no-reachable-target');
     const direction = normalized(waypointX - hero.x, waypointY - hero.y);
     if (!Number.isFinite(direction.x) || !Number.isFinite(direction.y) || (direction.x === 0 && direction.y === 0)) return violation('degenerate-waypoint');
     input.queueMove(tick + 1, direction.x, direction.y, 'autoplay');
-      return response();
+    return gameState();
   };
   window.__renderSlots = (size = 256) => {
     const dimension = clamp(Math.round(size) || 256, 64, 512);
@@ -4426,7 +2799,7 @@ if (!best) return violation('no-reachable-target');
   function runInputParity(options = {}) {
     if (options.ticks !== undefined && (!Number.isFinite(options.ticks) || options.ticks < 1 || options.ticks > 3600)) return { ok: false, error: 'ticks must be finite and within 1..3600' };
     if (options.runSeed !== undefined && (!Number.isFinite(options.runSeed) || options.runSeed < 0 || options.runSeed > 0xffffffff)) return { ok: false, error: 'runSeed must be a finite uint32' };
-    const PARITY_ACTIONS = ['move', 'start', 'pause', 'resume', 'restart', 'pickUpgrade', 'restartRun'];
+    const PARITY_ACTIONS = ['move', 'start', 'pause', 'resume', 'restart'];
     const rawCommands = Array.isArray(options.commands) ? options.commands : [];
     if (rawCommands.length === 0 || rawCommands.length > 600) return { ok: false, error: 'commands must be a bounded non-empty prefix (1..600)' };
     const errors = [];
@@ -4437,9 +2810,8 @@ if (!best) return violation('no-reachable-target');
       if (!item || typeof item !== 'object') { errors.push('non-object command'); continue; }
       if (typeof item.tick !== 'number' || !Number.isFinite(item.tick) || item.tick < 0 || !Number.isInteger(item.tick)) { errors.push('invalid tick'); continue; }
       if (!PARITY_ACTIONS.includes(item.action)) { errors.push('invalid action ' + String(item.action)); continue; }
-      const a = item.action === 'move' ? Number(item.a) : item.action === 'pickUpgrade' ? item.a : 0;
+      const a = item.action === 'move' ? Number(item.a) : 0;
       const b = item.action === 'move' ? Number(item.b) : 0;
-      if (item.action === 'pickUpgrade' && !Number.isInteger(a)) { errors.push('upgrade index must be an integer'); continue; }
       if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1 || Math.abs(b) > 1) { errors.push('non-finite or out-of-bounds axis'); continue; }
       const seq = Number.isSafeInteger(item.seq) && item.seq > 0 ? item.seq : null;
       commands.push({ tick: item.tick, action: item.action, a, b, seq });
@@ -4458,7 +2830,7 @@ if (!best) return violation('no-reachable-target');
     const scheduleNames = ['zero', '30', '60', '120'];
     const viewportNames = ['desktop-960x540', 'wechat-844x390', 'taptap-852x393'];
     const runSchedule = hz => {
-      const sim = new FixedStepSimulation({ map, runSeed: seed, phase: options.phase || 'title', ...(options.waves === undefined ? {} : { waves: options.waves === true }) });
+      const sim = new FixedStepSimulation({ map, runSeed: seed, phase: options.phase || 'title' });
       const checkpoints = [];
       const record = () => { if (sim.tick % 30 === 0 || sim.tick === ticks) checkpoints.push({ tick: sim.tick, hash: combatHash(sim) }); };
       // Command seq is part of the authority hash (simulation.seq = max seq). Real captured
@@ -5211,7 +3583,7 @@ if (!best) return violation('no-reachable-target');
     const baseLayout = map;
     const lanes = [{ name: 'east-hold', moveX: 1, moveY: 0 }, { name: 'west-orbit', moveX: -1, moveY: 0 }, { name: 'south-pass', moveX: 0, moveY: 1 }, { name: 'north-pass', moveX: 0, moveY: -1 }];
     const laneMoves = [[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]];
-    const findLane = () => { for (const [mx, my] of laneMoves) { for (const off of [470, 380, 300, 220, 680, 830]) { const probe = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); const ts = probe.enemies.filter(e => /^trainee-/.test(String(e.id))); if (ts.length !== 6) continue; const cx = ts.reduce((s, e) => s + e.x, 0) / ts.length, cy = ts.reduce((s, e) => s + e.y, 0) / ts.length; const hx = cx + mx * off, hy = my ? cy + my * off : cy - 30; if (hx < 40 || hy < 40 || hx > WORLD_W - 40 || hy > WORLD_H - 40) continue; const still = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); still.hero.x = hx; still.hero.y = hy; let fired = 0, contact = 0, killed = 0; for (let i = 0; i < 160; i++) { still.step([{ tick: still.tick + 1, seq: still.seq + 1, action: 'move', a: 0, b: 0 }]); fired = still.weapon.shots; contact += still.recentProjectileContacts.filter(c => c.hit === 'enemy').length; killed = still.weapon.kills; if (killed >= 6) break; } if (!(fired > 0 && contact > 0 && killed > 0)) continue; for (const off2 of [120, 220, 330, 60, 420]) { const sim = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing', training: true }); sim.hero.x = hx + (mx || 1) * off2; sim.hero.y = hy; let f2 = 0, c2 = 0, k2 = 0; if (mx === 0 || my !== 0) { sim.hero.x = hx; sim.hero.y = hy + (my || 1) * off2; } for (let i = 0; i < 160; i++) { sim.step([{ tick: sim.tick + 1, seq: sim.seq + 1, action: 'move', a: mx, b: my }]); f2 = sim.weapon.shots; c2 += sim.recentProjectileContacts.filter(c => c.hit === 'enemy').length; k2 = sim.weapon.kills; if (k2 >= 4 || c2 >= 6) break; } if (f2 >= 8 && c2 > 0 && k2 > 0) return { name: (mx || my || 'still') + '-' + off2, mx, my, off: off2, hx: sim.hero.x, hy: sim.hero.y }; } } } return null; };
+    const findLane = () => { for (const [mx, my] of laneMoves) { for (const off of [470, 380, 300, 220, 680, 830]) { const probe = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); const ts = probe.enemies.filter(e => /^trainee-/.test(String(e.id))); if (ts.length !== 6) continue; const cx = ts.reduce((s, e) => s + e.x, 0) / ts.length, cy = ts.reduce((s, e) => s + e.y, 0) / ts.length; const hx = cx + mx * off, hy = my ? cy + my * off : cy - 30; if (hx < 40 || hy < 40 || hx > WORLD_W - 40 || hy > WORLD_H - 40) continue; const still = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); still.hero.x = hx; still.hero.y = hy; let fired = 0, contact = 0, killed = 0; for (let i = 0; i < 160; i++) { still.step([{ tick: still.tick + 1, seq: still.seq + 1, action: 'move', a: 0, b: 0 }]); fired = still.weapon.shots; contact += still.recentProjectileContacts.filter(c => c.hit === 'enemy').length; killed = still.weapon.kills; if (killed >= 6) break; } if (!(fired > 0 && contact > 0 && killed > 0)) continue; for (const off2 of [120, 220, 330, 60, 420]) { const sim = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); sim.hero.x = hx + (mx || 1) * off2; sim.hero.y = hy; let f2 = 0, c2 = 0, k2 = 0; if (mx === 0 || my !== 0) { sim.hero.x = hx; sim.hero.y = hy + (my || 1) * off2; } for (let i = 0; i < 160; i++) { sim.step([{ tick: sim.tick + 1, seq: sim.seq + 1, action: 'move', a: mx, b: my }]); f2 = sim.weapon.shots; c2 += sim.recentProjectileContacts.filter(c => c.hit === 'enemy').length; k2 = sim.weapon.kills; if (k2 >= 4 || c2 >= 6) break; } if (f2 >= 8 && c2 > 0 && k2 > 0) return { name: (mx || my || 'still') + '-' + off2, mx, my, off: off2, hx: sim.hero.x, hy: sim.hero.y }; } } } return null; };
     const chosenLane = findLane(); if (!chosenLane) throw new Error('no clear trainee combat lane found');
     const routes = [0, 1, 2].map(i => ({ name: 'lane-' + (i + 1) + '-' + chosenLane.name + '/render1of10', moveX: chosenLane.mx, moveY: chosenLane.my, hx: chosenLane.hx, hy: chosenLane.hy, renderEveryN: 10 }));
     const live = document.createElement('canvas'); live.width = VIEW_W; live.height = VIEW_H;
@@ -5226,7 +3598,7 @@ if (!best) return violation('no-reachable-target');
     try {
       for (let r = 0; r < 3; r += 1) {
         const route = routes[r % routes.length];
-        simulation = new FixedStepSimulation({ map: layout, runSeed: layout.runSeed, phase: 'playing', training: true });
+        simulation = new FixedStepSimulation({ map: layout, runSeed: layout.runSeed, phase: 'playing' });
         // Harness only positions the hero; no trainee is moved or replaced. Standing beside the nearest real trainee puts the room's six real enemies in weapon range for unmodified combat code.
         const traineesNow = simulation.enemies.filter(e => /^trainee-/.test(String(e.id))); let nearest=null, nearestD=Infinity; for (const e of traineesNow) { const d=Math.hypot(e.x-layout.spawn.x,e.y-layout.spawn.y); if (d<nearestD) { nearestD=d; nearest=e; } }
         simulation.hero.x = route.hx; simulation.hero.y = route.hy;
@@ -5568,7 +3940,7 @@ if (!best) return violation('no-reachable-target');
       return result;
     },
     resetLive() {
-      simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed, training: true });
+      simulation = new FixedStepSimulation({ map: runController.map, runSeed: runController.runSeed });
       camera = new Camera(runController.map);
       input.reset();
       accumulator = 0;
@@ -5972,165 +4344,6 @@ if (!best) return violation('no-reachable-target');
       };
     }
   };
-  if (location.hash === '#test') window.__phase1Test = api;
-
-  // ====================================================================
-  // Phase 4 · 04-01 — read-only test bridge (D-17, D-24, D-25, D-26)
-  // Field contract (all getters are live projections, never cached copies):
-  //   hud: {hp,maxHp,ammo,ammoReserve,wave,waveTotal,kills,elapsedSec} — HudModel.snapshot(simulation), all finite numbers
-  //   storageAvailable: boolean — true only when the localStorage probe actually succeeded
-  //   settings: {muted:boolean, musicVolume:number 0..1, sfxVolume:number 0..1, reducedMotionMode:'system'|'on'|'off'}
-  //   records: {bestKills:integer>=0, bestWave:integer>=0, bestSurvivalSec:integer seconds>=0, updatedAt:string ISO or ''}
-  //   pauseReason: 'manual'|'auto'|null — same source as window.__gameState.pauseReason
-  //   audioState: 'locked'|'unlocked' (04-02), unlocked: boolean, muted: boolean, musicVolume/sfxVolume: number,
-  //   reducedMotion: boolean, reducedMotionMode: 'system'|'on'|'off', audioAvailable: boolean
-  // Write entries (test only): forcePause(reason) -> applyCommand({action:'pause'}) on the existing command path,
-  //   resumeForTest() -> applyCommand({action:'resume'}), resetRecordsForTest() -> RecordsStore.reset().
-  // Registered only when location.hash === '#test'; the bridge makes no network request.
-  // ====================================================================
-  function bridgeProjection() {
-    const snap = HudModel.snapshot(simulation);
-    const settings = SettingsStore.get();
-    const records = RecordsStore.snapshot();
-    return {
-      hud: { hp: snap.hp, maxHp: snap.maxHp, ammo: snap.ammo, ammoReserve: snap.ammoReserve, wave: snap.wave, waveTotal: snap.waveTotal, kills: snap.kills, elapsedSec: snap.elapsedSec },
-      audioState: 'locked',
-      unlocked: false,
-      muted: Boolean(GAME.muted),
-      musicVolume: settings.musicVolume,
-      sfxVolume: settings.sfxVolume,
-      reducedMotion: false,
-      reducedMotionMode: settings.reducedMotionMode,
-      pauseReason: simulation.pauseReason === 'auto' || simulation.pauseReason === 'manual' ? simulation.pauseReason : null,
-      autoPaused: simulation.pauseReason === 'auto',
-      records: { bestKills: records.bestKills, bestWave: records.bestWave, bestSurvivalSec: records.bestSurvivalSec, updatedAt: records.updatedAt },
-      settings: { muted: settings.muted, musicVolume: settings.musicVolume, sfxVolume: settings.sfxVolume, reducedMotionMode: settings.reducedMotionMode },
-      storageAvailable: Boolean(SettingsStore.storageAvailable && RecordsStore.storageAvailable),
-      audioAvailable: false
-    };
-  }
-  const phase4Test = {
-    get projection() { return bridgeProjection(); },
-    forcePause(reason) {
-      const r = reason === 'auto' ? 'auto' : 'manual';
-      simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'pause', a: 0, b: 0, reason: r });
-      return bridgeProjection();
-    },
-    resumeForTest() {
-      simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'resume', a: 0, b: 0 });
-      return bridgeProjection();
-    },
-    resetRecordsForTest() {
-      RecordsStore.reset();
-      return bridgeProjection();
-    },
-    // Audited frame: renders one real HUD frame with recording on, then reports what was drawn.
-    auditHud() {
-      hudAudit.recording = true;
-      try {
-        renderHud();
-      } finally {
-        hudAudit.recording = false;
-      }
-      const frame = hudAudit.lastFrame;
-      return {
-        mode: frame.mode,
-        values: frame.values ? Object.assign({}, frame.values) : null,
-        fonts: frame.fonts.slice(),
-        minFontPx: frame.minFontPx,
-        maxFontPx: frame.maxFontPx,
-        textCount: frame.texts.length,
-        texts: frame.texts.map(item => Object.assign({}, item)),
-        storageNotice: frame.storageNotice,
-        recordsShown: frame.recordsShown ? JSON.parse(JSON.stringify(frame.recordsShown)) : null,
-        sourceTick: frame.sourceTick,
-        framesRecorded: hudAudit.frames,
-        snapshotCalls: hudAudit.snapshotCalls
-      };
-    },
-    // Computes WCAG 2.1 relative-luminance contrast from the colours actually passed to fillText.
-    contrastReport() {
-      const parse = hex => {
-        const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
-        if (!m) return null;
-        return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
-      };
-      const lum = rgb => {
-        const c = rgb.map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
-        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-      };
-      const ratio = (a, b) => {
-        const la = lum(a), lb = lum(b);
-        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-      };
-      const results = [];
-      for (const item of hudAudit.lastFrame.texts) {
-        const fg = parse(item.color), bg = parse(item.bg);
-        if (!fg || !bg) continue;
-        results.push({ text: item.text, color: item.color, bg: item.bg, ratio: Math.round(ratio(fg, bg) * 100) / 100 });
-      }
-      const min = results.reduce((acc, item) => Math.min(acc, item.ratio), Infinity);
-      return { samples: results.length, minRatio: Number.isFinite(min) ? min : null, results };
-    },
-    // Component contrast fixed table used by separators/icons on the HUD background.
-    componentContrast() {
-      const hex = h => [0, 2, 4].map(i => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
-      const lum = rgb => { const c = rgb.map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-      const ratio = (a, b) => { const la = lum(hex(a)), lb = lum(hex(b)); return Math.round(((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)) * 100) / 100; };
-      return {
-        panelBorderOnBg: ratio(HUD_COLORS.panelBorder, HUD_COLORS.bg),
-        accentOnBg: ratio(HUD_COLORS.accent, HUD_COLORS.bg),
-        dangerOnBg: ratio(HUD_COLORS.danger, HUD_COLORS.bg),
-        buttonBorderOnButtonBg: ratio(HUD_COLORS.buttonBorder, HUD_COLORS.buttonBg),
-        primaryOnButtonBg: ratio(HUD_COLORS.primary, HUD_COLORS.buttonBg)
-      };
-    },
-    touchLayout(safeOverride) { return touchUI.layout(safeOverride); },
-    touchMetrics() {
-      const layout = touchUI.currentLayout() || touchUI.layout();
-      const hitArea = (target, pad) => ({ w: (target.w || 0) + 2 * pad, h: (target.h || 0) + 2 * pad });
-      return {
-        enabled: touchUI.enabled,
-        layout,
-        hitAreas: {
-          start: hitArea(layout.start, 12),
-          pause: { w: (layout.pause.r + 10) * 2, h: (layout.pause.r + 10) * 2 },
-          resume: hitArea(layout.resume, 10),
-          continue: hitArea(layout.resume, 10)
-        }
-      };
-    },
-    storageProbeState() { return { available: storageProbe.available, reason: storageProbe.reason, lastError: storageProbe.lastError, settingsPersistent: SettingsStore.isPersistent(), recordsPersistent: RecordsStore.isPersistent(), settingsDegraded: SettingsStore.degradedReason, recordsDegraded: RecordsStore.degradedReason }; },
-    recordsUpdate(run) { return RecordsStore.update(run); },
-    recordsStoreLoad() { return RecordsStore.load(); },
-    settingsSave(values) { return SettingsStore.save(values); },
-    settingsLoad() { return SettingsStore.load(); },
-    simulationFacts() { return { tick: simulation.tick, phase: simulation.phase, pauseReason: simulation.pauseReason, heroHp: simulation.hero.hp, worldW: WORLD_W, worldH: WORLD_H, elapsedTicks: simulation.elapsedTicks, entityCount: simulation.entities.length }; },
-    gameStateProbe() { return gameState(); },
-    // D-13 (04-03) probes: input residue and overlay truth for the pause suite.
-    inputStateProbe() {
-      return {
-        heldCodes: Array.from(input.heldCodes),
-        stick: { active: input.stick.active, x: input.stick.x, y: input.stick.y },
-        pointerLog: touchUI.pointerLog.slice(-8)
-      };
-    },
-    pauseOverlayProbe() {
-      return {
-        phase: simulation.phase,
-        maskVisible: simulation.phase === 'paused',
-        cardVisible: simulation.phase === 'paused',
-        continueLabel: '继续游戏',
-        resumeCount: simulation.phase === 'paused' ? 1 : 0,
-        restartCount: 0,
-        touch: touchUI.enabled,
-        cardFill: simulation.phase === 'paused' ? '#16202a' : null
-      };
-    },
-    hitTestAtProbe(x, y) { return touchUI.hitTest(x, y); }
-  };
-  if (location.hash === '#test') window.__phase4Test = phase4Test;
-
   api.combatSnapshot = sim => deepClone({phase:sim.phase,tick:sim.tick,playingTick:sim.playingTick,nextFirePlayingTick:sim.nextFirePlayingTick,
     hero:{x:sim.hero.x,y:sim.hero.y,heading:sim.hero.heading,hp:sim.hero.hp},weapon:sim.weapon,targetId:sim.target?.enemy.id||null,
     enemies:sim.enemies,projectiles:sim.projectiles.map(p=>({...p})),report:sim.combatReport,hash:sim.lastReplayHash});
@@ -6308,278 +4521,9 @@ if (!best) return violation('no-reachable-target');
     window.__phase2Test=api;
     window.__phase1Test=api;
   }
-  // D-32: the phase 3 fixture surface exists only under a #test URL, exactly like Phase 2.
-  if (location.hash.indexOf('test') >= 0) {
-    window.__phase3Test = { testBridge:true,
-      // Builds a throwaway simulation with the wave director on, so a fixture can spawn a
-      // named kind without disturbing the live run.
-      installRun(sim) { simulation = sim; return gameState(); },
-      damageForFixture(sim, amount) { return damageHero(sim, amount, 'test'); },
-      renderNow() { renderWorld(); renderHud(); return gameState(); },
-       inputSnapshot() { return { accumulator, pending:input.pending.length, held:input.heldCodes.size, stickOwner:touchUI.stickPointerId }; },
-       liveSurvivalFixture() { return simulation; },
-      inputReset() { input.reset(); return input.pending.length; },
-      touchEnabled() { return touchUI.enabled; },
-      makeWaveSim(options) {
-        const opts = options || {};
-        const map = opts.map || runController.map;
-        const sim = new FixedStepSimulation({ map, runSeed: opts.runSeed === undefined ? (map.runSeed >>> 0) : (opts.runSeed >>> 0), phase: opts.phase || 'playing', waves: opts.waves !== false, training: false });
-        if (opts.disableWaves === true) sim.wavesEnabled = false;
-        if (opts.heroX !== undefined) sim.hero.x = opts.heroX;
-        if (opts.heroY !== undefined) sim.hero.y = opts.heroY;
-        return sim;
-      },
-      spawnKind(sim, kind, x, y) {
-        if (!sim || !ENEMY_TYPES[kind]) return null;
-        const enemy = spawnEnemyAt(sim, kind, x, y);
-        return enemy ? { id: enemy.id, kind: enemy.kind, x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp, radius: enemy.radius, speed: enemy.speed } : null;
-      },
-      rawEnemy(sim, enemyId) { return sim ? (sim.enemies.find(candidate => String(candidate.id) === String(enemyId)) || null) : null; },
-      spawnBoss(sim, x, y) {
-        const boss = Number.isFinite(Number(x)) && Number.isFinite(Number(y))
-          ? spawnEnemyAt(sim, 'boss', Number(x), Number(y)) : spawnBoss(sim);
-        return boss ? { id: boss.id, kind: boss.kind, x: boss.x, y: boss.y, hp: boss.hp, maxHp: boss.maxHp, radius: boss.radius, speed: boss.speed } : null;
-      },
-      setHeroHp(sim, value) {
-        if (!sim) return null;
-        sim.hero.hp = clamp(Number(value) || 0, 0, sim.hero.maxHp);
-        return sim.hero.hp;
-      },
-      progressStats(sim) { return sim ? buildStats(sim.progress.levels, sim.progress.surgeStacks) : null; },
-      gameStateFor(sim) {
-        if (!sim) return gameState();
-        const previous = simulation;
-        return gameStateForSimulation(sim);
-      },
-      spawnProjectile(sim, x, y, dx, dy, options = {}) {
-        if (!sim) return null;
-        const stats = buildStats(sim.progress.levels, sim.progress.surgeStacks);
-        return spawnHeroProjectile(sim, x, y, dx, dy, Object.assign({ pierce: stats.pierce, bounce: stats.bounce }, options));
-      },
-      grantXp(sim, amount) { if (sim) grantXp(sim, Number(amount) || 0); return sim ? { xp: sim.progress.xp, level: sim.progress.level, pendingLevelUps: sim.progress.pendingLevelUps } : null; },
-      kill(sim, enemyId) {
-        if (!sim) return false;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        return enemy ? killEnemy(sim, enemy, -1) : false;
-      },
-      setHeroPosition(sim, x, y) {
-        if (!sim) return null;
-        sim.hero.x = Number(x) || 0; sim.hero.y = Number(y) || 0;
-        sim.hero.prevX = sim.hero.x; sim.hero.prevY = sim.hero.y;
-        return { x: sim.hero.x, y: sim.hero.y };
-      },
-      setHeroMaxHp(sim, value) {
-        if (!sim) return null;
-        const max = Math.max(1, Number(value) || 1);
-        sim.hero.maxHp = max; sim.hero.hp = max;
-        sim.stats.heroHp = max;
-        return max;
-      },
-      setEnemyHp(sim, enemyId, hp) {
-        if (!sim) return null;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        if (!enemy) return null;
-        enemy.hp = Math.max(1, Number(hp) || 1);
-        enemy.maxHp = Math.max(enemy.hp, enemy.maxHp);
-        return enemy.hp;
-      },
-      enemy(sim, enemyId) {
-        if (!sim) return null;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        if (!enemy) return null;
-        return {
-          id: enemy.id, kind: enemy.kind, x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp,
-          radius: enemy.radius, speed: enemy.speed, xp: enemy.xp, alive: enemy.alive === true && enemy.hp > 0,
-          attackDamage: enemy.attackDamage, attackCooldownRemaining: enemy.attackCooldownRemaining,
-          attackCooldownTicks: enemy.attackCooldownTicks, dashTicksRemaining: enemy.dashTicksRemaining || 0,
-          fireCooldownRemaining: enemy.fireCooldownRemaining || 0, keepDistance: enemy.keepDistance || 0,
-          knockbackImmune: enemy.knockbackImmune === true, waveIndex: enemy.waveIndex
-        };
-      },
-      // Fixture control: the cooldown gate stays production-owned, the fixture only clears it so a
-      // single tick produces the shot instead of waiting 150 ticks.
-      armSpitter(sim, enemyId) {
-        if (!sim) return false;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        if (!enemy || enemy.kind !== 'spitter') return false;
-        enemy.fireCooldownRemaining = 0;
-        return true;
-      },
-      // Fixture control: calls the production emitter directly, so the projectile and its wall
-      // resolution are the real ones; only the line-of-sight admission check is bypassed.
-      fireEnemy(sim, enemyId) {
-        if (!sim) return false;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        return enemy ? fireEnemyProjectile(sim, enemy) : false;
-      },
-      overlaps(sim, x, y, radius) {
-        if (!sim) return null;
-        return GeometryService.overlaps(Number(x), Number(y), Number(radius), sim.map.obstacles);
-      },
-      hasLineOfSight(sim, ax, ay, bx, by) {
-        if (!sim) return null;
-        return GeometryService.hasLineOfSight(Number(ax), Number(ay), Number(bx), Number(by), sim.map.obstacles);
-      },
-      // Finds a solid building with open, unoccluded-by-anything-else ground on both faces, so a
-      // projectile fired from one side must meet the wall on its way to the other.
-      findWallPair(sim) {
-        if (!sim) return null;
-        const obstacles = sim.map.obstacles;
-        for (const obstacle of obstacles) {
-          if (obstacle.w < 56 || obstacle.h < 56) continue;
-          if (obstacle.x <= 0 || obstacle.y <= 0) continue;
-          const midY = obstacle.y + obstacle.h / 2;
-          const left = { x: obstacle.x - 40, y: midY };
-          const right = { x: obstacle.x + obstacle.w + 40, y: midY };
-          if (!circleFree(left.x, left.y, 30, obstacles)) continue;
-          if (!circleFree(right.x, right.y, 30, obstacles)) continue;
-          if (GeometryService.hasLineOfSight(left.x, left.y, right.x, right.y, obstacles)) continue;
-          return { obstacleId: obstacle.id, thickness: obstacle.w, left, right, separation: right.x - left.x };
-        }
-        return null;
-      },
-      // Steps the simulation with an idle hero and reports how far one body travelled, so a per-tick
-      // speed comparison is measured from production displacement rather than from the table.
-      travel(sim, enemyId, ticks) {
-        if (!sim) return null;
-        const enemy = sim.enemies.find(candidate => String(candidate.id) === String(enemyId));
-        if (!enemy) return null;
-        const count = Math.max(1, Math.floor(Number(ticks) || 1));
-        const start = { x: enemy.x, y: enemy.y };
-        let maxStep = 0, dashTicks = 0;
-        for (let i = 0; i < count; i += 1) {
-          const px = enemy.x, py = enemy.y;
-          sim.step([]);
-          maxStep = Math.max(maxStep, Math.hypot(enemy.x - px, enemy.y - py));
-          if (enemy.dashTicksRemaining > 0) dashTicks += 1;
-          if (!(enemy.hp > 0)) break;
-        }
-        return {
-          ticks: count, distance: Math.hypot(enemy.x - start.x, enemy.y - start.y),
-          maxStep, dashTicks, dashRemaining: enemy.dashTicksRemaining || 0,
-          alive: enemy.hp > 0, start, end: { x: enemy.x, y: enemy.y }
-        };
-      },
-      // A waves-enabled replay schedule: identical command buckets stepped at a chosen frame rate,
-      // returning the hash chain so 30/60/120 Hz can be compared tick for tick.
-      runWaveReplay(options) {
-        const opts = options || {};
-        const seed = (Number(opts.seed) || 0x51c1a2026) >>> 0;
-        const ticks = clamp(Math.floor(Number(opts.ticks) || 1800), 60, 3600);
-        const hz = opts.hz === undefined ? 0 : Math.max(0, Number(opts.hz) || 0);
-        const accepted = MapAcceptance.generateValidated(seed, null, {});
-        if (!accepted.ok) return { ok: false, error: 'map rejected for seed ' + seed };
-        const map = accepted.map;
-        const script = makeReplayScript(ticks);
-        const sim = new FixedStepSimulation({ map, runSeed: map.runSeed, phase: 'title', waves: true, runManifest: { newRun: true, runSeed: map.runSeed, previousSpawn: null } });
-        const checkpoints = [];
-        const record = () => { if (sim.tick % 60 === 0 || sim.tick === ticks) checkpoints.push({ tick: sim.tick, hash: sim.lastReplayHash || combatHash(sim) }); };
-        let frames = 0;
-        if (hz === 0) {
-          for (let tick = 1; tick <= ticks; tick += 1) { sim.step(script.buckets[tick]); record(); }
-        } else {
-          let accumulator = 0;
-          const maxFrames = Math.ceil(ticks * hz / FIXED_HZ) + hz + 2;
-          while (sim.tick < ticks && frames < maxFrames) {
-            accumulator += 1 / hz;
-            let steps = 0;
-            while (accumulator + 1e-12 >= FIXED_DT && sim.tick < ticks && steps < MAX_CATCHUP_STEPS) {
-              sim.step(script.buckets[sim.tick + 1]);
-              accumulator -= FIXED_DT;
-              steps += 1;
-              record();
-            }
-            frames += 1;
-          }
-        }
-        return {
-          ok: true, seed, ticks, hz, frames, tick: sim.tick, finalHash: sim.lastReplayHash || combatHash(sim),
-          checkpoints, wave: { index: sim.wave.index, spawned: sim.wave.spawned, spawnRemaining: sim.wave.spawnRemaining, enemiesRemaining: sim.wave.enemiesRemaining },
-          enemies: sim.enemies.filter(enemy => enemy.alive && enemy.hp > 0).length
-        };
-      },
-      tick(sim, commands) { if (sim) sim.step(commands || []); return sim ? combatHash(sim) : null; },
-      hash(sim) { return sim ? combatHash(sim) : null; },
-      snapshot(sim) {
-        const target = sim || simulation;
-        return {
-          phase: target.phase,
-          tick: target.tick,
-          playingTick: target.playingTick,
-          wave: {
-            index: target.wave.index, enemiesRemaining: target.wave.enemiesRemaining, spawnRemaining: target.wave.spawnRemaining,
-            spawnCursor: target.wave.spawnCursor, spawned: target.wave.spawned, spawnRetries: target.wave.spawnRetries,
-            restTicksRemaining: target.wave.restTicksRemaining
-          },
-          progress: { xp: target.progress.xp, level: target.progress.level, xpToNext: target.progress.xpToNext, pendingLevelUps: target.progress.pendingLevelUps },
-          hero: { x: target.hero.x, y: target.hero.y, hp: target.hero.hp, maxHp: target.hero.maxHp },
-          weapon: { shots: target.weapon.shots, hits: target.weapon.hits, kills: target.weapon.kills, ammoInMagazine: target.weapon.ammoInMagazine, reloading: target.weapon.reloading, reloadCount: target.weapon.reloadCount },
-          enemyProjectileStats: Object.assign({}, target.enemyProjectileStats),
-          bossDefeated: target.bossDefeated === true,
-          phaseTransitionCount: target.phaseTransitionCount || 0,
-          phaseTransitionLog: (target.phaseTransitionLog || []).slice(-16),
-          enemies: target.enemies.map(enemy => ({ id: enemy.id, kind: enemy.kind || 'enemy', x: enemy.x, y: enemy.y, hp: enemy.hp, maxHp: enemy.maxHp, radius: enemy.radius, speed: enemy.speed, alive: enemy.alive, summoned: enemy.summoned === true, waveIndex: enemy.waveIndex === undefined ? null : enemy.waveIndex, dashTicksRemaining: enemy.dashTicksRemaining || 0, fireCooldownRemaining: enemy.fireCooldownRemaining || 0, attackCooldownRemaining: enemy.attackCooldownRemaining || 0 })),
-          projectiles: target.projectiles.filter(p => p.active).map(p => ({ id: p.id, owner: p.owner || 'hero', sourceId: p.sourceId || null, x: p.x, y: p.y, damage: p.damage })),
-          pickups: target.pickups.map(p => ({ id: p.id, kind: p.kind, x: p.x, y: p.y, value: p.value }))
-        };
-      },
-      tables: {
-        wave: WAVE_TABLE.map((row, index) => row ? { index, walker: row.walker, runner: row.runner, heavy: row.heavy, spitter: row.spitter, boss: row.boss, spawnIntervalTicks: row.spawnIntervalTicks, maxAlive: row.maxAlive } : null),
-        bossAbilities: BOSS_ABILITIES.map(row => Object.assign({}, row)),
-        enemies: Object.keys(ENEMY_TYPES).reduce((acc, key) => { acc[key] = Object.assign({}, ENEMY_TYPES[key]); return acc; }, {})
-      },
-      constants: { FIXED_HZ, FIXED_DT, HERO_RADIUS, HERO_SPEED, SPAWN_MIN_HERO_DISTANCE, REST_TICKS_BETWEEN_WAVES, MAX_SUMMONS },
-      internals: { FixedStepSimulation, GeometryService, MapValidator, MapData, MapAcceptance, PRNG, makeReplayScript, circleFree, WORLD_W, WORLD_H, NAV_CELL },
-      // Controlled #test fixtures: these place bodies to measure production rules. They
-      // never bypass geometry, killEnemy, damageHero, phase guards or the ability cycle.
-      bossForFixture(sim, x, y) {
-        const boss = sim.boss || spawnBoss(sim);
-        if (!boss) return null;
-        if (x !== undefined && y !== undefined) { boss.x = boss.prevX = Number(x); boss.y = boss.prevY = Number(y); }
-        return boss;
-      },
-      bossSnapshot(sim) {
-        const boss = sim && sim.boss, ai = boss && boss.ai;
-        return boss && ai ? { id: boss.id, kind: boss.kind, x: boss.x, y: boss.y, prevX: boss.prevX, prevY: boss.prevY, vx: boss.vx, vy: boss.vy,
-          radius: boss.radius, hp: boss.hp, maxHp: boss.maxHp, alive: boss.alive, counted: boss.counted,
-          ai: { phase: ai.phase, abilityIndex: ai.abilityIndex, cooldownRemaining: ai.cooldownRemaining,
-            warning: ai.warning ? Object.assign({}, ai.warning) : null,
-            chargeDirX: ai.chargeDirX, chargeDirY: ai.chargeDirY, chargeTravelled: ai.chargeTravelled,
-            chargeActive: ai.chargeActive, chargeHit: ai.chargeHit, chargeStopTick: ai.chargeStopTick,
-            chargeEndReason: ai.chargeEndReason, summonsAlive: ai.summonsAlive } } : null;
-      },
-      placeBoss(sim, options) {
-        const opts = options || {}, boss = this.bossForFixture(sim, opts.x, opts.y);
-        if (!boss) return null;
-        Object.assign(boss.ai, { phase: opts.phase || 'idle', cooldownRemaining: opts.cooldownRemaining === undefined ? 0 : Math.max(0, Number(opts.cooldownRemaining) || 0),
-          abilityIndex: opts.abilityIndex === undefined ? 0 : ((Number(opts.abilityIndex) || 0) % BOSS_ABILITIES.length),
-          warning: null, chargeDirX: 0, chargeDirY: 0, chargeTravelled: 0, chargeActive: false, chargeHit: false, chargeEndReason: null,
-          summonsAlive: summonedAliveCount(sim) });
-        boss.vx = 0; boss.vy = 0;
-        return this.bossSnapshot(sim);
-      },
-      aimBossCharge(sim, dirX, dirY) {
-        const boss = sim.boss;
-        if (!boss || !boss.ai) return false;
-        const dir = normalized(Number(dirX) || 0, Number(dirY) || 0);
-        if (!dir.x && !dir.y) return false;
-        if (boss.ai.warning) { boss.ai.warning.dirX = dir.x; boss.ai.warning.dirY = dir.y; }
-        boss.ai.chargeDirX = dir.x; boss.ai.chargeDirY = dir.y;
-        return true;
-      },
-      bossWarningObject(sim) { return sim && sim.boss && sim.boss.ai ? sim.boss.ai.warning : null; },
-      renderWorld,
-      /** Read-only BFS from the hero: allows the fixture to measure real reachable walls. */
-      reachableCells(sim, radius) {
-        const grid = MapValidator.clearanceGrid(sim.map, radius);
-        const field = MapValidator.bfs(grid, sim.hero.x, sim.hero.y, {});
-        return { grid: { columns: grid.columns, rows: grid.rows, cellSize: grid.cellSize, blocked: grid.blocked }, visited: field.visited };
-      },
-    };
-  }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;
-    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Escape', 'Backquote', 'Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'];
+    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Backquote'];
     if (!controlled.includes(event.code)) return;
     event.preventDefault();
     // D-02/D-11: while blurred/hidden, or under portrait/unsupported overlays, held keys are
@@ -6591,20 +4535,10 @@ if (!best) return violation('no-reachable-target');
       return;
     }
     if (event.repeat) return;
-    const slot = ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].indexOf(event.code);
-    if (simulation.phase === 'levelup' && slot >= 0) input.queue(simulation.tick + 1, 'pickUpgrade', slot % 3, 0);
-    else if (simulation.phase === 'levelup' && event.code === 'Enter') input.queue(simulation.tick + 1, 'pickUpgrade', 0, 0);
-    else if (simulation.phase === 'title' && (event.code === 'Enter' || event.code === 'Space')) input.queue(simulation.tick + 1, 'start');
-    else if ((simulation.phase === 'victory' || simulation.phase === 'defeat') && event.code === 'Enter') input.queue(simulation.tick + 1, 'restartRun');
-    else if ((simulation.phase === 'paused' || simulation.phase === 'playing') && event.code === 'KeyR') input.queue(simulation.tick + 1, 'restart');
-    else if (event.code === 'KeyM') {
-      const muted = !GAME.muted;
-      GAME.muted = muted;
-      SettingsStore.save({ muted });
-    }
-    // D-13 (04-03): P and Escape toggle through the same single resume/pause command path.
-    else if (event.code === 'KeyP' || event.code === 'Escape') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
-    else if (event.code === 'Backquote') debugVisible = !debugVisible;
+    if (event.code === 'Enter' || event.code === 'Space') input.queue(simulation.tick + 1, 'start');
+    else if (event.code === 'KeyR') input.queue(simulation.tick + 1, 'restart');
+    else if (event.code === 'KeyM') GAME.muted = !GAME.muted;
+    else if (event.code === 'KeyP') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
     else if (event.code === 'Backquote') debugVisible = !debugVisible;
   }
   function onKeyUp(event) {
@@ -6639,40 +4573,17 @@ if (!best) return violation('no-reachable-target');
   }
   window.addEventListener('keydown', onKeyDown, { passive: false });
   window.addEventListener('keyup', onKeyUp, { passive: false });
-  // D-14/D-15: one auto-pause entry. Blur and hidden both route through pauseFor('auto'),
-  // so focus returning never silently resumes; the player resumes from the pause overlay.
-  function pauseFor(reason) {
-    if (simulation.phase !== 'playing') return false;
-    simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'pause', a: 0, b: 0, reason });
-    return true;
-  }
-  function resumeGame() {
-    if (simulation.phase !== 'paused') return false;
-    simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'resume', a: 0, b: 0 });
-    accumulator = 0;
-    lastFrameTime = performance.now();
-    return true;
-  }
-  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); if (simulation.phase === 'playing') pauseFor('auto'); });
+  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); });
   document.addEventListener('visibilitychange', () => {
-    // D-13 (04-03): hiding the page is an auto pause while playing; showing it never resumes.
-    if (document.hidden) { if (simulation.phase === 'playing') pauseFor('auto'); lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
+    if (document.hidden) { lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
     else { clearInput(); suspended = false; }
   });
   window.addEventListener('orientationchange', () => { clearInput(); lastFrameTime = performance.now(); });
   window.addEventListener('focus', () => { suspended = false; clearInput(); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') {
-      // Mouse keeps the title primary click, the single pause-card continue entry and the
-      // result-screen restart; it never owns or drives the stick.
+      // Mouse keeps only the title primary click; it never owns or drives the stick.
       if (event.button === 0 && simulation.phase === 'title') { touchUI.log('mouse-title-start', event.pointerId); input.queue(simulation.tick + 1, 'start'); }
-      if (event.button === 0 && simulation.phase === 'paused') {
-        const rect = canvas.getBoundingClientRect();
-        if (touchUI.hitTest(event.clientX - rect.left, event.clientY - rect.top) === 'resume') { touchUI.log('mouse-resume', event.pointerId); input.queue(simulation.tick + 1, 'resume'); }
-      } else if (event.button === 0 && (simulation.phase === 'victory' || simulation.phase === 'defeat')) {
-        const rect = canvas.getBoundingClientRect();
-        if (touchUI.hitTest(event.clientX - rect.left, event.clientY - rect.top) === 'restartRun') input.queue(simulation.tick + 1, 'restartRun');
-      }
       return;
     }
     if (event.pointerType !== 'touch') return;
@@ -6702,16 +4613,12 @@ if (!best) return violation('no-reachable-target');
       input.queue(simulation.tick + 1, 'start');
     } else if (hit === 'pause') {
       clearTouchOwner(simulation.tick + 1, 'pause-release');
-      input.queue(simulation.tick + 1, 'pause', 0, 0, 'manual');
+      input.queue(simulation.tick + 1, 'pause');
     } else if (hit === 'resume') {
       input.queue(simulation.tick + 1, 'resume');
     } else if (hit === 'restart') {
       clearTouchOwner(simulation.tick + 1, 'restart-release');
       input.queue(simulation.tick + 1, 'restart');
-    } else if (hit && hit.startsWith('choose:')) {
-      input.queue(simulation.tick + 1, 'pickUpgrade', Number(hit.slice(7)), 0);
-    } else if (hit === 'restartRun') {
-      input.queue(simulation.tick + 1, 'restartRun');
     }
   });
   canvas.addEventListener('pointermove', event => {
@@ -6825,7 +4732,7 @@ if (!best) return violation('no-reachable-target');
         fpsWindowFrames = 0;
       }
     }
-    if (simulation.phase === 'playing' || simulation.phase === 'rest') {
+    if (simulation.phase === 'playing') {
       const pendingRestart = input.pending.some(command => command.action === 'restart');
       if (pendingRestart) {
         input.consume(simulation.tick + 1);
@@ -6847,31 +4754,14 @@ if (!best) return violation('no-reachable-target');
       }
     } else {
       accumulator = 0;
-      if (simulation.phase === 'paused') {
-        // D-13 (04-03): while paused only the single continue entry may act; every other
-        // pending command is dropped instead of being simulated, and the clock never advances.
-        const pendingRestart = input.pending.some(command => command.action === 'restart');
-        if (pendingRestart) {
-          input.consume(simulation.tick + 1);
-          runController.newRun();
-        } else {
-          const pending = input.consume(simulation.tick + 1);
-          if (pending.length) {
-            if (pending[0].action === 'resume') simulation.applyCommand(pending[0]);
-            else lifecycleCounters.droppedPausedCommands += 1;
-          }
-        }
+      const pendingRestart = simulation.phase === 'paused' && input.pending.some(command => command.action === 'restart');
+      if (pendingRestart) {
+        input.consume(simulation.tick + 1);
+        runController.newRun();
+        accumulator = 0;
       } else {
         const pending = input.consume(simulation.tick + 1);
-        if ((simulation.phase === 'victory' || simulation.phase === 'defeat') && pending.some(command => command.action === 'restartRun')) {
-          const restartCount = simulation.restartCount;
-          for (let attempt = 0; attempt < 8; attempt += 1) {
-            if (runController.newRun(undefined, { requireNewLayout: true }).ok) {
-              simulation.restartCount = restartCount + 1;
-              break;
-            }
-          }
-        } else if (pending.length) simulation.step(pending);
+        if (pending.length) simulation.step(pending);
       }
     }
     camera.update(simulation.hero, simulation.moveX, simulation.moveY, Math.min(0.05, wallDelta / 1000), simulation.tick);
