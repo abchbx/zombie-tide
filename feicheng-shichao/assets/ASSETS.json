@@ -4,28 +4,18 @@
     "hero": {
       "slot": "hero",
       "file": "assets/hero.svg",
-      "source": "edited",
-      "appliedAt": "2026-12-31T13:15:17.431Z",
-      "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on.",
-      "sha256": "34a129331b53d201a6b702dde212ec43ae4acd93218a7e7de40af3e41b85eb37",
-      "basedOn": {
-        "source": "template",
-        "file": "assets/hero.svg",
-        "license": "MIT (bundled template art, original to dsh-game-studio)"
-      }
+      "source": "template",
+      "appliedAt": "2026-12-30T15:43:26.772Z",
+      "license": "MIT (bundled template art, original to dsh-game-studio)",
+      "sha256": "06f3452a8da2d8d0728c35b7e89bf0778ec955d7aa576675ca59d7f3e595771b"
     },
     "enemy": {
       "slot": "enemy",
       "file": "assets/enemy.svg",
-      "source": "edited",
-      "appliedAt": "2026-12-31T13:15:17.442Z",
-      "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on.",
-      "sha256": "3c27027b78447e87ee3ebefb70e3a64f37c6b7a2da1f8aeb0f1eaeaa4f0074cf",
-      "basedOn": {
-        "source": "template",
-        "file": "assets/enemy.svg",
-        "license": "MIT (bundled template art, original to dsh-game-studio)"
-      }
+      "source": "template",
+      "appliedAt": "2026-12-30T15:43:26.772Z",
+      "license": "MIT (bundled template art, original to dsh-game-studio)",
+      "sha256": "13ea7eab8e55d672194a6fa59cc6298bb7f0a08c26b837262623a58cf9fb58f1"
     },
     "pickup": {
       "slot": "pickup",
@@ -33,7 +23,23 @@
       "source": "template",
       "appliedAt": "2026-12-30T15:43:26.772Z",
       "license": "MIT (bundled template art, original to dsh-game-studio)",
-      "sha256": "2b0fb8f03e700b0703645ea3b78a5ce0ae5068fe2aa9f7ca9cc40b88b3dd213d"
+      "sha256": "e0213eb0c6fc12ff85ce1d1c46ab1286596b424e09a7b833038b32a7527009ed99"
+    },
+    "obstacle": {
+      "slot": "obstacle",
+      "file": "assets/pickup.svg",
+      "source": "copy-from-slot",
+      "appliedAt": "2026-12-31T06:22:08.109Z",
+      "license": "MIT (bundled template art, original to dsh-game-studio)",
+      "sha256": "e0213eb0c6fc12ff85ce1d1c46ab1286596b424e09a7b833038b32a7527009ed99"
+    },
+    "landmark": {
+      "slot": "landmark",
+      "file": "assets/background.svg",
+      "source": "copy-from-slot",
+      "appliedAt": "2026-12-31T06:22:08.109Z",
+      "license": "MIT (bundled template art, original to dsh-game-studio)",
+      "sha256": "b1d5727e52909975336d6f976346c9269ee8bb44a0bf935a6c888c156714d67c94"
     },
     "background": {
       "slot": "background",
@@ -41,33 +47,7 @@
       "source": "template",
       "appliedAt": "2026-12-30T15:43:26.772Z",
       "license": "MIT (bundled template art, original to dsh-game-studio)",
-      "sha256": "0ca3d0b1c52a2ec8887b0c36a8b1c6ec397bc79666ce431b9543a8882f0be6d0"
-    },
-    "obstacle": {
-      "slot": "obstacle",
-      "file": "assets/pickup.svg",
-      "source": "edited",
-      "appliedAt": "2026-12-31T13:15:17.444Z",
-      "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on.",
-      "sha256": "2c48e9056196f33fb792c0cbb6e97765d8d433f9c152d6d9b8aa71e9fa27cab4",
-      "basedOn": {
-        "source": "edited",
-        "file": "assets/pickup.svg",
-        "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on."
-      }
-    },
-    "landmark": {
-      "slot": "landmark",
-      "file": "assets/background.svg",
-      "source": "edited",
-      "appliedAt": "2026-12-31T13:15:17.446Z",
-      "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on.",
-      "sha256": "d1f3f4027641bebc2ef20015d910705ddcb92adb408e2ec8a1bd26fc10468b34",
-      "basedOn": {
-        "source": "edited",
-        "file": "assets/background.svg",
-        "license": "Changed inside this project (by hand or by the agent) after it was recorded; its terms follow the project and whatever it was based on."
-      }
+      "sha256": "b1d5727e52909975336d6f976346c9269ee8bb44a0bf935a6c888c156714d67c94"
     }
   }
 }

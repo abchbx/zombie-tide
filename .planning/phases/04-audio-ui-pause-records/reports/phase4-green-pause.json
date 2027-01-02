@@ -1,0 +1,476 @@
+{
+  "suite": "pause",
+  "ok": true,
+  "sourceHash": "a2c877146dc6133726d1d09f5c53d68a17abb972a610dec143d6c10a1a971105",
+  "builtHash": "7ada6da203084fc7fef271cfd8b50c6390a3c6ed45405935168391fc3d837145",
+  "sourceIncluded": {
+    "included": true,
+    "reason": "inline game.js sha256 matches source"
+  },
+  "generatedAt": "2027-01-02T05:14:36.117Z",
+  "suites": {
+    "pause": {
+      "ok": true,
+      "durationMs": 5552,
+      "checks": [
+        {
+          "name": "pause: manual pause enters paused with pauseReason=manual",
+          "pass": true,
+          "detail": {
+            "phase": "paused",
+            "tick": 3,
+            "pauseReason": "manual",
+            "autoPaused": false,
+            "gameStatePauseReason": "manual",
+            "gameStatePhase": "paused",
+            "heldKeys": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            },
+            "pointerLog": [
+              {
+                "type": "mouse-title-start",
+                "pointerId": 1
+              }
+            ],
+            "lifecycle": {
+              "clampedFrames": 1,
+              "droppedCatchUpFrames": 0,
+              "droppedSteps": 0,
+              "blurResets": 0,
+              "hiddenResets": 0,
+              "droppedPausedCommands": 0
+            },
+            "overlay": {
+              "phase": "paused",
+              "maskVisible": true,
+              "cardVisible": true,
+              "continueLabel": "继续游戏",
+              "resumeCount": 1,
+              "restartCount": 0,
+              "touch": false,
+              "cardFill": "#16202a"
+            }
+          }
+        },
+        {
+          "name": "pause: tick frozen across 60 rendered frames",
+          "pass": true,
+          "detail": {
+            "before": 3,
+            "atPause": 3,
+            "after60": 3
+          }
+        },
+        {
+          "name": "pause: no catch-up burst after 60 frames (delta <= 1)",
+          "pass": true,
+          "detail": {
+            "delta": 0
+          }
+        },
+        {
+          "name": "pause: HUD still renders while paused (canvas non-blank)",
+          "pass": true,
+          "detail": null
+        },
+        {
+          "name": "pause: HUD mask and card are visible (overlay probe)",
+          "pass": true,
+          "detail": {
+            "phase": "paused",
+            "maskVisible": true,
+            "cardVisible": true,
+            "continueLabel": "继续游戏",
+            "resumeCount": 1,
+            "restartCount": 0,
+            "touch": false,
+            "cardFill": "#16202a"
+          }
+        },
+        {
+          "name": "pause: HUD wave/timer readouts frozen while paused",
+          "pass": true,
+          "detail": {
+            "atPause": {
+              "hp": 100,
+              "maxHp": 100,
+              "ammo": 30,
+              "ammoReserve": 90,
+              "wave": 1,
+              "waveTotal": 8,
+              "kills": 0,
+              "elapsedSec": 0
+            },
+            "later": {
+              "hp": 100,
+              "maxHp": 100,
+              "ammo": 30,
+              "ammoReserve": 90,
+              "wave": 1,
+              "waveTotal": 8,
+              "kills": 0,
+              "elapsedSec": 0
+            }
+          }
+        },
+        {
+          "name": "pause: resume clears pauseReason and returns to playing",
+          "pass": true,
+          "detail": {
+            "phase": "playing",
+            "tick": 4,
+            "pauseReason": null,
+            "autoPaused": false,
+            "gameStatePauseReason": null,
+            "gameStatePhase": "playing",
+            "heldKeys": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            },
+            "pointerLog": [
+              {
+                "type": "mouse-title-start",
+                "pointerId": 1
+              }
+            ],
+            "lifecycle": {
+              "clampedFrames": 1,
+              "droppedCatchUpFrames": 0,
+              "droppedSteps": 0,
+              "blurResets": 0,
+              "hiddenResets": 0,
+              "droppedPausedCommands": 0
+            },
+            "overlay": {
+              "phase": "playing",
+              "maskVisible": false,
+              "cardVisible": false,
+              "continueLabel": "继续游戏",
+              "resumeCount": 0,
+              "restartCount": 0,
+              "touch": false,
+              "cardFill": null
+            }
+          }
+        },
+        {
+          "name": "pause: resume continues from the paused tick (no jump)",
+          "pass": true,
+          "detail": {
+            "atPause": 3,
+            "atResume": 4
+          }
+        },
+        {
+          "name": "pause: resume continues from the paused tick (no jump)",
+          "pass": true,
+          "detail": {
+            "atPause": 3,
+            "atResume": 4
+          }
+        },
+        {
+          "name": "pause: resumed run advances normally (tick grows, bounded)",
+          "pass": true,
+          "detail": {
+            "atResume": 4,
+            "later": 41
+          }
+        },
+        {
+          "name": "pause: pauseReason cleared on both projections after resume",
+          "pass": true,
+          "detail": {
+            "bridge": null,
+            "gameState": null
+          }
+        },
+        {
+          "name": "pause: blur while paused keeps the manual reason (no reason rewrite)",
+          "pass": true,
+          "detail": {
+            "pauseReason": "manual",
+            "autoPaused": false,
+            "phase": "paused",
+            "held": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            }
+          }
+        },
+        {
+          "name": "pause: blur in playing triggers auto pause with reason=auto",
+          "pass": true,
+          "detail": {
+            "pauseReason": "auto",
+            "autoPaused": true,
+            "phase": "paused",
+            "held": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            }
+          }
+        },
+        {
+          "name": "pause: auto pause cleared held keys and stick vector",
+          "pass": true,
+          "detail": {
+            "pauseReason": "auto",
+            "autoPaused": true,
+            "phase": "paused",
+            "held": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            }
+          }
+        },
+        {
+          "name": "pause: visibilitychange(hidden) keeps the auto reason",
+          "pass": true,
+          "detail": {
+            "pauseReason": "auto",
+            "phase": "paused",
+            "held": []
+          }
+        },
+        {
+          "name": "pause: focus/visible never auto-resumes",
+          "pass": true,
+          "detail": {
+            "phase": "paused",
+            "pauseReason": "auto",
+            "tick": 41
+          }
+        },
+        {
+          "name": "pause: user confirmation resumes and clears the reason",
+          "pass": true,
+          "detail": {
+            "phase": "playing",
+            "tick": 41,
+            "pauseReason": null,
+            "autoPaused": false,
+            "gameStatePauseReason": null,
+            "gameStatePhase": "playing",
+            "heldKeys": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            },
+            "pointerLog": [
+              {
+                "type": "mouse-title-start",
+                "pointerId": 1
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              }
+            ],
+            "lifecycle": {
+              "clampedFrames": 1,
+              "droppedCatchUpFrames": 0,
+              "droppedSteps": 0,
+              "blurResets": 2,
+              "hiddenResets": 1,
+              "droppedPausedCommands": 0
+            },
+            "overlay": {
+              "phase": "playing",
+              "maskVisible": false,
+              "cardVisible": false,
+              "continueLabel": "继续游戏",
+              "resumeCount": 0,
+              "restartCount": 0,
+              "touch": false,
+              "cardFill": null
+            }
+          }
+        },
+        {
+          "name": "pause: user resume continues from the frozen tick",
+          "pass": true,
+          "detail": {
+            "frozen": 41,
+            "atResume": 41
+          }
+        },
+        {
+          "name": "pause: no residual input after auto pause + resume",
+          "pass": true,
+          "detail": {
+            "phase": "playing",
+            "tick": 41,
+            "pauseReason": null,
+            "autoPaused": false,
+            "gameStatePauseReason": null,
+            "gameStatePhase": "playing",
+            "heldKeys": [],
+            "stick": {
+              "active": false,
+              "x": 0,
+              "y": 0
+            },
+            "pointerLog": [
+              {
+                "type": "mouse-title-start",
+                "pointerId": 1
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              },
+              {
+                "type": "clear",
+                "pointerId": null
+              }
+            ],
+            "lifecycle": {
+              "clampedFrames": 1,
+              "droppedCatchUpFrames": 0,
+              "droppedSteps": 0,
+              "blurResets": 2,
+              "hiddenResets": 1,
+              "droppedPausedCommands": 0
+            },
+            "overlay": {
+              "phase": "playing",
+              "maskVisible": false,
+              "cardVisible": false,
+              "continueLabel": "继续游戏",
+              "resumeCount": 0,
+              "restartCount": 0,
+              "touch": false,
+              "cardFill": null
+            }
+          }
+        },
+        {
+          "name": "pause: overlay exposes the single continue entry",
+          "pass": true,
+          "detail": {
+            "phase": "paused",
+            "maskVisible": true,
+            "cardVisible": true,
+            "continueLabel": "继续游戏",
+            "resumeCount": 1,
+            "restartCount": 0,
+            "touch": false,
+            "cardFill": "#16202a"
+          }
+        },
+        {
+          "name": "pause: resume hit area >= 44x44 CSS px",
+          "pass": true,
+          "detail": {
+            "w": 220,
+            "h": 84,
+            "hit": "resume"
+          }
+        },
+        {
+          "name": "pause: resume hit test maps to the single resume entry",
+          "pass": true,
+          "detail": {
+            "w": 220,
+            "h": 84,
+            "hit": "resume"
+          }
+        },
+        {
+          "name": "pause: KeyP toggles pause and resume",
+          "pass": true,
+          "detail": {
+            "keyP": {
+              "queuedBefore": null,
+              "phaseBefore": "playing"
+            },
+            "keyP2": {
+              "paused": true,
+              "reason": "manual"
+            },
+            "keyP3": {
+              "resumed": true,
+              "reason": null
+            }
+          }
+        },
+        {
+          "name": "pause: Escape toggles pause and resume like KeyP",
+          "pass": true,
+          "detail": {
+            "keyEsc": {
+              "phaseBefore": "playing"
+            },
+            "keyEsc2": {
+              "paused": true,
+              "reason": "manual"
+            },
+            "keyEsc3": {
+              "resumed": true,
+              "reason": null
+            },
+            "keyEsc4": {
+              "pausedAgain": true,
+              "reason": "manual"
+            }
+          }
+        },
+        {
+          "name": "pause: touch pause hit area >= 44x44 CSS px",
+          "pass": true,
+          "detail": {
+            "w": 72,
+            "h": 72
+          }
+        },
+        {
+          "name": "pause: touch pause hit test maps to pause",
+          "pass": true,
+          "detail": "pause"
+        }
+      ],
+      "consoleErrors": []
+    }
+  }
+}

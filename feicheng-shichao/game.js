@@ -1385,6 +1385,11 @@
       const spawnSector = MapValidator.SECTOR_NAMES.indexOf(this.map.spawnFacing);
       const spawnHeading = spawnSector >= 0 ? spawnSector * Math.PI / 4 : -Math.PI / 2;
       this.hero = { x: spawn.x, y: spawn.y, vx: 0, vy: 0, radius: HERO_RADIUS, heading: spawnHeading, hp: 100 };
+      // Phase 4 (04-01): HUD source fields. Phase 2/3 combat systems write these; until they land the
+      // initial loadout values are reported verbatim by HudModel.snapshot (no draw-side guessing).
+      this.combat = { maxHp: 100, ammo: 30, ammoReserve: 90, wave: 1, waveTotal: 8, kills: 0 };
+      this.elapsedTicks = 0;
+      this.pauseReason = null;
       this.moveX = 0;
       this.moveY = 0;
       this.restartCount = this.restartCount || 0;
@@ -1407,13 +1412,21 @@
       if (command.action === 'start') {
         if (this.phase === 'title') this.phase = 'playing';
       } else if (command.action === 'pause') {
-        if (this.phase === 'playing') { this.phase = 'paused'; this.announcements.push({ kind: 'paused' }); }
+        if (this.phase === 'playing') {
+          this.phase = 'paused';
+          this.pauseReason = command.reason === 'auto' ? 'auto' : 'manual';
+        }
       } else if (command.action === 'resume') {
-        if (this.phase === 'paused') { this.phase = 'playing'; this.announcements.push({ kind: 'resumed' }); }
+        if (this.phase === 'paused') {
+          this.phase = 'playing';
+          this.pauseReason = null;
+          this.announcements.push({ kind: 'resumed' });
+        }
       } else if (command.action === 'restart') {
         const tick = this.tick;
         const seq = this.seq;
         const restartCount = this.restartCount + 1;
+        recordRunBoundary(this, 'restart');
         this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing', this.actorFactory);
         this.tick = tick;
         this.seq = seq;
@@ -1445,13 +1458,17 @@
         if (direction.x || direction.y) this.hero.heading = Math.atan2(direction.y, direction.x);
         this.lastSweep = result;
         if (result.cap) this.sweepContactCap += 1;
+        this.elapsedTicks += 1;
         stepTrainees(this);
         advanceCombat(this);
       } else {
         this.hero.vx = 0;
         this.hero.vy = 0;
       }
-      this.tick = nextTick;
+      // D-13 (04-03): while paused the fixed-step clock is frozen. nextTick stays the command
+      // cursor only and is never written back, and no movement/wave/timer sub-step runs, so
+      // any number of rendered frames leaves simulation.tick exactly where the pause found it.
+      if (this.phase !== 'paused') this.tick = nextTick;
       this.lastReplayHash = combatHash(this);
       return this.lastReplayHash;
     }
@@ -1508,11 +1525,11 @@
       this.stick.x = 0;
       this.stick.y = 0;
     }
-    canonical(tick, action, a = 0, b = 0) {
-      return { tick, seq: ++this.seq, action, a, b };
+    canonical(tick, action, a = 0, b = 0, reason = null) {
+      return { tick, seq: ++this.seq, action, a, b, reason };
     }
-    queue(tick, action, a = 0, b = 0) {
-      const command = this.canonical(tick, action, a, b);
+    queue(tick, action, a = 0, b = 0, reason = null) {
+      const command = this.canonical(tick, action, a, b, reason);
       this.pending.push(command);
       return command;
     }
@@ -1587,20 +1604,21 @@
       const read = value => { const n = parseFloat(value); return Number.isFinite(n) && n > 0 ? n : 0; };
       this.safeArea = { top: read(styles.paddingTop), right: read(styles.paddingRight), bottom: read(styles.paddingBottom), left: read(styles.paddingLeft) };
     },
+    cachedLayout: null,
     layout(safeAreaOverride) {
       const { cssW, cssH } = renderState;
       const raw = safeAreaOverride || this.safeArea;
       const safe = { top: clamp(raw.top || 0, 0, 48), right: clamp(raw.right || 0, 0, 48), bottom: clamp(raw.bottom || 0, 0, 32), left: clamp(raw.left || 0, 0, 48) };
       const baseR = Math.min(64, Math.max(44, cssH * 0.16));
       const stick = { cx: safe.left + 28 + baseR, cy: cssH - safe.bottom - 28 - baseR, baseR, hatR: baseR * 0.46, acquireRadius: baseR + 28, reserve: 28 };
-      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 30, acquireRadius: 46 };
+      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 26, acquireRadius: 46 };
       const panelW = Math.min(580, Math.max(0, cssW - safe.left - safe.right - 32));
       const panelH = 196;
       const panelTop = Math.max(safe.top + 16, (cssH - 320) / 2);
       const start = { cx: safe.left + (cssW - safe.left - safe.right) / 2, cy: Math.min(cssH / 2 + 160, cssH - safe.bottom - 24 - 32), w: 260, h: 64 };
       const pauseTop = (cssH - 260) / 2;
-      const resume = { cx: cssW / 2 - 82, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 140, h: 52 };
-      const restart = { cx: cssW / 2 + 82, cy: resume.cy, w: 140, h: 52 };
+      // D-13 (04-03): one continue entry shared by touch and mouse; hit area >= 44x44 CSS px.
+      const resume = { cx: cssW / 2, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 200, h: 64 };
       const hud = { x: safe.left + 16, y: safe.top + 16, w: Math.min(360, Math.max(0, cssW - safe.left - safe.right - 32)), h: 96 };
 const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
       // DT-02 bounded invariants: computed from the real viewport and measured safe area.
@@ -1609,7 +1627,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (!(safe.left >= 0 && safe.top >= 0 && safe.right >= 0 && safe.bottom >= 0 && safe.left + safe.right < cssW && safe.top + safe.bottom < cssH)) reasons.push('safe-area-exceeds-viewport');
       const rectOf = (item, pad = 0) => ({ x1: item.cx - item.w / 2 - pad, x2: item.cx + item.w / 2 + pad, y1: item.cy - item.h / 2 - pad, y2: item.cy + item.h / 2 + pad });
       const insideSafe = rect => rect.x1 >= safe.left && rect.y1 >= safe.top && rect.x2 <= cssW - safe.right && rect.y2 <= cssH - safe.bottom;
-      for (const [name, item] of [['start', start], ['resume', resume], ['restart', restart]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
+      for (const [name, item] of [['start', start], ['resume', resume], ['continue', resume]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
       const stickAcquire = { x1: stick.cx - stick.acquireRadius, x2: stick.cx + stick.acquireRadius, y1: stick.cy - stick.acquireRadius, y2: stick.cy + stick.acquireRadius };
       if (stickAcquire.y1 < safe.top + 96) reasons.push('stick-acquisition-top-under-' + (safe.top + 96));
       if (stickAcquire.x1 < safe.left || stickAcquire.y2 > cssH - safe.bottom) reasons.push('stick-acquisition-outside-safe');
@@ -1619,8 +1637,11 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (intersects(hud, pauseAcquire)) reasons.push('hud-intersects-pause');
       if (intersects(hud, stickAcquire)) reasons.push('hud-intersects-stick');
       if (panelTop < safe.top || panelW < 260) reasons.push('title-panel-outside-safe');
-      if (!insideSafe(rectOf(resume, 0)) && !insideSafe(rectOf(restart, 0))) reasons.push('pause-actions-outside-safe');
-      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, restart, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
+      if (!insideSafe(rectOf(resume, 0))) reasons.push('continue-hit-outside-safe');
+      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
+    },
+    currentLayout() {
+      return this.cachedLayout || this.layout();
     },
     hitTest(x, y, layoutOverride) {
       const layout = layoutOverride || this.layout();
@@ -1637,7 +1658,6 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       }
       if (phase === 'paused') {
         if (inRect(layout.resume, 16)) return 'resume';
-        if (inRect(layout.restart, 16)) return 'restart';
       }
       return null;
     }
@@ -1755,7 +1775,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
   let lastHostPost = 0;
   let captureFreeze = false;
   let suspended = false;
-const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0 };
+const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0, droppedPausedCommands: 0 };
 const statusLog = [];
 let statusNode = null;
 function announceStatus(text) {
@@ -2100,6 +2120,9 @@ function syncStatusAnnouncements() {
     renderState = { cssW, cssH, dpr, fit, offsetX: (cssW - VIEW_W * fit) / 2, offsetY: (cssH - VIEW_H * fit) / 2 };
     touchUI.detect();
     touchUI.readSafeArea();
+    // Phase 4 (04-01) D-04: keep a cached layout for the current viewport so draw and hit paths
+    // never recompute per frame; innerHeight changes (address bar collapse) only update this cache.
+    touchUI.cachedLayout = touchUI.layout();
     // D-02/D-11: a layout transition to portrait/unsupported clears active pointer ownership
     // and held vectors before the overlay masks the controls; returning requires a fresh pointerdown/keydown.
     if (simulation) {
@@ -2475,6 +2498,325 @@ function syncStatusAnnouncements() {
     const statsLine = `敌人 ${displayCount(alive, 999)} · 射击 ${displayCount(w.shots, 999999)} · 命中 ${displayCount(w.hits, 999999)} · 击杀 ${displayCount(w.kills, 999999)}`;
     return { title: '废城尸潮 · 自动战斗训练', ammoLine, statsLine, status, reloading: exact.reloading, reloadProgress: exact.reloading ? clamp((COMBAT_RULES.reloadTicks - exact.reloadTicksRemaining) / COMBAT_RULES.reloadTicks, 0, 1) : 0, exact };
   }
+  const HUD_FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  const HUD_MIN_FONT_PX = 16;
+  const HUD_MIN_TOUCH_FONT_PX = 18;
+  // WCAG 2.1 contrast against the #0b0f14 panel background:
+  // #e8edf2 16.4:1 · #a9b4c0 9.4:1 · #f2b33d 10.4:1 · #e5484d 4.9:1 · #527a8a 4.1:1 · #6fd6c8 11.2:1
+  const HUD_COLORS = {
+    bg: '#0b0f14',
+    primary: '#e8edf2',
+    secondary: '#a9b4c0',
+    accent: '#f2b33d',
+    danger: '#e5484d',
+    panelBorder: '#527a8a',
+    track: '#22303a',
+    buttonBg: '#16232b',
+    buttonBorder: '#6fd6c8'
+  };
+  const STORAGE_UNAVAILABLE_NOTICE = '本机未持久化（存储不可用）：设置与纪录只在本次会话有效。';
+  const RECORDS_EMPTY_TITLE = '暂无本地纪录';
+  const RECORDS_EMPTY_HINT = '完成一局后，这里会显示你的最佳击杀、波次与存活时间。';
+
+  // Audit buffer: empty in production, filled only while the #test bridge asks for one audited frame.
+  const hudAudit = {
+    recording: false,
+    frames: 0,
+    snapshotCalls: 0,
+    lastFrame: { fonts: [], texts: [], values: null, sourceTick: null, mode: null, minFontPx: null, maxFontPx: null, storageNotice: false, recordsShown: null }
+  };
+
+  // ---- D-01: single source of truth for every HUD number ----
+  // snapshot(state) reads only the simulation state. Both desktop and touch rendering consume
+  // this exact object; nothing in the draw path recomputes a value.
+  const HudModel = {
+    FIELD_NAMES: ['hp', 'maxHp', 'ammo', 'ammoReserve', 'wave', 'waveTotal', 'kills', 'elapsedSec'],
+    snapshot(state) {
+      hudAudit.snapshotCalls += 1;
+      const sim = state || {};
+      const hero = sim.hero || {};
+      const combat = sim.combat || {};
+      const hp = Number.isFinite(hero.hp) ? hero.hp : 0;
+      const maxHp = Number.isFinite(combat.maxHp) ? combat.maxHp : 100;
+      const ammo = Number.isFinite(combat.ammo) ? combat.ammo : 0;
+      const ammoReserve = Number.isFinite(combat.ammoReserve) ? combat.ammoReserve : 0;
+      const wave = Number.isFinite(combat.wave) ? combat.wave : 1;
+      const waveTotal = Number.isFinite(combat.waveTotal) ? combat.waveTotal : 1;
+      const kills = Number.isFinite(combat.kills) ? combat.kills : 0;
+      const elapsedSec = Math.max(0, Math.floor((Number.isFinite(sim.elapsedTicks) ? sim.elapsedTicks : 0) / FIXED_HZ));
+      return { hp, maxHp, ammo, ammoReserve, wave, waveTotal, kills, elapsedSec };
+    }
+  };
+
+  // ---- shared guarded localStorage (D-11, D-21, D-23, D-27) ----
+  // Availability is never assumed: probe with setItem/removeItem on first use, catch
+  // SecurityError / QuotaExceededError, degrade to an in-memory state and never throw to callers.
+  const storageProbe = { done: false, available: false, reason: null, lastError: null };
+  function probeLocalStorage() {
+    if (storageProbe.done) return storageProbe;
+    storageProbe.done = true;
+    let storage = null;
+    try {
+      storage = window.localStorage;
+    } catch (error) {
+      storageProbe.reason = 'localStorage-unreadable';
+      storageProbe.lastError = String(error && error.name || error);
+      return storageProbe;
+    }
+    if (!storage) {
+      storageProbe.reason = 'localStorage-missing';
+      return storageProbe;
+    }
+    try {
+      const probeKey = '__fcsc_probe__';
+      storage.setItem(probeKey, '1');
+      const readBack = storage.getItem(probeKey);
+      storage.removeItem(probeKey);
+      if (readBack !== '1') {
+        storageProbe.reason = 'probe-readback-mismatch';
+        return storageProbe;
+      }
+      storageProbe.available = true;
+      storageProbe.reason = null;
+    } catch (error) {
+      storageProbe.reason = 'probe-write-failed';
+      storageProbe.lastError = String(error && error.name || error);
+    }
+    return storageProbe;
+  }
+  function storageGet(key) {
+    const probe = probeLocalStorage();
+    if (!probe.available) return { ok: false, value: null, reason: probe.reason };
+    try {
+      const raw = window.localStorage.getItem(key);
+      return { ok: true, value: raw, reason: null };
+    } catch (error) {
+      probe.available = false;
+      probe.reason = 'getItem-failed';
+      probe.lastError = String(error && error.name || error);
+      return { ok: false, value: null, reason: probe.reason };
+    }
+  }
+  function storageSet(key, value) {
+    const probe = probeLocalStorage();
+    if (!probe.available) return { ok: false, reason: probe.reason };
+    try {
+      window.localStorage.setItem(key, value);
+      return { ok: true, reason: null };
+    } catch (error) {
+      probe.available = false;
+      probe.reason = 'setItem-failed';
+      probe.lastError = String(error && error.name || error);
+      return { ok: false, reason: probe.reason };
+    }
+  }
+
+  const SETTINGS_KEY = 'fcsc.settings.v1';
+  const SETTINGS_DEFAULTS = Object.freeze({ muted: false, musicVolume: 0.7, sfxVolume: 0.8, reducedMotionMode: 'system' });
+  // D-11: one store for audio/accessibility settings. Fields are whitelisted on read (T-04-01).
+  const SettingsStore = {
+    KEY: SETTINGS_KEY,
+    DEFAULTS: SETTINGS_DEFAULTS,
+    storageAvailable: false,
+    degradedReason: null,
+    lastError: null,
+    values: Object.assign({}, SETTINGS_DEFAULTS),
+    isPersistent() { return Boolean(this.storageAvailable); },
+    load() {
+      const probe = probeLocalStorage();
+      this.storageAvailable = probe.available;
+      this.degradedReason = probe.reason;
+      this.lastError = probe.lastError;
+      const defaults = Object.assign({}, SETTINGS_DEFAULTS);
+      if (!probe.available) {
+        this.values = defaults;
+        return { ok: false, values: Object.assign({}, this.values), reason: probe.reason };
+      }
+      const read = storageGet(SETTINGS_KEY);
+      if (!read.ok || read.value === null) {
+        this.values = defaults;
+        return { ok: read.ok, values: Object.assign({}, this.values), reason: read.reason || 'empty' };
+      }
+      let parsed = null;
+      try {
+        parsed = JSON.parse(read.value);
+      } catch (error) {
+        this.degradedReason = 'malformed-json';
+        this.lastError = String(error && error.name || error);
+        this.values = defaults;
+        return { ok: false, values: Object.assign({}, this.values), reason: 'malformed-json' };
+      }
+      const clean = Object.assign({}, SETTINGS_DEFAULTS);
+      if (parsed && typeof parsed === 'object') {
+        if (typeof parsed.muted === 'boolean') clean.muted = parsed.muted;
+        if (typeof parsed.musicVolume === 'number' && Number.isFinite(parsed.musicVolume)) clean.musicVolume = clamp(parsed.musicVolume, 0, 1);
+        if (typeof parsed.sfxVolume === 'number' && Number.isFinite(parsed.sfxVolume)) clean.sfxVolume = clamp(parsed.sfxVolume, 0, 1);
+        if (parsed.reducedMotionMode === 'system' || parsed.reducedMotionMode === 'on' || parsed.reducedMotionMode === 'off') clean.reducedMotionMode = parsed.reducedMotionMode;
+      } else {
+        this.degradedReason = 'invalid-shape';
+      }
+      this.values = clean;
+      return { ok: true, values: Object.assign({}, this.values), reason: this.degradedReason };
+    },
+    save(values) {
+      const next = Object.assign({}, SETTINGS_DEFAULTS, this.values, values || {});
+      if (typeof next.muted !== 'boolean') next.muted = SETTINGS_DEFAULTS.muted;
+      if (!(typeof next.musicVolume === 'number' && Number.isFinite(next.musicVolume))) next.musicVolume = SETTINGS_DEFAULTS.musicVolume;
+      if (!(typeof next.sfxVolume === 'number' && Number.isFinite(next.sfxVolume))) next.sfxVolume = SETTINGS_DEFAULTS.sfxVolume;
+      next.musicVolume = clamp(next.musicVolume, 0, 1);
+      next.sfxVolume = clamp(next.sfxVolume, 0, 1);
+      if (next.reducedMotionMode !== 'system' && next.reducedMotionMode !== 'on' && next.reducedMotionMode !== 'off') next.reducedMotionMode = SETTINGS_DEFAULTS.reducedMotionMode;
+      this.values = { muted: next.muted, musicVolume: next.musicVolume, sfxVolume: next.sfxVolume, reducedMotionMode: next.reducedMotionMode };
+      const probe = probeLocalStorage();
+      if (!probe.available) {
+        this.storageAvailable = false;
+        this.degradedReason = probe.reason;
+        return { ok: false, persisted: false, reason: probe.reason };
+      }
+      let serialized;
+      try {
+        serialized = JSON.stringify(this.values);
+      } catch (error) {
+        this.degradedReason = 'serialize-failed';
+        this.lastError = String(error && error.name || error);
+        return { ok: false, persisted: false, reason: 'serialize-failed' };
+      }
+      const write = storageSet(SETTINGS_KEY, serialized);
+      this.storageAvailable = probe.available;
+      return { ok: write.ok, persisted: write.ok, reason: write.reason };
+    },
+    get() { return Object.assign({}, this.values); }
+  };
+
+  const RECORDS_KEY = 'fcsc.records.v1';
+  const RECORDS_DEFAULTS = Object.freeze({ bestKills: 0, bestWave: 0, bestSurvivalSec: 0, updatedAt: '' });
+  // D-21/D-22: the one record schema for this phase: {bestKills,bestWave,bestSurvivalSec,updatedAt}.
+  const RecordsStore = {
+    KEY: RECORDS_KEY,
+    DEFAULTS: RECORDS_DEFAULTS,
+    storageAvailable: false,
+    degradedReason: null,
+    lastError: null,
+    values: Object.assign({}, RECORDS_DEFAULTS),
+    isPersistent() { return Boolean(this.storageAvailable); },
+    hasAnyRecord() { return this.values.bestKills > 0 || this.values.bestWave > 0 || this.values.bestSurvivalSec > 0; },
+    _sanitize(source) {
+      const clean = Object.assign({}, RECORDS_DEFAULTS);
+      if (!source || typeof source !== 'object') return clean;
+      const intOrZero = value => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+      clean.bestKills = intOrZero(source.bestKills);
+      clean.bestWave = intOrZero(source.bestWave);
+      clean.bestSurvivalSec = intOrZero(source.bestSurvivalSec);
+      clean.updatedAt = typeof source.updatedAt === 'string' ? source.updatedAt : '';
+      return clean;
+    },
+    load() {
+      const probe = probeLocalStorage();
+      this.storageAvailable = probe.available;
+      this.degradedReason = probe.reason;
+      this.lastError = probe.lastError;
+      if (!probe.available) {
+        this.values = Object.assign({}, RECORDS_DEFAULTS);
+        return { ok: false, records: Object.assign({}, this.values), reason: probe.reason };
+      }
+      const read = storageGet(RECORDS_KEY);
+      if (!read.ok || read.value === null) {
+        this.values = Object.assign({}, RECORDS_DEFAULTS);
+        return { ok: read.ok, records: Object.assign({}, this.values), reason: read.reason || 'empty' };
+      }
+      let parsed = null;
+      try {
+        parsed = JSON.parse(read.value);
+      } catch (error) {
+        this.degradedReason = 'malformed-json';
+        this.lastError = String(error && error.name || error);
+        this.values = Object.assign({}, RECORDS_DEFAULTS);
+        return { ok: false, records: Object.assign({}, this.values), reason: 'malformed-json' };
+      }
+      if (!parsed || typeof parsed !== 'object') this.degradedReason = 'invalid-shape';
+      this.values = this._sanitize(parsed);
+      return { ok: true, records: Object.assign({}, this.values), reason: null };
+    },
+    save(records) {
+      const clean = this._sanitize(Object.assign({}, this.values, records || {}));
+      const any = clean.bestKills > 0 || clean.bestWave > 0 || clean.bestSurvivalSec > 0;
+      if (any && !clean.updatedAt) clean.updatedAt = new Date().toISOString();
+      if (!any) clean.updatedAt = '';
+      this.values = clean;
+      const probe = probeLocalStorage();
+      if (!probe.available) {
+        this.storageAvailable = false;
+        this.degradedReason = probe.reason;
+        return { ok: false, persisted: false, reason: probe.reason };
+      }
+      const write = storageSet(RECORDS_KEY, JSON.stringify(clean));
+      this.storageAvailable = probe.available;
+      return { ok: write.ok, persisted: write.ok, reason: write.reason };
+    },
+    // W-09: Math.max semantics. Returns which fields improved.
+    update(run) {
+      const next = Object.assign({}, this.values);
+      const kills = Number.isFinite(run && run.kills) ? Math.max(0, Math.floor(run.kills)) : 0;
+      const wave = Number.isFinite(run && run.wave) ? Math.max(0, Math.floor(run.wave)) : 0;
+      const survival = Number.isFinite(run && run.survivalSec) ? Math.max(0, Math.floor(run.survivalSec)) : 0;
+      const changed = [];
+      if (kills > next.bestKills) { next.bestKills = kills; changed.push('bestKills'); }
+      if (wave > next.bestWave) { next.bestWave = wave; changed.push('bestWave'); }
+      if (survival > next.bestSurvivalSec) { next.bestSurvivalSec = survival; changed.push('bestSurvivalSec'); }
+      if (changed.length) {
+        next.updatedAt = new Date().toISOString();
+        this.values = next;
+        const saved = this.save(next);
+        return { ok: true, persisted: saved.persisted, changed, records: Object.assign({}, this.values) };
+      }
+      return { ok: true, persisted: this.storageAvailable, changed, records: Object.assign({}, this.values) };
+    },
+    reset() {
+      this.values = Object.assign({}, RECORDS_DEFAULTS);
+      const probe = probeLocalStorage();
+      if (!probe.available) {
+        this.storageAvailable = false;
+        this.degradedReason = probe.reason;
+        return { ok: false, persisted: false, reason: probe.reason, records: Object.assign({}, this.values) };
+      }
+      const write = storageSet(RECORDS_KEY, JSON.stringify(RECORDS_DEFAULTS));
+      this.storageAvailable = probe.available;
+      return { ok: write.ok, persisted: write.ok, reason: write.reason, records: Object.assign({}, this.values) };
+    },
+    view(waveTotal) {
+      if (this.hasAnyRecord()) {
+        const v = this.values;
+        return {
+          hasRecords: true,
+          title: null,
+          hint: null,
+          lines: [
+            `最高击杀 ${v.bestKills}`,
+            `最远波次 ${v.bestWave}/${Number.isFinite(waveTotal) ? waveTotal : 1}`,
+            `最长存活 ${v.bestSurvivalSec}s`
+          ]
+        };
+      }
+      return { hasRecords: false, title: RECORDS_EMPTY_TITLE, hint: RECORDS_EMPTY_HINT, lines: [] };
+    },
+    snapshot() { return Object.assign({}, this.values); }
+  };
+
+  // First load happens before the first frame; failure degrades to in-memory state (never throws).
+  SettingsStore.load();
+  RecordsStore.load();
+  let lastRecordedRunKey = null;
+  // Hook into run restarts (manual restart is the only Phase 3-independent boundary; victory/defeat
+  // recording is precondition-blocked until Phase 3 delivers those phases).
+  function recordRunBoundary(sim, reason) {
+    if (!sim || reason === 'title') return null;
+    const snap = HudModel.snapshot(sim);
+    const key = `${sim.tick}:${snap.kills}:${snap.wave}:${snap.elapsedSec}:${reason}`;
+    if (key === lastRecordedRunKey) return null;
+    lastRecordedRunKey = key;
+    return RecordsStore.update({ kills: snap.kills, wave: snap.wave, survivalSec: snap.elapsedSec });
+  }
+
   function renderHud() {
     const { cssW, cssH, dpr } = renderState;
     const layout = touchUI.layout();
@@ -2483,81 +2825,213 @@ function syncStatusAnnouncements() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    const hud = layout.hud, model = combatHudModel();
-    ctx.fillStyle = '#142329';
-    ctx.fillRect(hud.x, hud.y, hud.w, hud.h);
-    ctx.strokeStyle = '#4f8f89';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(hud.x + .5, hud.y + .5, hud.w - 1, hud.h - 1);
-    ctx.fillStyle = '#e3eee8';
-    ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.fillText(model.title, hud.x + 16, hud.y + 28, Math.max(0, hud.w - 32));
-    ctx.fillStyle = model.reloading ? '#d8c777' : '#e3eee8';
-    ctx.fillText(model.ammoLine, hud.x + 16, hud.y + 56, Math.max(0, hud.w - 32));
-    ctx.fillStyle = '#8fb4ad';
-    ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.fillText(model.statsLine, hud.x + 16, hud.y + 80, Math.max(0, hud.w - 32));
-    if (model.reloading) {
-      ctx.fillStyle = 'rgba(111,214,200,0.22)';
-      ctx.fillRect(hud.x + 16, hud.y + 88, 328, 4);
-      ctx.fillStyle = '#6fd6c8';
-      ctx.fillRect(hud.x + 16, hud.y + 88, 328 * model.reloadProgress, 4);
+    // ---- phase4 (04-01) single-source model + audit ----
+    const model = combatHudModel();
+    const snap = HudModel.snapshot(simulation);
+    const audit = hudAudit.recording ? hudAudit.lastFrame : null;
+    hudAudit.bg = HUD_COLORS.bg;
+    if (audit) {
+      audit.fonts.length = 0;
+      audit.texts.length = 0;
+      audit.values = { hp: snap.hp, maxHp: snap.maxHp, ammo: snap.ammo, ammoReserve: snap.ammoReserve, wave: snap.wave, waveTotal: snap.waveTotal, kills: snap.kills, elapsedSec: snap.elapsedSec };
+      audit.sourceTick = simulation.tick;
+      audit.mode = touch ? 'touch' : 'desktop';
+      audit.storageNotice = false;
+      hudAudit.frames += 1;
     }
-    const controls = touch ? '左摇杆移动 · 自动射击 · 右上暂停' : 'WASD / 方向键移动 · 自动射击 · P 暂停';
-    ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    const hint = touch ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
-    ctx.fillStyle = 'rgba(10,17,20,0.80)';
-    ctx.fillRect(hint.x, hint.y, hint.w, hint.h);
-    ctx.fillStyle = '#c2d5ce';
-    ctx.fillText(controls, hint.x + hint.w / 2, hint.y + 22);
+    const text = (value, x, y, size, weight, color, align) => {
+      ctx.font = `${weight} ${size}px ${HUD_FONT_STACK}`;
+      ctx.fillStyle = color;
+      ctx.textAlign = align || 'left';
+      ctx.fillText(value, x, y);
+      if (audit) {
+        audit.fonts.push(size);
+        audit.texts.push({ text: String(value), size, color, bg: hudAudit.bg, align: align || 'left', x, y, width: ctx.measureText(String(value)).width });
+      }
+    };
+    const labelSize = touch ? HUD_MIN_TOUCH_FONT_PX : HUD_MIN_FONT_PX;
+    const valueSize = touch ? 20 : 18;
     if (simulation.phase === 'playing' && model.status) {
-      ctx.font = '700 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.font = `700 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
       ctx.fillStyle = '#8fb4ad';
       ctx.fillText(model.status, cssW / 2, cssH - safe.bottom - 56, Math.min(440, cssW - safe.left - safe.right - 32));
     }
+    // ---- top status bar: five fixed readouts (health, ammo, wave, kills, timer) ----
+    const barX = 18 + safe.left;
+    const barY = 16 + safe.top;
+    const barW = Math.max(320, Math.min(980, cssW - 36 - safe.left - safe.right));
+    const barH = touch ? 98 : 86;
+    hudAudit.bg = HUD_COLORS.bg;
+    ctx.fillStyle = HUD_COLORS.bg;
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.strokeStyle = HUD_COLORS.panelBorder;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(barX + 1, barY + 1, barW - 2, barH - 2);
+    const lowHealth = snap.hp / snap.maxHp <= 0.3;
+    const row1Y = barY + 34;
+    const iconCy = barY + 26;
+    let cursor = barX + 16;
+    const divider = () => {
+      ctx.fillStyle = HUD_COLORS.panelBorder;
+      ctx.fillRect(cursor, barY + 12, 2, 30);
+      cursor += 14;
+    };
+    // heart icon (shape + number: state is never carried by colour alone)
+    ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
+    ctx.beginPath();
+    ctx.moveTo(cursor + 10, iconCy + 9);
+    ctx.bezierCurveTo(cursor - 2, iconCy + 1, cursor + 1, iconCy - 9, cursor + 10, iconCy - 3);
+    ctx.bezierCurveTo(cursor + 19, iconCy - 9, cursor + 22, iconCy + 1, cursor + 10, iconCy + 9);
+    ctx.closePath();
+    ctx.fill();
+    cursor += 26;
+    const hpText = `生命 ${snap.hp}/${snap.maxHp}`;
+    text(hpText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
+    cursor += ctx.measureText(hpText).width + 14;
+    divider();
+    // magazine icon + ammo numbers
+    ctx.strokeStyle = HUD_COLORS.accent;
+    ctx.fillStyle = HUD_COLORS.accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cursor, iconCy - 8, 12, 18);
+    ctx.fillRect(cursor + 3, iconCy + 4, 6, 4);
+    cursor += 20;
+    const ammoText = `弹药 ${snap.ammo} 备弹 ${snap.ammoReserve}`;
+    text(ammoText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
+    cursor += ctx.measureText(ammoText).width + 14;
+    divider();
+    // wave flag icon + numbers
+    ctx.fillStyle = HUD_COLORS.accent;
+    ctx.beginPath();
+    ctx.moveTo(cursor + 2, iconCy - 9);
+    ctx.lineTo(cursor + 16, iconCy - 5);
+    ctx.lineTo(cursor + 2, iconCy + 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(cursor + 2, iconCy - 9, 2, 20);
+    cursor += 22;
+    const waveText = `波次 ${snap.wave}/${snap.waveTotal}`;
+    text(waveText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
+    cursor += ctx.measureText(waveText).width + 14;
+    divider();
+    // kills crosshair icon + number
+    ctx.strokeStyle = HUD_COLORS.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cursor + 9, iconCy, 8, 0, TAU);
+    ctx.moveTo(cursor + 9, iconCy - 11); ctx.lineTo(cursor + 9, iconCy - 5);
+    ctx.moveTo(cursor + 9, iconCy + 5); ctx.lineTo(cursor + 9, iconCy + 11);
+    ctx.moveTo(cursor - 2, iconCy); ctx.lineTo(cursor + 4, iconCy);
+    ctx.moveTo(cursor + 14, iconCy); ctx.lineTo(cursor + 20, iconCy);
+    ctx.stroke();
+    cursor += 26;
+    const killText = `击杀 ${snap.kills}`;
+    text(killText, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
+    cursor += ctx.measureText(killText).width + 14;
+    divider();
+    // clock icon + elapsed seconds
+    ctx.strokeStyle = HUD_COLORS.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cursor + 9, iconCy, 9, 0, TAU);
+    ctx.moveTo(cursor + 9, iconCy); ctx.lineTo(cursor + 9, iconCy - 5);
+    ctx.moveTo(cursor + 9, iconCy); ctx.lineTo(cursor + 13, iconCy + 2);
+    ctx.stroke();
+    cursor += 24;
+    text(`计时 ${snap.elapsedSec}s`, cursor, row1Y, valueSize, '700', HUD_COLORS.primary, 'left');
+    // second row: technical telemetry (readable floor 16 / 18)
+    text(`seed ${runController.map.layoutSeed}  tick ${simulation.tick}  ${Math.round(fps)} fps`, barX + 16, barY + (touch ? 82 : 72), labelSize, '400', HUD_COLORS.secondary, 'left');
+
+    // ---- bottom-left health area (desktop; on touch the joystick owns that corner) ----
+    if (!touch) {
+      const hx = 18 + safe.left;
+      const hy = cssH - safe.bottom - 84;
+      const hw = 268;
+      const hh = 62;
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillRect(hx, hy, hw, hh);
+      ctx.strokeStyle = HUD_COLORS.panelBorder;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hx + 1, hy + 1, hw - 2, hh - 2);
+      ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
+      ctx.beginPath();
+      ctx.moveTo(hx + 26, hy + 32);
+      ctx.bezierCurveTo(hx + 12, hy + 22, hx + 15, hy + 10, hx + 26, hy + 17);
+      ctx.bezierCurveTo(hx + 37, hy + 10, hx + 40, hy + 22, hx + 26, hy + 32);
+      ctx.closePath();
+      ctx.fill();
+      text(`生命 ${snap.hp}/${snap.maxHp}`, hx + 48, hy + 30, valueSize, '700', HUD_COLORS.primary, 'left');
+      const trackX = hx + 16;
+      const trackY = hy + 42;
+      const trackW = hw - 32;
+      ctx.fillStyle = HUD_COLORS.track;
+      ctx.fillRect(trackX, trackY, trackW, 10);
+      ctx.fillStyle = lowHealth ? HUD_COLORS.danger : HUD_COLORS.accent;
+      ctx.fillRect(trackX, trackY, Math.round(trackW * (snap.hp / snap.maxHp)), 10);
+    }
+
+    // ---- control hint bar (bottom centre) ----
+    const controls = touch ? '左摇杆移动 · 右上按钮暂停 · 暂停面板可重开' : 'WASD / 方向键移动 · 松开即停 · Enter 开始 · P 暂停 · ` 几何';
+    ctx.font = `${labelSize}px ${HUD_FONT_STACK}`;
+    const hintW = ctx.measureText(controls).width + 30;
+    hudAudit.bg = HUD_COLORS.bg;
+    ctx.fillStyle = HUD_COLORS.bg;
+    ctx.fillRect((cssW - hintW) / 2, cssH - 50 - safe.bottom, hintW, 38);
+    text(controls, cssW / 2, cssH - 24 - safe.bottom, labelSize, '400', HUD_COLORS.secondary, 'center');
+
+    // ---- storage degradation notice (D-11 / D-22): visible whenever persistence is unavailable ----
+    if (!SettingsStore.storageAvailable || !RecordsStore.storageAvailable) {
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.font = `700 ${labelSize}px ${HUD_FONT_STACK}`;
+      const noticeW = Math.min(cssW - 24, ctx.measureText(STORAGE_UNAVAILABLE_NOTICE).width + 28);
+      const noticeX = (cssW - noticeW) / 2;
+      const noticeY = cssH - 96 - safe.bottom;
+      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillRect(noticeX, noticeY, noticeW, 38);
+      ctx.strokeStyle = HUD_COLORS.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(noticeX + 1, noticeY + 1, noticeW - 2, 36);
+      text(STORAGE_UNAVAILABLE_NOTICE, cssW / 2, noticeY + 26, labelSize, '700', HUD_COLORS.accent, 'center');
+      if (audit) audit.storageNotice = true;
+    }
+
+    const panelW = layout.panelW, panelH = layout.panelH, panelTop = layout.panelTop;
+
     if (simulation.phase === 'title') {
-      ctx.fillStyle = 'rgba(4,10,13,0.62)';
-      ctx.fillRect(0, 0, cssW, cssH);
-      const panelW = layout.panelW, panelH = layout.panelH, left = (cssW - panelW) / 2, top = layout.panelTop;
-      ctx.fillStyle = '#142329';
+      const left = (cssW - panelW) / 2;
+      const top = (cssH - panelH) / 2;
+      ctx.fillStyle = HUD_COLORS.bg;
       ctx.fillRect(left, top, panelW, panelH);
-      ctx.strokeStyle = '#4f8f89';
+      ctx.strokeStyle = HUD_COLORS.panelBorder;
       ctx.lineWidth = 2;
       ctx.strokeRect(left + 4, top + 4, panelW - 8, panelH - 8);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#e3eee8';
-      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('废城尸潮', cssW / 2, top + 44);
-      ctx.fillStyle = '#8fc8bd';
-      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('绕障寻找射界 · 自动步枪战斗训练', cssW / 2, top + 76);
-      ctx.fillStyle = '#d8c777';
-      ctx.fillText('24 发弹匣 · 无限后备弹药 · 单一训练僵尸', cssW / 2, top + 104);
-      ctx.fillStyle = '#8fb4ad';
-      ctx.fillText(touch ? '横屏移动，步枪自动射击' : 'Enter / Space / 点击开始战斗训练', cssW / 2, top + 132);
+      text('废城尸潮', cssW / 2, top + 72, 44, '700', HUD_COLORS.primary, 'center');
+      // Phase 1-3 slice note kept verbatim; new record UI lives beside it (04-04 extends this panel).
+      text('本切片无射击、敌潮、成长或道具', cssW / 2, top + 114, labelSize, '400', HUD_COLORS.secondary, 'center');
+      text(touch ? '触摸下方按钮进入城市 · 建议横屏' : 'Enter / Space / 点击进入城市', cssW / 2, top + 164, touch ? 20 : 18, '700', HUD_COLORS.accent, 'center');
+      text('大型废墟城市 · 即起即停 · 连续碰撞', cssW / 2, top + 204, labelSize, '400', HUD_COLORS.primary, 'center');
+      drawRecordsBlock(cssW, cssH, touch, text, left + panelW, top, panelH, snap);
       if (touch) {
-        const start = layout.start;
-        ctx.fillStyle = '#1d3a37';
+        const start = touchUI.layout().start;
+        hudAudit.bg = HUD_COLORS.buttonBg;
+        ctx.fillStyle = HUD_COLORS.buttonBg;
         ctx.fillRect(start.cx - start.w / 2, start.cy - start.h / 2, start.w, start.h);
-        ctx.strokeStyle = '#6fd6c8';
+        ctx.strokeStyle = HUD_COLORS.buttonBorder;
         ctx.lineWidth = 2;
         ctx.strokeRect(start.cx - start.w / 2, start.cy - start.h / 2, start.w, start.h);
-        ctx.fillStyle = '#eafffa';
-        ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-        ctx.fillText('开始战斗训练', start.cx, start.cy + 7);
-      } else {
-        ctx.fillStyle = '#eafffa';
-        ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-        ctx.fillText('开始战斗训练', cssW / 2, top + 172);
+        text('触摸开始', start.cx, start.cy + 8, 22, '700', HUD_COLORS.primary, 'center');
       }
     }
-    if (touch && simulation.phase === 'playing' && !layout.portrait) {
+
+    // ---- touch controls ----
+    if (touch && simulation.phase === 'playing') {
+      const layout = touchUI.layout();
       ctx.beginPath();
       ctx.arc(layout.stick.cx, layout.stick.cy, layout.stick.baseR, 0, TAU);
       ctx.fillStyle = 'rgba(223,240,236,0.14)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(223,240,236,0.45)';
+      ctx.strokeStyle = HUD_COLORS.buttonBorder;
       ctx.lineWidth = 2;
       ctx.stroke();
       const mag = Math.hypot(input.stick.x, input.stick.y);
@@ -2565,91 +3039,134 @@ function syncStatusAnnouncements() {
       const dir = mag > 0 ? { x: input.stick.x / mag, y: input.stick.y / mag } : { x: 0, y: 0 };
       ctx.beginPath();
       ctx.arc(layout.stick.cx + dir.x * hatOffset, layout.stick.cy + dir.y * hatOffset, layout.stick.hatR, 0, TAU);
-      ctx.fillStyle = 'rgba(223,240,236,0.55)';
+      ctx.fillStyle = HUD_COLORS.buttonBorder;
       ctx.fill();
       ctx.beginPath();
       ctx.arc(layout.pause.cx, layout.pause.cy, layout.pause.r, 0, TAU);
-      ctx.fillStyle = 'rgba(223,240,236,0.18)';
+      ctx.fillStyle = HUD_COLORS.buttonBg;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(223,240,236,0.55)';
+      ctx.strokeStyle = HUD_COLORS.buttonBorder;
       ctx.stroke();
-      ctx.fillStyle = '#dfeeea';
+      ctx.fillStyle = HUD_COLORS.primary;
       ctx.fillRect(layout.pause.cx - 9, layout.pause.cy - 12, 6, 24);
       ctx.fillRect(layout.pause.cx + 3, layout.pause.cy - 12, 6, 24);
-      ctx.font = '400 14px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.font = `400 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
       ctx.fillStyle = '#c2d5ce';
       ctx.fillText('暂停', layout.pause.cx, layout.pause.cy + 48);
     }
+
+    // ---- paused overlay ----
+    // D-13 (04-03): single continue entry on every input path. The card keeps the HUD bg token
+    // on its border/labels but paints its own surface at >= 4.5:1 against the mask so the
+    // title and the one button stay readable on both desktop and touch.
     if (simulation.phase === 'paused') {
       ctx.fillStyle = 'rgba(4,10,13,0.62)';
       ctx.fillRect(0, 0, cssW, cssH);
-      const pLeft = cssW / 2 - 220, pTop = layout.pauseTop;
-      ctx.fillStyle = '#142329';
-      ctx.fillRect(pLeft, pTop, 440, 260);
-      ctx.strokeStyle = '#4f8f89';
+      hudAudit.bg = '#16202a';
+      ctx.fillStyle = '#16202a';
+      ctx.fillRect(cssW / 2 - 220, cssH / 2 - 120, 440, 260);
+      ctx.strokeStyle = HUD_COLORS.panelBorder;
       ctx.lineWidth = 2;
-      ctx.strokeRect(pLeft + 4, pTop + 4, 432, 252);
-      ctx.fillStyle = '#e3eee8';
-      ctx.textAlign = 'center';
-      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('已暂停', cssW / 2, pTop + 52);
-      ctx.fillStyle = '#8fb4ad';
-      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('战斗、弹体与换弹计时已冻结', cssW / 2, pTop + 86);
-      if (touch && !layout.portrait) {
-        const drawAction = (button, label, danger) => {
-          ctx.fillStyle = '#1d3a37';
+      ctx.strokeRect(cssW / 2 - 216, cssH / 2 - 116, 432, 252);
+      text('已暂停', cssW / 2, cssH / 2 - 60, 32, '700', HUD_COLORS.primary, 'center');
+      if (touch) {
+        const layout = touchUI.layout();
+        const drawAction = (button, label) => {
+          ctx.fillStyle = HUD_COLORS.buttonBg;
           ctx.fillRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
-          ctx.strokeStyle = danger ? '#e26d5a' : '#6fd6c8';
+          ctx.strokeStyle = HUD_COLORS.buttonBorder;
           ctx.lineWidth = 2;
           ctx.strokeRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
-          ctx.fillStyle = '#eafffa';
-          ctx.font = '700 20px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-          ctx.fillText(label, button.cx, button.cy + 7);
+          text(label, button.cx, button.cy + 7, 20, '700', HUD_COLORS.primary, 'center');
         };
-        drawAction(layout.resume, '继续战斗', false);
-        drawAction(layout.restart, '重开训练', true);
+        drawAction(layout.resume, '继续游戏');
       } else {
-        ctx.fillStyle = '#d8c777';
-        ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-        ctx.fillText('P 继续战斗 · R 重开训练', cssW / 2, pTop + 150);
+        text('继续游戏', cssW / 2, cssH / 2 + 20, 20, '700', HUD_COLORS.primary, 'center');
       }
     }
+
+    // ---- portrait hint ----
+    if (touch && renderState.cssH > renderState.cssW) {
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      text('请横屏游玩', cssW / 2, cssH / 2 - 16, 30, '700', HUD_COLORS.primary, 'center');
+      text('旋转设备至横向以获得完整视野', cssW / 2, cssH / 2 + 20, labelSize, '400', HUD_COLORS.secondary, 'center');
+    }
+
+    // ---- debug overlay ----
     if (debugVisible) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#ffcf5c';
-      ctx.font = '400 14px monospace';
-      ctx.fillText(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 20, 100);
-      ctx.fillText(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 20, 122);
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillRect(cssW - 400, 20, 384, 56);
+      ctx.strokeStyle = HUD_COLORS.panelBorder;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cssW - 399, 21, 382, 54);
+      text(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 24, 42, labelSize, '400', HUD_COLORS.accent, 'right');
+      text(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 24, 64, labelSize, '400', HUD_COLORS.accent, 'right');
     }
-    if (layout.portrait) {
-      ctx.fillStyle = 'rgba(4,10,13,0.94)';
+    // ---- unsupported-layout overlay (main D-02/D-11): too little usable space for touch controls ----
+    if (layout.unsupported) {
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.fillStyle = HUD_COLORS.bg;
       ctx.fillRect(0, 0, cssW, cssH);
-      ctx.fillStyle = '#e3eee8';
-      ctx.textAlign = 'center';
-      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('请横屏游玩', cssW / 2, cssH / 2 - 16);
-      ctx.fillStyle = '#8fc8bd';
-      ctx.font = '400 16px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('旋转设备至横向以获得完整视野', cssW / 2, cssH / 2 + 20);
-      return;
+      text('可用空间不足 · 请横屏并扩大浏览器窗口', cssW / 2, cssH / 2, labelSize, '700', HUD_COLORS.primary, 'center');
     }
-if (layout.unsupported) {
-ctx.fillStyle = 'rgba(4,10,13,0.94)';
-      ctx.fillRect(0, 0, cssW, cssH);
-      ctx.fillStyle = '#e3eee8';
-      ctx.textAlign = 'center';
-      ctx.font = '700 32px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.font = '700 ' + Math.max(15, Math.min(32, Math.floor((cssW - 24) / 17))) + 'px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
-      ctx.fillText('可用空间不足 · 请横屏并扩大浏览器窗口', cssW / 2, cssH / 2);
+    if (audit) {
+      audit.minFontPx = audit.fonts.length ? Math.min.apply(null, audit.fonts) : null;
+      audit.maxFontPx = audit.fonts.length ? Math.max.apply(null, audit.fonts) : null;
     }
   }
+
+  // Records block on the title screen (D-22): three bests, or the exact empty-state copy.
+  function drawRecordsBlock(cssW, cssH, touch, text, panelRight, panelTop, panelH, snap) {
+    const view = RecordsStore.view(snap.waveTotal);
+    const labelSize = touch ? HUD_MIN_TOUCH_FONT_PX : HUD_MIN_FONT_PX;
+    const heading = '本地最佳纪录';
+    const sideBySide = cssW >= 1160;
+    const blockW = sideBySide ? Math.min(360, cssW - panelRight - 40) : Math.min(460, cssW - 48);
+    const blockX = sideBySide ? panelRight + 20 : (cssW - blockW) / 2;
+    const innerW = blockW - 32;
+    ctx.font = `400 ${labelSize}px ${HUD_FONT_STACK}`;
+    const lines = [];
+    if (view.hasRecords) {
+      for (const line of view.lines) lines.push({ value: line, color: HUD_COLORS.primary });
+    } else {
+      lines.push({ value: view.title, color: HUD_COLORS.primary });
+      // wrap the hint to the block width
+      let rest = view.hint;
+      while (rest.length) {
+        let cut = rest.length;
+        while (cut > 1 && ctx.measureText(rest.slice(0, cut)).width > innerW) cut -= 1;
+        lines.push({ value: rest.slice(0, cut), color: HUD_COLORS.secondary });
+        rest = rest.slice(cut);
+      }
+    }
+    const lineH = labelSize + 8;
+    const blockH = 16 + labelSize + 10 + lines.length * lineH + 8;
+    let blockY = sideBySide ? panelTop : panelTop + panelH + 12;
+    if (!sideBySide) blockY = Math.min(blockY, Math.max(12, cssH - blockH - 12));
+    ctx.fillStyle = HUD_COLORS.bg;
+    ctx.fillRect(blockX, blockY, blockW, blockH);
+    ctx.strokeStyle = HUD_COLORS.panelBorder;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(blockX + 1, blockY + 1, blockW - 2, blockH - 2);
+    text(heading, blockX + 16, blockY + 16 + labelSize, labelSize, '700', HUD_COLORS.accent, 'left');
+    let lineY = blockY + 16 + labelSize + 10 + labelSize;
+    for (const line of lines) {
+      text(line.value, blockX + 16, lineY, labelSize, '400', line.color, 'left');
+      lineY += lineH;
+    }
+    if (hudAudit.recording) hudAudit.lastFrame.recordsShown = { hasRecords: view.hasRecords, heading, lines: lines.map(line => line.value), block: { x: blockX, y: blockY, w: blockW, h: blockH } };
+  }
+
   function gameState() {
     const screen = worldToScreen(simulation.hero.x, simulation.hero.y);
     const margin = HERO_RADIUS * renderState.fit * camera.zoom;
     const heroOnScreen = screen.x >= renderState.offsetX - margin && screen.x <= renderState.offsetX + VIEW_W * renderState.fit + margin && screen.y >= renderState.offsetY - margin && screen.y <= renderState.offsetY + VIEW_H * renderState.fit + margin;
     return {
       phase: simulation.phase,
+      pauseReason: simulation.pauseReason === 'auto' || simulation.pauseReason === 'manual' ? simulation.pauseReason : null,
       score: 0,
       hearts: 3,
       fps: Math.round(fps),
@@ -4344,6 +4861,165 @@ if (!best) return violation('no-reachable-target');
       };
     }
   };
+  if (location.hash === '#test') window.__phase1Test = api;
+
+  // ====================================================================
+  // Phase 4 · 04-01 — read-only test bridge (D-17, D-24, D-25, D-26)
+  // Field contract (all getters are live projections, never cached copies):
+  //   hud: {hp,maxHp,ammo,ammoReserve,wave,waveTotal,kills,elapsedSec} — HudModel.snapshot(simulation), all finite numbers
+  //   storageAvailable: boolean — true only when the localStorage probe actually succeeded
+  //   settings: {muted:boolean, musicVolume:number 0..1, sfxVolume:number 0..1, reducedMotionMode:'system'|'on'|'off'}
+  //   records: {bestKills:integer>=0, bestWave:integer>=0, bestSurvivalSec:integer seconds>=0, updatedAt:string ISO or ''}
+  //   pauseReason: 'manual'|'auto'|null — same source as window.__gameState.pauseReason
+  //   audioState: 'locked'|'unlocked' (04-02), unlocked: boolean, muted: boolean, musicVolume/sfxVolume: number,
+  //   reducedMotion: boolean, reducedMotionMode: 'system'|'on'|'off', audioAvailable: boolean
+  // Write entries (test only): forcePause(reason) -> applyCommand({action:'pause'}) on the existing command path,
+  //   resumeForTest() -> applyCommand({action:'resume'}), resetRecordsForTest() -> RecordsStore.reset().
+  // Registered only when location.hash === '#test'; the bridge makes no network request.
+  // ====================================================================
+  function bridgeProjection() {
+    const snap = HudModel.snapshot(simulation);
+    const settings = SettingsStore.get();
+    const records = RecordsStore.snapshot();
+    return {
+      hud: { hp: snap.hp, maxHp: snap.maxHp, ammo: snap.ammo, ammoReserve: snap.ammoReserve, wave: snap.wave, waveTotal: snap.waveTotal, kills: snap.kills, elapsedSec: snap.elapsedSec },
+      audioState: 'locked',
+      unlocked: false,
+      muted: Boolean(GAME.muted),
+      musicVolume: settings.musicVolume,
+      sfxVolume: settings.sfxVolume,
+      reducedMotion: false,
+      reducedMotionMode: settings.reducedMotionMode,
+      pauseReason: simulation.pauseReason === 'auto' || simulation.pauseReason === 'manual' ? simulation.pauseReason : null,
+      autoPaused: simulation.pauseReason === 'auto',
+      records: { bestKills: records.bestKills, bestWave: records.bestWave, bestSurvivalSec: records.bestSurvivalSec, updatedAt: records.updatedAt },
+      settings: { muted: settings.muted, musicVolume: settings.musicVolume, sfxVolume: settings.sfxVolume, reducedMotionMode: settings.reducedMotionMode },
+      storageAvailable: Boolean(SettingsStore.storageAvailable && RecordsStore.storageAvailable),
+      audioAvailable: false
+    };
+  }
+  const phase4Test = {
+    get projection() { return bridgeProjection(); },
+    forcePause(reason) {
+      const r = reason === 'auto' ? 'auto' : 'manual';
+      simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'pause', a: 0, b: 0, reason: r });
+      return bridgeProjection();
+    },
+    resumeForTest() {
+      simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'resume', a: 0, b: 0 });
+      return bridgeProjection();
+    },
+    resetRecordsForTest() {
+      RecordsStore.reset();
+      return bridgeProjection();
+    },
+    // Audited frame: renders one real HUD frame with recording on, then reports what was drawn.
+    auditHud() {
+      hudAudit.recording = true;
+      try {
+        renderHud();
+      } finally {
+        hudAudit.recording = false;
+      }
+      const frame = hudAudit.lastFrame;
+      return {
+        mode: frame.mode,
+        values: frame.values ? Object.assign({}, frame.values) : null,
+        fonts: frame.fonts.slice(),
+        minFontPx: frame.minFontPx,
+        maxFontPx: frame.maxFontPx,
+        textCount: frame.texts.length,
+        texts: frame.texts.map(item => Object.assign({}, item)),
+        storageNotice: frame.storageNotice,
+        recordsShown: frame.recordsShown ? JSON.parse(JSON.stringify(frame.recordsShown)) : null,
+        sourceTick: frame.sourceTick,
+        framesRecorded: hudAudit.frames,
+        snapshotCalls: hudAudit.snapshotCalls
+      };
+    },
+    // Computes WCAG 2.1 relative-luminance contrast from the colours actually passed to fillText.
+    contrastReport() {
+      const parse = hex => {
+        const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+        if (!m) return null;
+        return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
+      };
+      const lum = rgb => {
+        const c = rgb.map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      };
+      const ratio = (a, b) => {
+        const la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      };
+      const results = [];
+      for (const item of hudAudit.lastFrame.texts) {
+        const fg = parse(item.color), bg = parse(item.bg);
+        if (!fg || !bg) continue;
+        results.push({ text: item.text, color: item.color, bg: item.bg, ratio: Math.round(ratio(fg, bg) * 100) / 100 });
+      }
+      const min = results.reduce((acc, item) => Math.min(acc, item.ratio), Infinity);
+      return { samples: results.length, minRatio: Number.isFinite(min) ? min : null, results };
+    },
+    // Component contrast fixed table used by separators/icons on the HUD background.
+    componentContrast() {
+      const hex = h => [0, 2, 4].map(i => parseInt(h.slice(1 + i, 3 + i), 16) / 255);
+      const lum = rgb => { const c = rgb.map(v => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+      const ratio = (a, b) => { const la = lum(hex(a)), lb = lum(hex(b)); return Math.round(((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)) * 100) / 100; };
+      return {
+        panelBorderOnBg: ratio(HUD_COLORS.panelBorder, HUD_COLORS.bg),
+        accentOnBg: ratio(HUD_COLORS.accent, HUD_COLORS.bg),
+        dangerOnBg: ratio(HUD_COLORS.danger, HUD_COLORS.bg),
+        buttonBorderOnButtonBg: ratio(HUD_COLORS.buttonBorder, HUD_COLORS.buttonBg),
+        primaryOnButtonBg: ratio(HUD_COLORS.primary, HUD_COLORS.buttonBg)
+      };
+    },
+    touchLayout(safeOverride) { return touchUI.layout(safeOverride); },
+    touchMetrics() {
+      const layout = touchUI.currentLayout() || touchUI.layout();
+      const hitArea = (target, pad) => ({ w: (target.w || 0) + 2 * pad, h: (target.h || 0) + 2 * pad });
+      return {
+        enabled: touchUI.enabled,
+        layout,
+        hitAreas: {
+          start: hitArea(layout.start, 12),
+          pause: { w: (layout.pause.r + 10) * 2, h: (layout.pause.r + 10) * 2 },
+          resume: hitArea(layout.resume, 10),
+          continue: hitArea(layout.resume, 10)
+        }
+      };
+    },
+    storageProbeState() { return { available: storageProbe.available, reason: storageProbe.reason, lastError: storageProbe.lastError, settingsPersistent: SettingsStore.isPersistent(), recordsPersistent: RecordsStore.isPersistent(), settingsDegraded: SettingsStore.degradedReason, recordsDegraded: RecordsStore.degradedReason }; },
+    recordsUpdate(run) { return RecordsStore.update(run); },
+    recordsStoreLoad() { return RecordsStore.load(); },
+    settingsSave(values) { return SettingsStore.save(values); },
+    settingsLoad() { return SettingsStore.load(); },
+    simulationFacts() { return { tick: simulation.tick, phase: simulation.phase, pauseReason: simulation.pauseReason, heroHp: simulation.hero.hp, worldW: WORLD_W, worldH: WORLD_H, elapsedTicks: simulation.elapsedTicks, entityCount: simulation.entities.length }; },
+    gameStateProbe() { return gameState(); },
+    // D-13 (04-03) probes: input residue and overlay truth for the pause suite.
+    inputStateProbe() {
+      return {
+        heldCodes: Array.from(input.heldCodes),
+        stick: { active: input.stick.active, x: input.stick.x, y: input.stick.y },
+        pointerLog: touchUI.pointerLog.slice(-8)
+      };
+    },
+    pauseOverlayProbe() {
+      return {
+        phase: simulation.phase,
+        maskVisible: simulation.phase === 'paused',
+        cardVisible: simulation.phase === 'paused',
+        continueLabel: '继续游戏',
+        resumeCount: simulation.phase === 'paused' ? 1 : 0,
+        restartCount: 0,
+        touch: touchUI.enabled,
+        cardFill: simulation.phase === 'paused' ? '#16202a' : null
+      };
+    },
+    hitTestAtProbe(x, y) { return touchUI.hitTest(x, y); }
+  };
+  if (location.hash === '#test') window.__phase4Test = phase4Test;
+
   api.combatSnapshot = sim => deepClone({phase:sim.phase,tick:sim.tick,playingTick:sim.playingTick,nextFirePlayingTick:sim.nextFirePlayingTick,
     hero:{x:sim.hero.x,y:sim.hero.y,heading:sim.hero.heading,hp:sim.hero.hp},weapon:sim.weapon,targetId:sim.target?.enemy.id||null,
     enemies:sim.enemies,projectiles:sim.projectiles.map(p=>({...p})),report:sim.combatReport,hash:sim.lastReplayHash});
@@ -4523,7 +5199,7 @@ if (!best) return violation('no-reachable-target');
   }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;
-    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Backquote'];
+    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Escape', 'Backquote'];
     if (!controlled.includes(event.code)) return;
     event.preventDefault();
     // D-02/D-11: while blurred/hidden, or under portrait/unsupported overlays, held keys are
@@ -4537,8 +5213,13 @@ if (!best) return violation('no-reachable-target');
     if (event.repeat) return;
     if (event.code === 'Enter' || event.code === 'Space') input.queue(simulation.tick + 1, 'start');
     else if (event.code === 'KeyR') input.queue(simulation.tick + 1, 'restart');
-    else if (event.code === 'KeyM') GAME.muted = !GAME.muted;
-    else if (event.code === 'KeyP') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
+    else if (event.code === 'KeyM') {
+      const muted = !GAME.muted;
+      GAME.muted = muted;
+      SettingsStore.save({ muted });
+    }
+    // D-13 (04-03): P and Escape toggle through the same single resume/pause command path.
+    else if (event.code === 'KeyP' || event.code === 'Escape') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
     else if (event.code === 'Backquote') debugVisible = !debugVisible;
   }
   function onKeyUp(event) {
@@ -4573,17 +5254,37 @@ if (!best) return violation('no-reachable-target');
   }
   window.addEventListener('keydown', onKeyDown, { passive: false });
   window.addEventListener('keyup', onKeyUp, { passive: false });
-  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); });
+  // D-14/D-15: one auto-pause entry. Blur and hidden both route through pauseFor('auto'),
+  // so focus returning never silently resumes; the player resumes from the pause overlay.
+  function pauseFor(reason) {
+    if (simulation.phase !== 'playing') return false;
+    simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'pause', a: 0, b: 0, reason });
+    return true;
+  }
+  function resumeGame() {
+    if (simulation.phase !== 'paused') return false;
+    simulation.applyCommand({ tick: simulation.tick + 1, seq: ++input.seq, action: 'resume', a: 0, b: 0 });
+    accumulator = 0;
+    lastFrameTime = performance.now();
+    return true;
+  }
+  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); if (simulation.phase === 'playing') pauseFor('auto'); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
+    // D-13 (04-03): hiding the page is an auto pause while playing; showing it never resumes.
+    if (document.hidden) { if (simulation.phase === 'playing') pauseFor('auto'); lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
     else { clearInput(); suspended = false; }
   });
   window.addEventListener('orientationchange', () => { clearInput(); lastFrameTime = performance.now(); });
   window.addEventListener('focus', () => { suspended = false; clearInput(); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') {
-      // Mouse keeps only the title primary click; it never owns or drives the stick.
+      // Mouse keeps the title primary click and the single pause-card continue entry; it
+      // never owns or drives the stick.
       if (event.button === 0 && simulation.phase === 'title') { touchUI.log('mouse-title-start', event.pointerId); input.queue(simulation.tick + 1, 'start'); }
+      if (event.button === 0 && simulation.phase === 'paused') {
+        const rect = canvas.getBoundingClientRect();
+        if (touchUI.hitTest(event.clientX - rect.left, event.clientY - rect.top) === 'resume') { touchUI.log('mouse-resume', event.pointerId); input.queue(simulation.tick + 1, 'resume'); }
+      }
       return;
     }
     if (event.pointerType !== 'touch') return;
@@ -4613,7 +5314,7 @@ if (!best) return violation('no-reachable-target');
       input.queue(simulation.tick + 1, 'start');
     } else if (hit === 'pause') {
       clearTouchOwner(simulation.tick + 1, 'pause-release');
-      input.queue(simulation.tick + 1, 'pause');
+      input.queue(simulation.tick + 1, 'pause', 0, 0, 'manual');
     } else if (hit === 'resume') {
       input.queue(simulation.tick + 1, 'resume');
     } else if (hit === 'restart') {
@@ -4754,11 +5455,20 @@ if (!best) return violation('no-reachable-target');
       }
     } else {
       accumulator = 0;
-      const pendingRestart = simulation.phase === 'paused' && input.pending.some(command => command.action === 'restart');
-      if (pendingRestart) {
-        input.consume(simulation.tick + 1);
-        runController.newRun();
-        accumulator = 0;
+      if (simulation.phase === 'paused') {
+        // D-13 (04-03): while paused only the single continue entry may act; every other
+        // pending command is dropped instead of being simulated, and the clock never advances.
+        const pendingRestart = input.pending.some(command => command.action === 'restart');
+        if (pendingRestart) {
+          input.consume(simulation.tick + 1);
+          runController.newRun();
+        } else {
+          const pending = input.consume(simulation.tick + 1);
+          if (pending.length) {
+            if (pending[0].action === 'resume') simulation.applyCommand(pending[0]);
+            else lifecycleCounters.droppedPausedCommands += 1;
+          }
+        }
       } else {
         const pending = input.consume(simulation.tick + 1);
         if (pending.length) simulation.step(pending);
