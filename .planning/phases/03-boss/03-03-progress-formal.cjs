@@ -31,8 +31,54 @@ const sum=b=>createHash('sha256').update(b).digest('hex'), report={suite:'progre
   group('pending-fifo',ck=>{const s=make(),r=make();const run=q=>{A.grantXp(q,132);let v=[view(q)];for(let i=0;i<3;i++){pick(q,0);v.push(view(q));}return v;};const a=run(s),b=run(r);ck('one-grant-and-three-fresh-tickets',equal(a.map(x=>x.pending),[3,2,1,0])&&equal(a.map(x=>x.seq),[1,2,3,3])&&a.every(x=>x.level===4&&x.xp===0&&x.next===84)&&a.slice(0,3).every(x=>x.phase==='levelup'&&x.choices.length===3)&&a[3].phase==='playing'&&a[3].choices.length===0,{a});ck('whole-offer-replay-and-selected-delta',equal(a,b)&&a.slice(0,3).every((x,i)=>(a[i+1].levels[x.choices[0].id]||0)===(x.levels[x.choices[0].id]||0)+1),{a,b});});
   group('choices-deterministic',ck=>{const draw=seed=>{const s=make({runSeed:seed});A.grantXp(s,132);const v=[];for(let i=0;i<3;i++){v.push(view(s).choices);pick(s,0);}return v;};const a=draw(34),b=draw(34),others=[35,36,37].map(draw);ck('multiple-ticket-seed-replay',equal(a,b)&&a.length===3&&a.every(v=>v.length===3)&&others.some(v=>!equal(a,v)),{a,b,others});});
   group('choices-legal',ck=>{const invalid=[-1,3,1.8,99,NaN,null,'0',undefined].map(a=>{const s=make();A.grantXp(s,24);const before=view(s);pick(s,a);const after=view(s);return {input:String(a),before,after};});ck('invalid-including-missing-index-no-consume',invalid.every(({before,after})=>equal({...before,tick:after.tick},after)),invalid);const s=make();for(const [k,v] of Object.entries(limits))s.progress.levels[k]=v;s.progress.levels.bounce=2;s.progress.levels.pierce=2;A.grantXp(s,24);ck('no-two-card-offer-required-three-or-empty',s.progress.choices.length===3||(s.phase==='playing'&&s.progress.choices.length===0&&s.progress.pendingLevelUps===0),view(s));const empty=make();Object.assign(empty.progress.levels,limits);A.grantXp(empty,24);ck('fully-exhausted-pool-clears-ticket',empty.phase==='playing'&&empty.progress.pendingLevelUps===0&&empty.progress.choices.length===0,view(empty));const legal=[0,1,2].map(i=>{const q=make();A.grantXp(q,24);const c=q.progress.choices[i];pick(q,i);return {i,c,after:view(q)};});ck('all-three-valid-indices-select-own-card',legal.every(x=>x.c&&x.after.pending===0&&x.after.levels[x.c.id]===1),legal);});
-  group('basic-stats-real',ck=>{for(const [id,n] of Object.entries(limits).slice(0,5)){const trace=[0,n].map(v=>{const s=make();Object.assign(s.progress.levels,{[id]:v});const cap=s.hero.maxHp;const p=target(s,1360);const before=p.hp;let fire=[],reload=null,done=null;for(let i=0;i<305;i++){steps(s,1);if(s.combatReport.shots.at(-1)?.tick===s.playingTick)fire.push(s.playingTick);if(s.weapon.reloading&&!reload)reload=[s.playingTick,s.weapon.reloadTicksRemaining,s.weapon.ammoInMagazine];if(reload&&!s.weapon.reloading&&!done)done=[s.playingTick,s.weapon.ammoInMagazine];}const move=make();move.progress.levels[id]=v;cmd(move,'move',{a:1,b:0});const capRun=make();const route=id==='maxHp'&&v?earn(capRun,id,1):[];return {v,fire,reload,done,firstDamage:before-s.combatReport.hits[0]?.hp,move:move.hero.x-1200,cap,capReal:capRun.hero.maxHp,route};});const [a,b]=trace;const pass={damage:a.firstDamage===25&&b.firstDamage===50,fireRate:a.fire[1]-a.fire[0]===8&&b.fire[1]-b.fire[0]===3,reload:a.reload?.[1]===96&&b.reload?.[1]===48&&a.reload?.[2]===0&&b.reload?.[2]===0&&a.done?.[0]-a.reload?.[0]===96&&b.done?.[0]-b.reload?.[0]===48,moveSpeed:eps(b.move-a.move,32*A.constants.FIXED_DT),maxHp:a.capReal===100&&b.capReal===120&&b.route.includes(id)};ck(id,pass[id],trace);}});
-  group('multi-shot',ck=>{const s=make();const route=earn(s,'extraProjectiles',4);target(s,1370);const before=s.weapon.ammoInMagazine,shots=s.weapon.shots;steps(s,1);const f=s.combatReport.shots;const angles=f.map(x=>Math.atan2(x.dirY,x.dirX));ck('five-projectiles-one-round-one-trigger',(s.progress.levels.extraProjectiles||0)===4&&f.length===5&&new Set(f.map(x=>x.shotSeq)).size===5&&new Set(f.map(x=>x.tick)).size===1&&before-s.weapon.ammoInMagazine===1&&s.weapon.shots-shots===1&&angles.every((x,i)=>eps(x,(i-2)*.06)),{route,f,angles,before,after:s.weapon.ammoInMagazine,shots:s.weapon.shots-shots});});
+  group('basic-stats-real',ck=>{
+   for(const id of ['damage','fireRate','reload']){
+    const trace=[0,limits[id]].map(v=>{
+     const s=make();s.progress.levels[id]=v;const p=target(s,1360),before=p.hp;
+     const fire=[];let reload=null,done=null;
+     for(let i=0;i<305;i++){
+      steps(s,1);
+      if(s.combatReport.shots.at(-1)?.tick===s.playingTick)fire.push(s.playingTick);
+      if(s.weapon.reloading&&!reload)reload=[s.playingTick,s.weapon.reloadTicksRemaining,s.weapon.ammoInMagazine];
+      if(reload&&!s.weapon.reloading&&!done)done=[s.playingTick,s.weapon.ammoInMagazine];
+     }
+     return {level:v,fire,firstInterval:fire[1]-fire[0],reload,done,firstDamage:before-s.combatReport.hits[0]?.hp};
+    });
+    const [a,b]=trace;
+    const pass={damage:a.firstDamage===25&&b.firstDamage===50,fireRate:a.firstInterval===8&&b.firstInterval===4,reload:a.reload?.[1]===96&&b.reload?.[1]===48&&a.reload?.[2]===0&&b.reload?.[2]===0&&a.done?.[0]-a.reload?.[0]===96&&b.done?.[0]-b.reload?.[0]===48};
+    ck(id,pass[id],trace);
+   }
+   const move=make();move.progress.levels.moveSpeed=limits.moveSpeed;
+   const pose=()=>({x:move.hero.x,y:move.hero.y,playingTick:move.playingTick,phase:move.phase});
+   const start=pose();cmd(move,'move',{a:1,b:0});steps(move,59);const end=pose(),dx=end.x-start.x;
+   ck('moveSpeed',start.phase==='playing'&&end.phase==='playing'&&end.playingTick-start.playingTick===60&&eps(end.y,start.y)&&Math.abs(dx-152)<=2,{level:move.progress.levels.moveSpeed,start,end,dx,expected:152,tolerance:2});
+   const hp=make();A.setHeroHp(hp,30);
+   const health=()=>({level:hp.progress.levels.maxHp||0,maxHp:hp.hero.maxHp,hp:hp.hero.hp,exposedMaxHp:A.gameStateFor(hp).heroMaxHp});
+   const initial=health(),picks=[];
+   for(let i=0;i<24&&health().level<limits.maxHp;i++){
+    A.grantXp(hp,hp.progress.xpToNext-hp.progress.xp);
+    if(hp.phase!=='levelup'||!hp.progress.choices.length)break;
+    const found=hp.progress.choices.findIndex(c=>c.id==='maxHp'),index=Math.max(0,found);
+    const choice={...hp.progress.choices[index]},before=health();pick(hp,index);picks.push({index,choice,before,after:health()});
+   }
+   const maxHpPicks=picks.filter(x=>x.choice.id==='maxHp'),final=health();
+   ck('maxHp',initial.maxHp===100&&initial.hp===30&&maxHpPicks.length===5&&maxHpPicks.every(({before,after},i)=>before.level===i&&after.level===i+1&&after.maxHp===before.maxHp+20&&after.hp===before.hp+20&&after.exposedMaxHp===after.maxHp)&&final.level===5&&final.maxHp===200&&final.hp===130,{initial,picks,final});
+  });
+  group('multi-shot',ck=>{
+   const s=make(),route=earn(s,'extraProjectiles',4),baseDamage=A.progressStats(make()).damage;
+   s.progress.levels.damage=limits.damage;target(s,1370);
+   const state=q=>({ammo:q.weapon.ammoInMagazine,triggers:q.weapon.shots,seq:q.weapon.shotSeq,capacity:q.weapon.rejections.capacity,emitted:q.combatReport.shots.length,active:q.projectilePool.filter(p=>p.active).length,worldProjectiles:q.projectiles.length});
+   const before=state(s),damage=A.progressStats(s).damage;steps(s,1);const after=state(s);
+   const f=s.combatReport.shots,angles=f.map(x=>Math.atan2(x.dirY,x.dirX));
+   const active=s.projectilePool.filter(p=>p.active).map(p=>({seq:p.shotSeq,damage:p.damage}));
+   ck('five-projectiles-one-round-one-trigger',s.progress.levels.extraProjectiles===4&&f.length===5&&new Set(f.map(x=>x.shotSeq)).size===5&&new Set(f.map(x=>x.tick)).size===1&&before.ammo-after.ammo===1&&after.triggers-before.triggers===1&&angles.every((x,i)=>eps(x,(i-2)*.06)),{route,f,angles,before,after});
+   ck('all-five-live-projectiles-use-upgraded-damage',damage===50&&damage!==baseDamage&&active.length===5&&active.every(p=>p.damage===damage)&&equal(active.map(p=>p.seq).sort((a,b)=>a-b),f.map(p=>p.shotSeq).sort((a,b)=>a-b)),{baseDamage,damage,active});
+   const blocked=make();blocked.progress.levels.extraProjectiles=4;target(blocked,1370);
+   // Reserve the slots only; no in-flight bodies are injected into collision processing.
+   for(const slot of blocked.projectilePool.slice(4))slot.active=true;
+   const pre=state(blocked),free=blocked.projectilePool.length-pre.active;steps(blocked,1);const post=state(blocked);
+   ck('four-free-slots-reject-entire-burst',free===4&&equal({...pre,capacity:pre.capacity+1},post),{free,pre,post});
+  });
   group('pierce-no-repeat',ck=>{const s=make();const targets=[1280,1338,1396,1454,1512].map(x=>target(s,x));s.progress.levels.pierce=3;steps(s,35);const first=s.combatReport.shots[0],hit=s.combatReport.hits.filter(x=>x.shotSeq===first?.shotSeq),ids=hit.map(x=>x.enemyId);ck('one-production-projectile-four-distinct-hits',equal(ids,targets.slice(0,4).map(e=>e.id))&&hit.every(x=>x.hp<=99975),{first,hit,expected:targets.map(e=>e.id)});});
   group('bounce-no-repeat',ck=>{const wall=(id,x)=>({id,x,y:1020,w:12,h:160});const s=make({map:map([wall('left',1140),wall('right',1300)])});const e=target(s,1250);Object.assign(s.progress.levels,{bounce:3,pierce:3});steps(s,1);const first=s.combatReport.shots[0];s.nextFirePlayingTick=10000;const samples=[];for(let i=0;i<55;i++){steps(s,1);const p=s.projectilePool.find(x=>x.shotSeq===first?.shotSeq);if(p)samples.push({x:p.x,dir:p.dirX,remaining:p.bounceRemaining,active:p.active,travelled:p.travelled,hp:e.hp});}const impacts=s.combatReport.impacts.filter(x=>x.shotSeq===first?.shotSeq),hits=s.combatReport.hits.filter(x=>x.shotSeq===first?.shotSeq),walls=impacts.filter(x=>x.kind==='wall').map(x=>x.id);ck('three-reversals-fourth-wall-stops-and-hit-dedup',equal(walls,['right','left','right','left'])&&hits.length===1&&hits[0].enemyId===e.id&&e.hp===99975&&samples.some(p=>p.remaining===2&&p.dir<0)&&samples.some(p=>p.remaining===1&&p.dir>0)&&samples.at(-1)?.active===false,{first,impacts,hits,samples});});
   group('choices-exposed',ck=>{const s=make();const before=A.gameStateFor(s);A.grantXp(s,24);const during=A.gameStateFor(s),v=view(s);const expected=v.choices.map(c=>({...c}));during.choices[0].id='tampered';const again=A.gameStateFor(s);pick(s,0);const after=A.gameStateFor(s);ck('snapshot-copies-actual-three-and-clears-after-choice',before.choices.length===0&&expected.length===3&&equal(again.choices,expected)&&expected.every(x=>x.name&&x.level===1&&limits[x.id]===x.max)&&again.level===2&&again.xp===0&&again.xpToNext===44&&again.pendingLevelUps===1&&after.choices.length===0&&after.pendingLevelUps===0,{before:before.choices,during:again.choices,after:after.choices});});
