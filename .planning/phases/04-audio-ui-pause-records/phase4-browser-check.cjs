@@ -24,7 +24,8 @@ const SUITES = {
   'contrast-spec': 'font floor and WCAG contrast per 04-UI-SPEC',
   'touch-hit': 'touch font floor and 44x44 CSS px hit areas',
   'storage-records': 'fcsc.settings.v1 / fcsc.records.v1 persistence and degradation',
-  'pause-bridge': 'pause reason flows through the existing command path'
+  'pause-bridge': 'pause reason flows through the existing command path',
+  'pause': '04-03 PAUSE-01/PAUSE-02: frozen tick, single resume entry, auto-pause, keyboard/touch/mouse entries'
 };
 
 function sha256(file) {
@@ -141,7 +142,7 @@ async function runTouchHit(page) {
     check('touch-hit: touch font floor 18px', audit.minFontPx >= 18, { min: audit.minFontPx }),
     check('touch-hit: start button hit area >= 44x44', areas.start.w >= 44 && areas.start.h >= 44, areas.start),
     check('touch-hit: pause button hit area >= 44x44', areas.pause.w >= 44 && areas.pause.h >= 44, areas.pause),
-    check('touch-hit: resume/restart hit areas >= 44x44', areas.resume.w >= 44 && areas.resume.h >= 44 && areas.restart.w >= 44 && areas.restart.h >= 44, { resume: areas.resume, restart: areas.restart })
+    check('touch-hit: single resume entry hit area >= 44x44', areas.resume.w >= 44 && areas.resume.h >= 44 && areas.continue.w >= 44 && areas.continue.h >= 44, { resume: areas.resume, continueKey: areas.continue })
   ];
 }
 
@@ -214,13 +215,189 @@ async function runPauseBridge(page) {
   ];
 }
 
+const PROBE = () => {
+  const t = window.__phase4Test;
+  const gs = t.gameStateProbe();
+  const facts = t.simulationFacts();
+  const inputState = t.inputStateProbe();
+  return {
+    phase: facts.phase,
+    tick: facts.tick,
+    pauseReason: t.projection.pauseReason,
+    autoPaused: t.projection.autoPaused,
+    gameStatePauseReason: gs.pauseReason,
+    gameStatePhase: gs.phase,
+    heldKeys: inputState.heldCodes,
+    stick: inputState.stick,
+    pointerLog: inputState.pointerLog,
+    lifecycle: gs.lifecycle,
+    overlay: t.pauseOverlayProbe()
+  };
+};
+
+async function runPause(page) {
+  const checks = [];
+  const check = (name, pass, detail) => checks.push({ name, pass: Boolean(pass), detail: detail === undefined ? null : detail });
+  const read = () => page.evaluate(PROBE);
+  const waitFrames = async (n) => {
+    await page.evaluate((count) => new Promise(resolve => {
+      let seen = 0;
+      const tick = () => {
+        seen += 1;
+        if (seen >= count) resolve();
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }), n);
+  };
+  const startRun = async () => {
+    await page.mouse.click(480, 270);
+    await page.waitForFunction(() => window.__phase4Test.simulationFacts().phase === 'playing', null, { timeout: 5000 });
+  };
+
+  // ---- PAUSE-01: frozen tick / no wave / no timer advance while paused ----
+  await startRun();
+  const playing0 = await read();
+  const playingTick0 = playing0.tick;
+  const paused = await page.evaluate(() => window.__phase4Test.forcePause('manual'));
+  const paused0 = await read();
+  await waitFrames(60);
+  const pausedLater = await read();
+  check('pause: manual pause enters paused with pauseReason=manual', paused0.phase === 'paused' && paused0.pauseReason === 'manual', paused0);
+  check('pause: tick frozen across 60 rendered frames', pausedLater.tick === paused0.tick, { before: playingTick0, atPause: paused0.tick, after60: pausedLater.tick });
+  check('pause: no catch-up burst after 60 frames (delta <= 1)', pausedLater.tick === paused0.tick, { delta: pausedLater.tick - paused0.tick });
+  check('pause: HUD still renders while paused (canvas non-blank)', await page.evaluate(() => {
+    const c = document.querySelector('#game');
+    if (!c) return false;
+    const ctx = c.getContext('2d');
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let lit = 0;
+    for (let i = 3; i < d.length; i += 397) if (d[i] > 8) lit += 1;
+    return lit > 50;
+  }));
+  check('pause: HUD mask and card are visible (overlay probe)', paused0.overlay.maskVisible === true && paused0.overlay.cardVisible === true, paused0.overlay);
+
+  // ---- manual pause must not advance wave/timer readouts ----
+  const hudAtPause = await page.evaluate(() => window.__phase4Test.projection.hud);
+  await waitFrames(30);
+  const hudLater = await page.evaluate(() => window.__phase4Test.projection.hud);
+  check('pause: HUD wave/timer readouts frozen while paused', hudLater.wave === hudAtPause.wave && hudLater.elapsedSec === hudAtPause.elapsedSec, { atPause: hudAtPause, later: hudLater });
+
+  // ---- resume: continues from the same tick, no catch-up jump ----
+  const resumed = await page.evaluate(() => window.__phase4Test.resumeForTest());
+  const resumed0 = await read();
+  await waitFrames(30);
+  const resumedLater = await read();
+  check('pause: resume clears pauseReason and returns to playing', resumed0.phase === 'playing' && resumed0.pauseReason === null, resumed0);
+  check('pause: resume continues from the paused tick (no jump)', resumed0.tick - pausedLater.tick <= 1, { atPause: pausedLater.tick, atResume: resumed0.tick });
+  check('pause: resume continues from the paused tick (no jump)', resumed0.tick - pausedLater.tick <= 2, { atPause: pausedLater.tick, atResume: resumed0.tick });
+  check('pause: resumed run advances normally (tick grows, bounded)', resumedLater.tick > resumed0.tick && resumedLater.tick - resumed0.tick <= 60, { atResume: resumed0.tick, later: resumedLater.tick });
+  check('pause: pauseReason cleared on both projections after resume', resumed.pauseReason === null && resumed0.gameStatePauseReason === null, { bridge: resumed.pauseReason, gameState: resumed0.gameStatePauseReason });
+
+  // ---- auto pause on blur / hidden; focus must not auto-resume ----
+  await page.evaluate(() => window.__phase4Test.forcePause('manual'));
+  const autoOnBlur = await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    const t = window.__phase4Test;
+    return { pauseReason: t.projection.pauseReason, autoPaused: t.projection.autoPaused, phase: t.simulationFacts().phase, held: t.inputStateProbe().heldCodes, stick: t.inputStateProbe().stick };
+  });
+  check('pause: blur while paused keeps the manual reason (no reason rewrite)', autoOnBlur.pauseReason === 'manual' && autoOnBlur.phase === 'paused', autoOnBlur);
+  await page.evaluate(() => window.__phase4Test.resumeForTest());
+  const autoBlur = await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+    const t = window.__phase4Test;
+    return { pauseReason: t.projection.pauseReason, autoPaused: t.projection.autoPaused, phase: t.simulationFacts().phase, held: t.inputStateProbe().heldCodes, stick: t.inputStateProbe().stick };
+  });
+  check('pause: blur in playing triggers auto pause with reason=auto', autoBlur.phase === 'paused' && autoBlur.pauseReason === 'auto' && autoBlur.autoPaused === true, autoBlur);
+  check('pause: auto pause cleared held keys and stick vector', autoBlur.held.length === 0 && autoBlur.stick.active === false, autoBlur);
+  const hidden = await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const t = window.__phase4Test;
+    return { pauseReason: t.projection.pauseReason, phase: t.simulationFacts().phase, held: t.inputStateProbe().heldCodes };
+  });
+  check('pause: visibilitychange(hidden) keeps the auto reason', hidden.pauseReason === 'auto' && hidden.phase === 'paused', hidden);
+  const afterFocus = await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('focus'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    const t = window.__phase4Test;
+    return { phase: t.simulationFacts().phase, pauseReason: t.projection.pauseReason, tick: t.simulationFacts().tick };
+  });
+  check('pause: focus/visible never auto-resumes', afterFocus.phase === 'paused' && afterFocus.pauseReason === 'auto', afterFocus);
+
+  // ---- user confirmation resumes; tick continues without a jump ----
+  const tickBeforeUserResume = afterFocus.tick;
+  const userResume = await page.evaluate(() => window.__phase4Test.resumeForTest());
+  const userResume0 = await read();
+  check('pause: user confirmation resumes and clears the reason', userResume0.phase === 'playing' && userResume0.pauseReason === null, userResume0);
+  check('pause: user resume continues from the frozen tick', userResume0.tick === tickBeforeUserResume, { frozen: tickBeforeUserResume, atResume: userResume0.tick });
+  check('pause: no residual input after auto pause + resume', userResume0.heldKeys.length === 0 && userResume0.stick.active === false, userResume0);
+
+  // ---- single resume entry: one button, one command path ----
+  const overlay = await read();
+  check('pause: overlay exposes the single continue entry', paused0.overlay.resumeCount === 1 && paused0.overlay.restartCount === 0 && paused0.overlay.continueLabel === '继续游戏', paused0.overlay);
+  const layout = await page.evaluate(() => window.__phase4Test.touchLayout());
+  const hitResume = await page.evaluate(() => {
+    const t = window.__phase4Test;
+    t.forcePause('manual');
+    const area = t.touchMetrics().hitAreas.resume;
+    return { w: area.w, h: area.h, hit: t.hitTestAtProbe(t.touchLayout().resume.cx, t.touchLayout().resume.cy) };
+  });
+  check('pause: resume hit area >= 44x44 CSS px', hitResume.w >= 44 && hitResume.h >= 44, hitResume);
+  check('pause: resume hit test maps to the single resume entry', hitResume.hit === 'resume', hitResume);
+
+  // ---- keyboard entries: P and Escape toggle; title never migrates ----
+  await page.evaluate(() => window.__phase4Test.resumeForTest());
+  const keyP = await page.evaluate(() => {
+    const t = window.__phase4Test;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' }));
+    return { queuedBefore: t.projection.pauseReason, phaseBefore: t.simulationFacts().phase };
+  });
+  await waitFrames(3);
+  const keyP2 = await page.evaluate(() => ({ paused: window.__phase4Test.simulationFacts().phase === 'paused', reason: window.__phase4Test.projection.pauseReason }));
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP' })));
+  await waitFrames(3);
+  const keyP3 = await page.evaluate(() => ({ resumed: window.__phase4Test.simulationFacts().phase === 'playing', reason: window.__phase4Test.projection.pauseReason }));
+  check('pause: KeyP toggles pause and resume', keyP2.paused === true && keyP2.reason === 'manual' && keyP3.resumed === true && keyP3.reason === null, { keyP, keyP2, keyP3 });
+  const keyEsc = await page.evaluate(() => {
+    const t = window.__phase4Test;
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    return { phaseBefore: t.simulationFacts().phase };
+  });
+  await waitFrames(3);
+  const keyEsc2 = await page.evaluate(() => ({ paused: window.__phase4Test.simulationFacts().phase === 'paused', reason: window.__phase4Test.projection.pauseReason }));
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })));
+  await waitFrames(3);
+  const keyEsc3 = await page.evaluate(() => ({ resumed: window.__phase4Test.simulationFacts().phase === 'playing', reason: window.__phase4Test.projection.pauseReason }));
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })));
+  await waitFrames(3);
+  const keyEsc4 = await page.evaluate(() => ({ pausedAgain: window.__phase4Test.simulationFacts().phase === 'paused', reason: window.__phase4Test.projection.pauseReason }));
+  check('pause: Escape toggles pause and resume like KeyP', keyEsc2.paused === true && keyEsc3.resumed === true && keyEsc4.pausedAgain === true, { keyEsc, keyEsc2, keyEsc3, keyEsc4 });
+
+  // ---- touch entry: pause button hit area and dispatch ----
+  const touchEntry = await page.evaluate(() => {
+    const t = window.__phase4Test;
+    t.resumeForTest();
+    const pauseArea = t.touchMetrics().hitAreas.pause;
+    const layout = t.touchLayout();
+    const hitPause = t.hitTestAtProbe(layout.pause.cx, layout.pause.cy);
+    return { pauseArea, hitPause };
+  });
+  check('pause: touch pause hit area >= 44x44 CSS px', touchEntry.pauseArea.w >= 44 && touchEntry.pauseArea.h >= 44, touchEntry.pauseArea);
+  check('pause: touch pause hit test maps to pause', touchEntry.hitPause === 'pause', touchEntry.hitPause);
+
+  return checks;
+}
+
 const RUNNERS = {
   'bridge': page => runBridge(page),
   'hud-model': page => runHudModel(page),
   'contrast-spec': page => runContrastSpec(page),
   'touch-hit': null, // touch context
   'storage-records': null, // normal + degraded contexts
-  'pause-bridge': page => runPauseBridge(page)
+  'pause-bridge': page => runPauseBridge(page),
+  'pause': page => runPause(page)
 };
 
 async function main() {

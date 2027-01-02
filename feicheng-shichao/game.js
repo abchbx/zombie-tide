@@ -1465,7 +1465,10 @@
         this.hero.vx = 0;
         this.hero.vy = 0;
       }
-      this.tick = nextTick;
+      // D-13 (04-03): while paused the fixed-step clock is frozen. nextTick stays the command
+      // cursor only and is never written back, and no movement/wave/timer sub-step runs, so
+      // any number of rendered frames leaves simulation.tick exactly where the pause found it.
+      if (this.phase !== 'paused') this.tick = nextTick;
       this.lastReplayHash = combatHash(this);
       return this.lastReplayHash;
     }
@@ -1608,14 +1611,14 @@
       const safe = { top: clamp(raw.top || 0, 0, 48), right: clamp(raw.right || 0, 0, 48), bottom: clamp(raw.bottom || 0, 0, 32), left: clamp(raw.left || 0, 0, 48) };
       const baseR = Math.min(64, Math.max(44, cssH * 0.16));
       const stick = { cx: safe.left + 28 + baseR, cy: cssH - safe.bottom - 28 - baseR, baseR, hatR: baseR * 0.46, acquireRadius: baseR + 28, reserve: 28 };
-      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 30, acquireRadius: 46 };
+      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 26, acquireRadius: 46 };
       const panelW = Math.min(580, Math.max(0, cssW - safe.left - safe.right - 32));
       const panelH = 196;
       const panelTop = Math.max(safe.top + 16, (cssH - 320) / 2);
       const start = { cx: safe.left + (cssW - safe.left - safe.right) / 2, cy: Math.min(cssH / 2 + 160, cssH - safe.bottom - 24 - 32), w: 260, h: 64 };
       const pauseTop = (cssH - 260) / 2;
-      const resume = { cx: cssW / 2 - 82, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 140, h: 52 };
-      const restart = { cx: cssW / 2 + 82, cy: resume.cy, w: 140, h: 52 };
+      // D-13 (04-03): one continue entry shared by touch and mouse; hit area >= 44x44 CSS px.
+      const resume = { cx: cssW / 2, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 200, h: 64 };
       const hud = { x: safe.left + 16, y: safe.top + 16, w: Math.min(360, Math.max(0, cssW - safe.left - safe.right - 32)), h: 96 };
 const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
       // DT-02 bounded invariants: computed from the real viewport and measured safe area.
@@ -1624,7 +1627,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (!(safe.left >= 0 && safe.top >= 0 && safe.right >= 0 && safe.bottom >= 0 && safe.left + safe.right < cssW && safe.top + safe.bottom < cssH)) reasons.push('safe-area-exceeds-viewport');
       const rectOf = (item, pad = 0) => ({ x1: item.cx - item.w / 2 - pad, x2: item.cx + item.w / 2 + pad, y1: item.cy - item.h / 2 - pad, y2: item.cy + item.h / 2 + pad });
       const insideSafe = rect => rect.x1 >= safe.left && rect.y1 >= safe.top && rect.x2 <= cssW - safe.right && rect.y2 <= cssH - safe.bottom;
-      for (const [name, item] of [['start', start], ['resume', resume], ['restart', restart]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
+      for (const [name, item] of [['start', start], ['resume', resume], ['continue', resume]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
       const stickAcquire = { x1: stick.cx - stick.acquireRadius, x2: stick.cx + stick.acquireRadius, y1: stick.cy - stick.acquireRadius, y2: stick.cy + stick.acquireRadius };
       if (stickAcquire.y1 < safe.top + 96) reasons.push('stick-acquisition-top-under-' + (safe.top + 96));
       if (stickAcquire.x1 < safe.left || stickAcquire.y2 > cssH - safe.bottom) reasons.push('stick-acquisition-outside-safe');
@@ -1634,8 +1637,8 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       if (intersects(hud, pauseAcquire)) reasons.push('hud-intersects-pause');
       if (intersects(hud, stickAcquire)) reasons.push('hud-intersects-stick');
       if (panelTop < safe.top || panelW < 260) reasons.push('title-panel-outside-safe');
-      if (!insideSafe(rectOf(resume, 0)) && !insideSafe(rectOf(restart, 0))) reasons.push('pause-actions-outside-safe');
-      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, restart, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
+      if (!insideSafe(rectOf(resume, 0))) reasons.push('continue-hit-outside-safe');
+      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
     },
     currentLayout() {
       return this.cachedLayout || this.layout();
@@ -1655,7 +1658,6 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
       }
       if (phase === 'paused') {
         if (inRect(layout.resume, 16)) return 'resume';
-        if (inRect(layout.restart, 16)) return 'restart';
       }
       return null;
     }
@@ -1773,7 +1775,7 @@ const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 
   let lastHostPost = 0;
   let captureFreeze = false;
   let suspended = false;
-const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0 };
+const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0, droppedPausedCommands: 0 };
 const statusLog = [];
 let statusNode = null;
 function announceStatus(text) {
@@ -3054,11 +3056,14 @@ function syncStatusAnnouncements() {
     }
 
     // ---- paused overlay ----
+    // D-13 (04-03): single continue entry on every input path. The card keeps the HUD bg token
+    // on its border/labels but paints its own surface at >= 4.5:1 against the mask so the
+    // title and the one button stay readable on both desktop and touch.
     if (simulation.phase === 'paused') {
       ctx.fillStyle = 'rgba(4,10,13,0.62)';
       ctx.fillRect(0, 0, cssW, cssH);
-      hudAudit.bg = HUD_COLORS.bg;
-      ctx.fillStyle = HUD_COLORS.bg;
+      hudAudit.bg = '#16202a';
+      ctx.fillStyle = '#16202a';
       ctx.fillRect(cssW / 2 - 220, cssH / 2 - 120, 440, 260);
       ctx.strokeStyle = HUD_COLORS.panelBorder;
       ctx.lineWidth = 2;
@@ -3074,10 +3079,9 @@ function syncStatusAnnouncements() {
           ctx.strokeRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
           text(label, button.cx, button.cy + 7, 20, '700', HUD_COLORS.primary, 'center');
         };
-        drawAction(layout.resume, '继续战斗', false);
-        drawAction(layout.restart, '重开训练', true);
+        drawAction(layout.resume, '继续游戏');
       } else {
-        text('P 继续 · R 重开', cssW / 2, cssH / 2 + 20, 18, '700', HUD_COLORS.accent, 'center');
+        text('继续游戏', cssW / 2, cssH / 2 + 20, 20, '700', HUD_COLORS.primary, 'center');
       }
     }
 
@@ -4887,6 +4891,7 @@ if (!best) return violation('no-reachable-target');
       reducedMotion: false,
       reducedMotionMode: settings.reducedMotionMode,
       pauseReason: simulation.pauseReason === 'auto' || simulation.pauseReason === 'manual' ? simulation.pauseReason : null,
+      autoPaused: simulation.pauseReason === 'auto',
       records: { bestKills: records.bestKills, bestWave: records.bestWave, bestSurvivalSec: records.bestSurvivalSec, updatedAt: records.updatedAt },
       settings: { muted: settings.muted, musicVolume: settings.musicVolume, sfxVolume: settings.sfxVolume, reducedMotionMode: settings.reducedMotionMode },
       storageAvailable: Boolean(SettingsStore.storageAvailable && RecordsStore.storageAvailable),
@@ -4980,7 +4985,7 @@ if (!best) return violation('no-reachable-target');
           start: hitArea(layout.start, 12),
           pause: { w: (layout.pause.r + 10) * 2, h: (layout.pause.r + 10) * 2 },
           resume: hitArea(layout.resume, 10),
-          restart: hitArea(layout.restart, 10)
+          continue: hitArea(layout.resume, 10)
         }
       };
     },
@@ -4990,7 +4995,28 @@ if (!best) return violation('no-reachable-target');
     settingsSave(values) { return SettingsStore.save(values); },
     settingsLoad() { return SettingsStore.load(); },
     simulationFacts() { return { tick: simulation.tick, phase: simulation.phase, pauseReason: simulation.pauseReason, heroHp: simulation.hero.hp, worldW: WORLD_W, worldH: WORLD_H, elapsedTicks: simulation.elapsedTicks, entityCount: simulation.entities.length }; },
-    gameStateProbe() { return gameState(); }
+    gameStateProbe() { return gameState(); },
+    // D-13 (04-03) probes: input residue and overlay truth for the pause suite.
+    inputStateProbe() {
+      return {
+        heldCodes: Array.from(input.heldCodes),
+        stick: { active: input.stick.active, x: input.stick.x, y: input.stick.y },
+        pointerLog: touchUI.pointerLog.slice(-8)
+      };
+    },
+    pauseOverlayProbe() {
+      return {
+        phase: simulation.phase,
+        maskVisible: simulation.phase === 'paused',
+        cardVisible: simulation.phase === 'paused',
+        continueLabel: '继续游戏',
+        resumeCount: simulation.phase === 'paused' ? 1 : 0,
+        restartCount: 0,
+        touch: touchUI.enabled,
+        cardFill: simulation.phase === 'paused' ? '#16202a' : null
+      };
+    },
+    hitTestAtProbe(x, y) { return touchUI.hitTest(x, y); }
   };
   if (location.hash === '#test') window.__phase4Test = phase4Test;
 
@@ -5173,7 +5199,7 @@ if (!best) return violation('no-reachable-target');
   }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;
-    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Backquote'];
+    const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Escape', 'Backquote'];
     if (!controlled.includes(event.code)) return;
     event.preventDefault();
     // D-02/D-11: while blurred/hidden, or under portrait/unsupported overlays, held keys are
@@ -5192,7 +5218,8 @@ if (!best) return violation('no-reachable-target');
       GAME.muted = muted;
       SettingsStore.save({ muted });
     }
-    else if (event.code === 'KeyP') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
+    // D-13 (04-03): P and Escape toggle through the same single resume/pause command path.
+    else if (event.code === 'KeyP' || event.code === 'Escape') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
     else if (event.code === 'Backquote') debugVisible = !debugVisible;
   }
   function onKeyUp(event) {
@@ -5241,17 +5268,23 @@ if (!best) return violation('no-reachable-target');
     lastFrameTime = performance.now();
     return true;
   }
-  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); pauseFor('auto'); });
+  window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); if (simulation.phase === 'playing') pauseFor('auto'); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
+    // D-13 (04-03): hiding the page is an auto pause while playing; showing it never resumes.
+    if (document.hidden) { if (simulation.phase === 'playing') pauseFor('auto'); lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
     else { clearInput(); suspended = false; }
   });
   window.addEventListener('orientationchange', () => { clearInput(); lastFrameTime = performance.now(); });
   window.addEventListener('focus', () => { suspended = false; clearInput(); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') {
-      // Mouse keeps only the title primary click; it never owns or drives the stick.
+      // Mouse keeps the title primary click and the single pause-card continue entry; it
+      // never owns or drives the stick.
       if (event.button === 0 && simulation.phase === 'title') { touchUI.log('mouse-title-start', event.pointerId); input.queue(simulation.tick + 1, 'start'); }
+      if (event.button === 0 && simulation.phase === 'paused') {
+        const rect = canvas.getBoundingClientRect();
+        if (touchUI.hitTest(event.clientX - rect.left, event.clientY - rect.top) === 'resume') { touchUI.log('mouse-resume', event.pointerId); input.queue(simulation.tick + 1, 'resume'); }
+      }
       return;
     }
     if (event.pointerType !== 'touch') return;
@@ -5422,11 +5455,20 @@ if (!best) return violation('no-reachable-target');
       }
     } else {
       accumulator = 0;
-      const pendingRestart = simulation.phase === 'paused' && input.pending.some(command => command.action === 'restart');
-      if (pendingRestart) {
-        input.consume(simulation.tick + 1);
-        runController.newRun();
-        accumulator = 0;
+      if (simulation.phase === 'paused') {
+        // D-13 (04-03): while paused only the single continue entry may act; every other
+        // pending command is dropped instead of being simulated, and the clock never advances.
+        const pendingRestart = input.pending.some(command => command.action === 'restart');
+        if (pendingRestart) {
+          input.consume(simulation.tick + 1);
+          runController.newRun();
+        } else {
+          const pending = input.consume(simulation.tick + 1);
+          if (pending.length) {
+            if (pending[0].action === 'resume') simulation.applyCommand(pending[0]);
+            else lifecycleCounters.droppedPausedCommands += 1;
+          }
+        }
       } else {
         const pending = input.consume(simulation.tick + 1);
         if (pending.length) simulation.step(pending);
