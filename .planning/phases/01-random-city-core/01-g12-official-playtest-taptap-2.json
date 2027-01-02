@@ -1,0 +1,16 @@
+{
+  "suite": "G12-official-playtest",
+  "platform": "taptap",
+  "viewport": { "width": 852, "height": 393 },
+  "touch": true,
+  "seconds": 15,
+  "run": 2,
+  "fpsMin": 47,
+  "fpsAvg": 51,
+  "errors": [],
+  "externalRequests": 0,
+  "heroOffScreen": 0,
+  "phases": "title@1.6s -> playing@2.1s; final: playing",
+  "runDir": ".studio/playtest/run-2027-01-02T08-34-10-054Z",
+  "passed": true
+}

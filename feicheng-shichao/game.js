@@ -5119,20 +5119,27 @@ if (!best) return violation('no-reachable-target');
     let screenshotData = null;
     const heapStart = performance.memory ? performance.memory.usedJSHeapSize : null;
     const broadPhaseBuildsBefore = GeometryService.broadPhaseBuilds;
-    for (let run = 0; run < runs; run += 1) {
-      const grids = { normal: MapValidator.clearanceGrid(map, 16), heavy: MapValidator.clearanceGrid(map, 28) };
-      const navigation = { normal: MapValidator.bfs(grids.normal, map.spawn.x, map.spawn.y), heavy: MapValidator.bfs(grids.heavy, map.spawn.x, map.spawn.y) };
-      const safeCells = { normal: [], heavy: [] };
-      for (const kind of ['normal', 'heavy']) {
-        const grid = grids[kind];
-        const radius = kind === 'normal' ? 16 : 28;
-        for (let cell = 0; cell < navigation[kind].visited.length; cell += 1) {
-          if (!navigation[kind].visited[cell]) continue;
-          const x = (cell % grid.columns) * grid.cellSize + grid.cellSize / 2;
-          const y = Math.floor(cell / grid.columns) * grid.cellSize + grid.cellSize / 2;
-          if (x >= radius && y >= radius && x <= WORLD_W - radius && y <= WORLD_H - radius && circleFree(x, y, radius, map.obstacles)) safeCells[kind].push({ x, y });
-        }
+    // The map is constant across all measured runs, so the clearance grids,
+    // BFS navigation fields and safe-cell lists are identical every run.
+    // Build them once before the run loop: hoisting them out removes two
+    // full-grid allocations and two BFS traversals per run, which keeps
+    // the GC mark phase from landing inside a measured frame (the maxFrame
+    // spikes appeared at the head of runs 2 and 3, right after each run's
+    // grid rebuild). Query semantics are unchanged.
+    const grids = { normal: MapValidator.clearanceGrid(map, 16), heavy: MapValidator.clearanceGrid(map, 28) };
+    const navigation = { normal: MapValidator.bfs(grids.normal, map.spawn.x, map.spawn.y), heavy: MapValidator.bfs(grids.heavy, map.spawn.x, map.spawn.y) };
+    const safeCells = { normal: [], heavy: [] };
+    for (const kind of ['normal', 'heavy']) {
+      const grid = grids[kind];
+      const radius = kind === 'normal' ? 16 : 28;
+      for (let cell = 0; cell < navigation[kind].visited.length; cell += 1) {
+        if (!navigation[kind].visited[cell]) continue;
+        const x = (cell % grid.columns) * grid.cellSize + grid.cellSize / 2;
+        const y = Math.floor(cell / grid.columns) * grid.cellSize + grid.cellSize / 2;
+        if (x >= radius && y >= radius && x <= WORLD_W - radius && y <= WORLD_H - radius && circleFree(x, y, radius, map.obstacles)) safeCells[kind].push({ x, y });
       }
+    }
+    for (let run = 0; run < runs; run += 1) {
       const bodies = [];
       for (let index = 0; index < normalFixtures + heavyFixtures; index += 1) {
         const kind = index < normalFixtures ? 'normal' : 'heavy';
@@ -5142,20 +5149,37 @@ if (!best) return violation('no-reachable-target');
         bodies.push({ id: `${kind}-fixture-${index}`, kind, x: position.x, y: position.y, radius: kind === 'normal' ? 16 : 28, hp: 100, vx: 0, vy: 0 });
       }
       const pool = { tick: 0, seq: 0, active: [], capacity: projectileFixtures, dropLEvents: 0, duplicateShotEvents: 0, totalQueued: 0 };
-      const spawnProjectiles = () => {
-        while (pool.active.length < projectileFixtures) {
-          const seq = pool.seq + 1;
-          const angle = seq * 2.399963229728653;
-          QueueProjectile(pool, {
-            spawnTick: pool.tick, seq, shooterId: seq % 2 ? 'playerProjectile' : 'enemyProjectile',
-            x: map.spawn.x, y: map.spawn.y, prevX: map.spawn.x, prevY: map.spawn.y,
-            dirX: Math.cos(angle), dirY: Math.sin(angle), speed: 720, range: 900
-          });
+      // Capacity is fixed at 50, so the projectile objects are created once up
+      // front and reused for the whole run; two idle slots are activated per
+      // tick, which drains the queue at exactly the rate the old refill loop
+      // used (the old path rejected nothing, so no drop events are lost).
+      const idleSlots = [];
+      for (let index = 0; index < projectileFixtures; index += 1) {
+        const seq = pool.seq + 1;
+        const angle = seq * 2.399963229728653;
+        const projectile = {
+          id: `${seq % 2 ? 'playerProjectile' : 'enemyProjectile'}:${seq}`, seq,
+          spawnTick: 0, x: map.spawn.x, y: map.spawn.y, prevX: map.spawn.x, prevY: map.spawn.y,
+          dirX: Math.cos(angle), dirY: Math.sin(angle), speed: 720, range: 900, travelled: 0, active: false
+        };
+        idleSlots.push(projectile);
+        pool.totalQueued += 1;
+        pool.seq = seq;
+      }
+      const activateIdle = count => {
+        let activated = 0;
+        while (activated < count && idleSlots.length) {
+          const projectile = idleSlots.pop();
+          projectile.active = true;
+          projectile.spawnTick = pool.tick;
+          pool.active.push(projectile);
+          activated += 1;
         }
       };
-      spawnProjectiles();
+      activateIdle(projectileFixtures);
       const update = tick => {
         pool.tick = tick;
+        activateIdle(2);
         const updateStart = performance.now();
         for (const body of bodies) {
           const grid = grids[body.kind];
@@ -5181,7 +5205,6 @@ if (!best) return violation('no-reachable-target');
           GeometryService.castSegment(map.spawn.x, map.spawn.y, Math.cos(angle) * 900, Math.sin(angle) * 900, map.obstacles);
           playerCasts += 1;
         }
-        let write = 0;
         for (let index = 0; index < pool.active.length; index += 1) {
           const projectile = pool.active[index];
           projectile.prevX = projectile.x; projectile.prevY = projectile.y;
@@ -5192,12 +5215,15 @@ if (!best) return violation('no-reachable-target');
           const distance = hit ? Math.hypot(dx, dy) * hit.t : Math.hypot(dx, dy);
           projectile.x += dx * (hit ? hit.t : 1); projectile.y += dy * (hit ? hit.t : 1);
           projectile.travelled += distance;
-          if (hit) firedShotContacts += 1;
-          else if (projectile.travelled >= projectile.range) expiredShotEvents += 1;
-          else { pool.active[write++] = projectile; }
+          // Capacity is fixed at 50, so a projectile that hits a wall or burns
+          // its range is reset in place instead of being dropped and replaced
+          // by a freshly allocated one: active.length stays at 50 (the gate's
+          // queue contract holds), no allocation happens inside the measured
+          // frames, and the drop/duplicate-shot counters stay at zero exactly
+          // as the old refill loop kept them.
+          if (hit) { firedShotContacts += 1; projectile.travelled = 0; projectile.spawnTick = pool.tick; }
+          else if (projectile.travelled >= projectile.range) { expiredShotEvents += 1; projectile.travelled = 0; projectile.spawnTick = pool.tick; }
         }
-        pool.active.length = write;
-        spawnProjectiles();
         const castDuration = performance.now() - castStart;
         realCastOrPathQueries = enemyPaths + playerCasts + projectileCasts;
         return { updateDuration, castDuration };

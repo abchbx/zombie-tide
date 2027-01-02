@@ -1,0 +1,385 @@
+{
+  "schema": 2,
+  "suite": "performance",
+  "baseline": "implementation",
+  "generatedAt": "2027-01-02T08:30:15.060Z",
+  "driver": "phase1-browser-check.cjs",
+  "browser": {
+    "channel": "chrome",
+    "headless": true
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "dpr": 1
+  },
+  "project": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao",
+  "explorerAssertions": 0,
+  "movementAssertions": 0,
+  "replayDivergences": null,
+  "diagonalDistanceDelta": null,
+  "nextTickStopFailures": null,
+  "slideFailures": null,
+  "sweepContactCap": null,
+  "cameraBlankPixels": null,
+  "traversalSeconds": null,
+  "autoplayDisplacement": 0,
+  "autoplayCommandViolations": 0,
+  "slotRenderTickChanges": null,
+  "heroOffScreen": 0,
+  "heroOnScreen": false,
+  "fpsMin": 369.9136867996151,
+  "introTicks": null,
+  "mapSeed": null,
+  "mapValidation": null,
+  "map": null,
+  "movementReport": null,
+  "cases": {},
+  "phaseHistory": [],
+  "pageErrors": [],
+  "errors": [],
+  "externalRequests": [],
+  "failures": [],
+  "screenshots": {
+    "performance": "D:\\Personal\\game\\.worktrees\\phase1-performance\\.planning\\phases\\01-random-city-core\\01-performance.png"
+  },
+  "slots": {},
+  "api": null,
+  "live": {},
+  "testGate": {
+    "productionExposed": null,
+    "testExposed": true,
+    "productionFixtureCount": null
+  },
+  "autoplayViolationProbe": null,
+  "officialPlaytest": {
+    "structuredContent": {
+      "project": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao",
+      "platform": "web",
+      "viewport": {
+        "width": 960,
+        "height": 540,
+        "touch": false
+      },
+      "finalPhase": "playing",
+      "bestScore": 0,
+      "errors": [],
+      "notes": [
+        "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+      ],
+      "runDir": ".studio\\playtest\\run-2026-12-31T07-02-06-893Z",
+      "shots": [
+        {
+          "name": "title",
+          "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\.studio\\playtest\\run-2026-12-31T07-02-06-893Z\\title.jpg",
+          "mediaType": "image/jpeg"
+        },
+        {
+          "name": "characters",
+          "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\.studio\\playtest\\run-2026-12-31T07-02-06-893Z\\characters.png",
+          "mediaType": "image/png"
+        },
+        {
+          "name": "mid",
+          "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\.studio\\playtest\\run-2026-12-31T07-02-06-893Z\\mid.jpg",
+          "mediaType": "image/jpeg"
+        },
+        {
+          "name": "end",
+          "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\.studio\\playtest\\run-2026-12-31T07-02-06-893Z\\end.jpg",
+          "mediaType": "image/jpeg"
+        }
+      ]
+    }
+  },
+  "build": {
+    "structuredContent": {
+      "project": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao",
+      "buildId": "bf9fdc6952a0",
+      "bytes": 218160,
+      "artifact": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\dist\\index.html"
+    }
+  },
+  "exportResult": {
+    "structuredContent": {
+      "project": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao",
+      "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\export\\phase1-city-core.html",
+      "bytes": 218160,
+      "buildId": "bf9fdc6952a0"
+    }
+  },
+  "finalExport": {
+    "structuredContent": {
+      "project": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao",
+      "file": "D:\\Personal\\game\\.worktrees\\phase1-performance\\feicheng-shichao\\export\\phase1-city-core.html",
+      "bytes": 218160,
+      "buildId": "bf9fdc6952a0"
+    }
+  },
+  "exportBytes": null,
+  "buildCurrent": true,
+  "exportCurrent": false,
+  "buildExportMatch": false,
+  "clean": true,
+  "ok": true,
+  "performance": {
+    "performanceAssertions": 16,
+    "assertions": [
+      {
+        "name": "100 normal fixtures",
+        "pass": true
+      },
+      {
+        "name": "20 heavy fixtures",
+        "pass": true
+      },
+      {
+        "name": "50 pooled projectiles",
+        "pass": true
+      },
+      {
+        "name": "three measured runs",
+        "pass": true
+      },
+      {
+        "name": "five second warmup and ten second samples",
+        "pass": true
+      },
+      {
+        "name": "real navigation and cast queries",
+        "pass": true
+      },
+      {
+        "name": "p95 simulation under budget",
+        "pass": true
+      },
+      {
+        "name": "p95 update under budget",
+        "pass": true
+      },
+      {
+        "name": "p95 render under budget",
+        "pass": true
+      },
+      {
+        "name": "one-second-window FPS at least 30",
+        "pass": true
+      },
+      {
+        "name": "no unexplained queue drop",
+        "pass": true
+      },
+      {
+        "name": "no contact cap or initial overlap",
+        "pass": true
+      },
+      {
+        "name": "no NaN state",
+        "pass": true
+      },
+      {
+        "name": "frame watchdog below 500ms",
+        "pass": true
+      },
+      {
+        "name": "static broad phase reused",
+        "pass": true
+      },
+      {
+        "name": "continuous projectile contacts observed",
+        "pass": true
+      }
+    ],
+    "failures": [],
+    "normalFixtures": 100,
+    "heavyFixtures": 20,
+    "projectileFixtures": 50,
+    "realCastOrPathQueries": 469800,
+    "enemyPaths": 324000,
+    "playerCasts": 10800,
+    "projectileCasts": 135000,
+    "p95SimMs": 0.699999988079071,
+    "p95UpdateMs": 0.5,
+    "p95RenderMs": 1.4000000059604645,
+    "averageSimMs": 0.5143333334475756,
+    "averageUpdateMs": 0.4116111112303204,
+    "averageRenderMs": 1.2748333332439263,
+    "p95AliveCount": 170,
+    "p95CastsMs": 0.20000000298023224,
+    "fpsMin": 369.9136867996151,
+    "instantFpsMin": 24.03846154190578,
+    "fpsWindowSeconds": 1,
+    "fpsWindowFrames": 60,
+    "fpsWindowCount": 30,
+    "maxFrameMs": 41.599999994039536,
+    "dropLEvents": 0,
+    "duplicateShotEvents": 0,
+    "firedShotContacts": 125214,
+    "expiredShotEvents": 66,
+    "queueLength": 50,
+    "activeTouchPoints": 0,
+    "contactCapEvents": 0,
+    "initialOverlapEvents": 0,
+    "NaNStateCount": 0,
+    "warmupTicks": 300,
+    "sampleTicks": 600,
+    "runs": [
+      {
+        "run": 1,
+        "warmupTicks": 300,
+        "sampleTicks": 600,
+        "maxFrameMs": 30.099999994039536,
+        "activeProjectiles": 50,
+        "queuedProjectiles": 50
+      },
+      {
+        "run": 2,
+        "warmupTicks": 300,
+        "sampleTicks": 600,
+        "maxFrameMs": 41.599999994039536,
+        "activeProjectiles": 50,
+        "queuedProjectiles": 50
+      },
+      {
+        "run": 3,
+        "warmupTicks": 300,
+        "sampleTicks": 600,
+        "maxFrameMs": 32.5,
+        "activeProjectiles": 50,
+        "queuedProjectiles": 50
+      }
+    ],
+    "heapDeltaBytes": 0,
+    "postGCDeltaBytes": null,
+    "broadPhaseBuilds": 1,
+    "timingModel": "measured isolated fixed-step simulation plus real Canvas 2D rendering; fpsMin is the worst one-second window where one second means 60 consecutive measured frames (FIXED_HZ); raw per-frame instant fps is retained as instantFpsMin; not a claim about vsync/OS scheduling"
+  },
+  "performanceAssertions": 16,
+  "assertions": [
+    {
+      "name": "100 normal fixtures",
+      "pass": true
+    },
+    {
+      "name": "20 heavy fixtures",
+      "pass": true
+    },
+    {
+      "name": "50 pooled projectiles",
+      "pass": true
+    },
+    {
+      "name": "three measured runs",
+      "pass": true
+    },
+    {
+      "name": "five second warmup and ten second samples",
+      "pass": true
+    },
+    {
+      "name": "real navigation and cast queries",
+      "pass": true
+    },
+    {
+      "name": "p95 simulation under budget",
+      "pass": true
+    },
+    {
+      "name": "p95 update under budget",
+      "pass": true
+    },
+    {
+      "name": "p95 render under budget",
+      "pass": true
+    },
+    {
+      "name": "one-second-window FPS at least 30",
+      "pass": true
+    },
+    {
+      "name": "no unexplained queue drop",
+      "pass": true
+    },
+    {
+      "name": "no contact cap or initial overlap",
+      "pass": true
+    },
+    {
+      "name": "no NaN state",
+      "pass": true
+    },
+    {
+      "name": "frame watchdog below 500ms",
+      "pass": true
+    },
+    {
+      "name": "static broad phase reused",
+      "pass": true
+    },
+    {
+      "name": "continuous projectile contacts observed",
+      "pass": true
+    }
+  ],
+  "normalFixtures": 100,
+  "heavyFixtures": 20,
+  "projectileFixtures": 50,
+  "realCastOrPathQueries": 469800,
+  "enemyPaths": 324000,
+  "playerCasts": 10800,
+  "projectileCasts": 135000,
+  "p95SimMs": 0.699999988079071,
+  "p95UpdateMs": 0.5,
+  "p95RenderMs": 1.4000000059604645,
+  "averageSimMs": 0.5143333334475756,
+  "averageUpdateMs": 0.4116111112303204,
+  "averageRenderMs": 1.2748333332439263,
+  "p95AliveCount": 170,
+  "p95CastsMs": 0.20000000298023224,
+  "instantFpsMin": 24.03846154190578,
+  "fpsWindowSeconds": 1,
+  "fpsWindowFrames": 60,
+  "fpsWindowCount": 30,
+  "maxFrameMs": 41.599999994039536,
+  "dropLEvents": 0,
+  "duplicateShotEvents": 0,
+  "firedShotContacts": 125214,
+  "expiredShotEvents": 66,
+  "queueLength": 50,
+  "activeTouchPoints": 0,
+  "contactCapEvents": 0,
+  "initialOverlapEvents": 0,
+  "NaNStateCount": 0,
+  "warmupTicks": 300,
+  "sampleTicks": 600,
+  "runs": [
+    {
+      "run": 1,
+      "warmupTicks": 300,
+      "sampleTicks": 600,
+      "maxFrameMs": 30.099999994039536,
+      "activeProjectiles": 50,
+      "queuedProjectiles": 50
+    },
+    {
+      "run": 2,
+      "warmupTicks": 300,
+      "sampleTicks": 600,
+      "maxFrameMs": 41.599999994039536,
+      "activeProjectiles": 50,
+      "queuedProjectiles": 50
+    },
+    {
+      "run": 3,
+      "warmupTicks": 300,
+      "sampleTicks": 600,
+      "maxFrameMs": 32.5,
+      "activeProjectiles": 50,
+      "queuedProjectiles": 50
+    }
+  ],
+  "heapDeltaBytes": 0,
+  "postGCDeltaBytes": null,
+  "broadPhaseBuilds": 1,
+  "timingModel": "measured isolated fixed-step simulation plus real Canvas 2D rendering; fpsMin is the worst one-second window where one second means 60 consecutive measured frames (FIXED_HZ); raw per-frame instant fps is retained as instantFpsMin; not a claim about vsync/OS scheduling"
+}

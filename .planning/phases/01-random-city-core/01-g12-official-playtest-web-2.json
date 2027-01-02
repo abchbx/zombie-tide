@@ -1,0 +1,16 @@
+{
+  "suite": "G12-official-playtest",
+  "platform": "web",
+  "viewport": { "width": 960, "height": 540 },
+  "touch": false,
+  "seconds": 15,
+  "run": 2,
+  "fpsMin": 40,
+  "fpsAvg": 51,
+  "errors": [],
+  "externalRequests": 0,
+  "heroOffScreen": 0,
+  "phases": "title@1.6s -> playing@2.1s -> levelup@13.6s; final: levelup",
+  "runDir": ".studio/playtest/run-2027-01-02T08-31-20-730Z",
+  "passed": true
+}
