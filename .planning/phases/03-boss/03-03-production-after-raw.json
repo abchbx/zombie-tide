@@ -1,0 +1,399 @@
+{
+  "ok": false,
+  "sourceHash": "5cdc2e126769b62152ea13bea9292f3210e5047ca3cbce5d4fc1654dbf2460d8",
+  "builtHash": "26d33f29ca3ed66107a8d387e7a2aac8c0780fa17947e0cb64d587d6909dc4ce",
+  "sourceIncluded": true,
+  "groups": [
+    {
+      "id": "levelup-freeze",
+      "ok": false,
+      "failures": [
+        {
+          "name": "levelup-freeze",
+          "pass": false,
+          "actual": {
+            "beforeThird": {
+              "phase": "playing",
+              "tick": 0,
+              "playingTick": 0,
+              "level": 1,
+              "xp": 18,
+              "xpToNext": 24,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "hp": 100,
+              "maxHp": 100,
+              "shots": 0,
+              "ammo": 24,
+              "kills": 2,
+              "projectiles": 0,
+              "projectileSeq": [],
+              "rejections": {
+                "capacity": 0,
+                "nonfinite": 0,
+                "duplicate": 0,
+                "overflow": 0
+              },
+              "bossDefeated": false
+            },
+            "entered": {
+              "phase": "levelup",
+              "tick": 0,
+              "playingTick": 0,
+              "level": 2,
+              "xp": 12,
+              "xpToNext": 44,
+              "pending": 1,
+              "choices": [
+                {
+                  "id": "extraProjectiles",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "reload",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "damage",
+                  "level": 1,
+                  "max": 5
+                }
+              ],
+              "levels": {},
+              "hp": 100,
+              "maxHp": 100,
+              "shots": 0,
+              "ammo": 24,
+              "kills": 3,
+              "projectiles": 0,
+              "projectileSeq": [],
+              "rejections": {
+                "capacity": 0,
+                "nonfinite": 0,
+                "duplicate": 0,
+                "overflow": 0
+              },
+              "bossDefeated": false
+            },
+            "frozen": {
+              "before": {
+                "tick": 0,
+                "playingTick": 0,
+                "phase": "levelup"
+              },
+              "after": {
+                "tick": 397,
+                "playingTick": 0,
+                "phase": "levelup"
+              }
+            },
+            "startResult": "levelup"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pending-fifo",
+      "ok": false,
+      "failures": [
+        {
+          "name": "pending-fifo",
+          "pass": false,
+          "actual": {
+            "entered": {
+              "phase": "levelup",
+              "tick": 0,
+              "playingTick": 0,
+              "level": 2,
+              "xp": 24,
+              "xpToNext": 44,
+              "pending": 1,
+              "choices": [
+                {
+                  "id": "extraProjectiles",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "reload",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "damage",
+                  "level": 1,
+                  "max": 5
+                }
+              ],
+              "levels": {},
+              "hp": 100,
+              "maxHp": 100,
+              "shots": 0,
+              "ammo": 24,
+              "kills": 6,
+              "projectiles": 0,
+              "projectileSeq": [],
+              "rejections": {
+                "capacity": 0,
+                "nonfinite": 0,
+                "duplicate": 0,
+                "overflow": 0
+              },
+              "bossDefeated": false
+            },
+            "first": "extraProjectiles",
+            "one": {
+              "phase": "playing",
+              "pending": 0,
+              "levels": {
+                "extraProjectiles": 1
+              },
+              "choices": []
+            },
+            "two": {
+              "phase": "playing",
+              "pending": 0,
+              "levels": {
+                "extraProjectiles": 1
+              },
+              "choices": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "choices-deterministic",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "choices-legal",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "basic-stats-real",
+      "ok": false,
+      "failures": [
+        {
+          "name": "basic-stats-real",
+          "pass": false,
+          "actual": {
+            "maxHp": {
+              "ok": true,
+              "attempts": 3,
+              "level": 1
+            },
+            "hp": {
+              "phase": "playing",
+              "tick": 3,
+              "playingTick": 3,
+              "level": 4,
+              "xp": 4,
+              "xpToNext": 84,
+              "pending": 0,
+              "choices": [],
+              "levels": {
+                "extraProjectiles": 1,
+                "pierce": 1,
+                "maxHp": 1
+              },
+              "hp": 120,
+              "maxHp": 120,
+              "shots": 0,
+              "ammo": 24,
+              "kills": 17,
+              "projectiles": 0,
+              "projectileSeq": [],
+              "rejections": {
+                "capacity": 0,
+                "nonfinite": 0,
+                "duplicate": 0,
+                "overflow": 0
+              },
+              "bossDefeated": false
+            },
+            "damage": {
+              "ok": true,
+              "attempts": 2,
+              "level": 1
+            },
+            "stats": {
+              "damage": 30,
+              "fireIntervalTicks": 8,
+              "reloadTicks": 96,
+              "heroSpeed": 120,
+              "heroMaxHp": 120,
+              "projectiles": 2,
+              "pierce": 2,
+              "bounce": 0
+            },
+            "rate": {
+              "ok": true,
+              "attempts": 3,
+              "level": 1
+            },
+            "rateStats": {
+              "damage": 30,
+              "fireIntervalTicks": 7,
+              "reloadTicks": 84,
+              "heroSpeed": 120,
+              "heroMaxHp": 140,
+              "projectiles": 2,
+              "pierce": 2,
+              "bounce": 0
+            },
+            "speed": {
+              "ok": true,
+              "attempts": 2,
+              "level": 1
+            },
+            "speedStats": {
+              "damage": 30,
+              "fireIntervalTicks": 7,
+              "reloadTicks": 72,
+              "heroSpeed": 128,
+              "heroMaxHp": 140,
+              "projectiles": 2,
+              "pierce": 2,
+              "bounce": 0
+            },
+            "reload": {
+              "ok": true,
+              "attempts": 6,
+              "level": 3
+            },
+            "reloadStats": {
+              "damage": 35,
+              "fireIntervalTicks": 7,
+              "reloadTicks": 60,
+              "heroSpeed": 136,
+              "heroMaxHp": 180,
+              "projectiles": 2,
+              "pierce": 3,
+              "bounce": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "multi-shot",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "pierce-no-repeat",
+      "ok": false,
+      "failures": [
+        {
+          "name": "pierce-no-repeat",
+          "pass": false,
+          "actual": {
+            "acquired": {
+              "ok": true,
+              "attempts": 2,
+              "level": 1
+            },
+            "ids": [
+              "heavy-0010",
+              "heavy-0011",
+              "heavy-0012",
+              "heavy-0013"
+            ],
+            "result": {
+              "error": "no-projectile"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "bounce-no-repeat",
+      "ok": false,
+      "failures": [
+        {
+          "name": "bounce-no-repeat",
+          "pass": false,
+          "actual": {
+            "acquired": {
+              "ok": true,
+              "attempts": 7,
+              "level": 1
+            },
+            "pair": {
+              "obstacleId": "building-0",
+              "thickness": 192,
+              "left": {
+                "x": 472,
+                "y": 544
+              },
+              "right": {
+                "x": 744,
+                "y": 544
+              },
+              "separation": 272
+            },
+            "result": {
+              "beforeDir": 1,
+              "afterDir": 1,
+              "x": 407,
+              "y": 544,
+              "active": true,
+              "bounces": 1,
+              "wall": "building-0",
+              "obstacle": {
+                "x": 512,
+                "y": 480,
+                "w": 192,
+                "h": 128
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "autoplay-clean",
+      "ok": false,
+      "failures": [
+        {
+          "name": "autoplay-clean",
+          "pass": false,
+          "actual": [
+            {
+              "phase": "title",
+              "returnedPhase": "title"
+            },
+            {
+              "phase": "playing",
+              "returnedPhase": "title",
+              "violations": 1
+            },
+            {
+              "phase": "levelup",
+              "returnedPhase": "levelup"
+            },
+            {
+              "phase": "victory",
+              "returnedPhase": "victory"
+            },
+            {
+              "phase": "defeat",
+              "returnedPhase": "defeat"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "choices-exposed-and-restart",
+      "ok": true,
+      "failures": []
+    }
+  ]
+}

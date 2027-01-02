@@ -1,0 +1,58 @@
+{
+  "ok": true,
+  "sourceHash": "5cdc2e126769b62152ea13bea9292f3210e5047ca3cbce5d4fc1654dbf2460d8",
+  "builtHash": "26d33f29ca3ed66107a8d387e7a2aac8c0780fa17947e0cb64d587d6909dc4ce",
+  "sourceIncluded": true,
+  "groups": [
+    {
+      "id": "levelup-freeze",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "pending-fifo",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "choices-deterministic",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "choices-legal",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "basic-stats-real",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "multi-shot",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "pierce-no-repeat",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "bounce-no-repeat",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "autoplay-clean",
+      "ok": true,
+      "failures": []
+    },
+    {
+      "id": "choices-exposed-and-restart",
+      "ok": true,
+      "failures": []
+    }
+  ]
+}
