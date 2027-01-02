@@ -1,0 +1,3158 @@
+{
+  "suite": "progress",
+  "startedAt": "2027-01-02T00:54:23.367Z",
+  "groups": [
+    {
+      "name": "levelup-freeze",
+      "ok": true,
+      "checks": [
+        {
+          "id": "live-projectile-freezes",
+          "pass": true,
+          "witness": {
+            "a": {
+              "phase": "levelup",
+              "tick": 1,
+              "playingTick": 1,
+              "level": 2,
+              "xp": 0,
+              "next": 44,
+              "pending": 1,
+              "seq": 1,
+              "choices": [
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 1,
+                  "max": 5
+                },
+                {
+                  "id": "pierce",
+                  "name": "穿透弹芯",
+                  "level": 1,
+                  "max": 3
+                },
+                {
+                  "id": "damage",
+                  "name": "强化弹头",
+                  "level": 1,
+                  "max": 5
+                }
+              ],
+              "levels": {}
+            },
+            "b": {
+              "phase": "levelup",
+              "tick": 62,
+              "playingTick": 1,
+              "level": 2,
+              "xp": 0,
+              "next": 44,
+              "pending": 1,
+              "seq": 1,
+              "choices": [
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 1,
+                  "max": 5
+                },
+                {
+                  "id": "pierce",
+                  "name": "穿透弹芯",
+                  "level": 1,
+                  "max": 3
+                },
+                {
+                  "id": "damage",
+                  "name": "强化弹头",
+                  "level": 1,
+                  "max": 5
+                }
+              ],
+              "levels": {}
+            },
+            "p": {
+              "clock": 1,
+              "hero": [
+                1200,
+                1100,
+                100
+              ],
+              "enemies": [
+                [
+                  "heavy-0001",
+                  1530,
+                  1100,
+                  100000
+                ]
+              ],
+              "bullets": [
+                [
+                  "hero:1",
+                  1235,
+                  1100,
+                  15
+                ]
+              ],
+              "ammo": 23,
+              "shots": 1,
+              "reload": 0
+            },
+            "q": {
+              "clock": 1,
+              "hero": [
+                1200,
+                1100,
+                100
+              ],
+              "enemies": [
+                [
+                  "heavy-0001",
+                  1530,
+                  1100,
+                  100000
+                ]
+              ],
+              "bullets": [
+                [
+                  "hero:1",
+                  1235,
+                  1100,
+                  15
+                ]
+              ],
+              "ammo": 23,
+              "shots": 1,
+              "reload": 0
+            }
+          }
+        },
+        {
+          "id": "pick-resumes-exactly-one-ticket",
+          "pass": true,
+          "witness": {
+            "phase": "playing",
+            "tick": 64,
+            "playingTick": 3,
+            "level": 2,
+            "xp": 0,
+            "next": 44,
+            "pending": 0,
+            "seq": 1,
+            "choices": [],
+            "levels": {
+              "maxHp": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pending-fifo",
+      "ok": true,
+      "checks": [
+        {
+          "id": "one-grant-and-three-fresh-tickets",
+          "pass": true,
+          "witness": {
+            "a": [
+              {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 3,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 2,
+                "seq": 2,
+                "choices": [
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1
+                }
+              },
+              {
+                "phase": "levelup",
+                "tick": 2,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 1,
+                "seq": 3,
+                "choices": [
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 2,
+                    "max": 5
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1
+                }
+              },
+              {
+                "phase": "playing",
+                "tick": 3,
+                "playingTick": 1,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 0,
+                "seq": 3,
+                "choices": [],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1,
+                  "reload": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "whole-offer-replay-and-selected-delta",
+          "pass": true,
+          "witness": {
+            "a": [
+              {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 3,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 2,
+                "seq": 2,
+                "choices": [
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1
+                }
+              },
+              {
+                "phase": "levelup",
+                "tick": 2,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 1,
+                "seq": 3,
+                "choices": [
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 2,
+                    "max": 5
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1
+                }
+              },
+              {
+                "phase": "playing",
+                "tick": 3,
+                "playingTick": 1,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 0,
+                "seq": 3,
+                "choices": [],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1,
+                  "reload": 1
+                }
+              }
+            ],
+            "b": [
+              {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 3,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 2,
+                "seq": 2,
+                "choices": [
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1
+                }
+              },
+              {
+                "phase": "levelup",
+                "tick": 2,
+                "playingTick": 0,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 1,
+                "seq": 3,
+                "choices": [
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 2,
+                    "max": 5
+                  },
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  }
+                ],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1
+                }
+              },
+              {
+                "phase": "playing",
+                "tick": 3,
+                "playingTick": 1,
+                "level": 4,
+                "xp": 0,
+                "next": 84,
+                "pending": 0,
+                "seq": 3,
+                "choices": [],
+                "levels": {
+                  "maxHp": 1,
+                  "extraProjectiles": 1,
+                  "reload": 1
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "choices-deterministic",
+      "ok": true,
+      "checks": [
+        {
+          "id": "multiple-ticket-seed-replay",
+          "pass": true,
+          "witness": {
+            "a": [
+              [
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 1,
+                  "max": 5
+                },
+                {
+                  "id": "reload",
+                  "name": "快速装填",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "bounce",
+                  "name": "弹射火药",
+                  "level": 1,
+                  "max": 3
+                }
+              ],
+              [
+                {
+                  "id": "bounce",
+                  "name": "弹射火药",
+                  "level": 1,
+                  "max": 3
+                },
+                {
+                  "id": "moveSpeed",
+                  "name": "轻装疾行",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 2,
+                  "max": 5
+                }
+              ],
+              [
+                {
+                  "id": "moveSpeed",
+                  "name": "轻装疾行",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "extraProjectiles",
+                  "name": "多重射击",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 2,
+                  "max": 5
+                }
+              ]
+            ],
+            "b": [
+              [
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 1,
+                  "max": 5
+                },
+                {
+                  "id": "reload",
+                  "name": "快速装填",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "bounce",
+                  "name": "弹射火药",
+                  "level": 1,
+                  "max": 3
+                }
+              ],
+              [
+                {
+                  "id": "bounce",
+                  "name": "弹射火药",
+                  "level": 1,
+                  "max": 3
+                },
+                {
+                  "id": "moveSpeed",
+                  "name": "轻装疾行",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 2,
+                  "max": 5
+                }
+              ],
+              [
+                {
+                  "id": "moveSpeed",
+                  "name": "轻装疾行",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "extraProjectiles",
+                  "name": "多重射击",
+                  "level": 1,
+                  "max": 4
+                },
+                {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 2,
+                  "max": 5
+                }
+              ]
+            ],
+            "others": [
+              [
+                [
+                  {
+                    "id": "fireRate",
+                    "name": "极速枪机",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                [
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "moveSpeed",
+                    "name": "轻装疾行",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  }
+                ],
+                [
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "fireRate",
+                    "name": "极速枪机",
+                    "level": 2,
+                    "max": 5
+                  },
+                  {
+                    "id": "moveSpeed",
+                    "name": "轻装疾行",
+                    "level": 1,
+                    "max": 4
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                [
+                  {
+                    "id": "moveSpeed",
+                    "name": "轻装疾行",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  }
+                ],
+                [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "fireRate",
+                    "name": "极速枪机",
+                    "level": 1,
+                    "max": 5
+                  }
+                ]
+              ],
+              [
+                [
+                  {
+                    "id": "fireRate",
+                    "name": "极速枪机",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "extraProjectiles",
+                    "name": "多重射击",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  }
+                ],
+                [
+                  {
+                    "id": "bounce",
+                    "name": "弹射火药",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                [
+                  {
+                    "id": "moveSpeed",
+                    "name": "轻装疾行",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "reload",
+                    "name": "快速装填",
+                    "level": 1,
+                    "max": 4
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ]
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "choices-legal",
+      "ok": false,
+      "checks": [
+        {
+          "id": "invalid-including-missing-index-no-consume",
+          "pass": false,
+          "witness": [
+            {
+              "input": "-1",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "3",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "1.8",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "99",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "NaN",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "null",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "0",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "levelup",
+                "tick": 1,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              }
+            },
+            {
+              "input": "undefined",
+              "before": {
+                "phase": "levelup",
+                "tick": 0,
+                "playingTick": 0,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 1,
+                "seq": 1,
+                "choices": [
+                  {
+                    "id": "maxHp",
+                    "name": "生命扩容",
+                    "level": 1,
+                    "max": 5
+                  },
+                  {
+                    "id": "pierce",
+                    "name": "穿透弹芯",
+                    "level": 1,
+                    "max": 3
+                  },
+                  {
+                    "id": "damage",
+                    "name": "强化弹头",
+                    "level": 1,
+                    "max": 5
+                  }
+                ],
+                "levels": {}
+              },
+              "after": {
+                "phase": "playing",
+                "tick": 1,
+                "playingTick": 1,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 0,
+                "seq": 1,
+                "choices": [],
+                "levels": {
+                  "maxHp": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "no-two-card-offer-required-three-or-empty",
+          "pass": false,
+          "witness": {
+            "phase": "levelup",
+            "tick": 0,
+            "playingTick": 0,
+            "level": 2,
+            "xp": 0,
+            "next": 44,
+            "pending": 1,
+            "seq": 1,
+            "choices": [
+              {
+                "id": "pierce",
+                "name": "穿透弹芯",
+                "level": 3,
+                "max": 3
+              },
+              {
+                "id": "bounce",
+                "name": "弹射火药",
+                "level": 3,
+                "max": 3
+              }
+            ],
+            "levels": {
+              "damage": 5,
+              "fireRate": 5,
+              "maxHp": 5,
+              "moveSpeed": 4,
+              "reload": 4,
+              "extraProjectiles": 4,
+              "pierce": 2,
+              "bounce": 2
+            }
+          }
+        },
+        {
+          "id": "fully-exhausted-pool-clears-ticket",
+          "pass": true,
+          "witness": {
+            "phase": "playing",
+            "tick": 0,
+            "playingTick": 0,
+            "level": 2,
+            "xp": 0,
+            "next": 44,
+            "pending": 0,
+            "seq": 1,
+            "choices": [],
+            "levels": {
+              "damage": 5,
+              "fireRate": 5,
+              "maxHp": 5,
+              "moveSpeed": 4,
+              "reload": 4,
+              "extraProjectiles": 4,
+              "pierce": 3,
+              "bounce": 3
+            }
+          }
+        },
+        {
+          "id": "all-three-valid-indices-select-own-card",
+          "pass": true,
+          "witness": [
+            {
+              "i": 0,
+              "c": {
+                "id": "maxHp",
+                "name": "生命扩容",
+                "level": 1,
+                "max": 5
+              },
+              "after": {
+                "phase": "playing",
+                "tick": 1,
+                "playingTick": 1,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 0,
+                "seq": 1,
+                "choices": [],
+                "levels": {
+                  "maxHp": 1
+                }
+              }
+            },
+            {
+              "i": 1,
+              "c": {
+                "id": "pierce",
+                "name": "穿透弹芯",
+                "level": 1,
+                "max": 3
+              },
+              "after": {
+                "phase": "playing",
+                "tick": 1,
+                "playingTick": 1,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 0,
+                "seq": 1,
+                "choices": [],
+                "levels": {
+                  "pierce": 1
+                }
+              }
+            },
+            {
+              "i": 2,
+              "c": {
+                "id": "damage",
+                "name": "强化弹头",
+                "level": 1,
+                "max": 5
+              },
+              "after": {
+                "phase": "playing",
+                "tick": 1,
+                "playingTick": 1,
+                "level": 2,
+                "xp": 0,
+                "next": 44,
+                "pending": 0,
+                "seq": 1,
+                "choices": [],
+                "levels": {
+                  "damage": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "basic-stats-real",
+      "ok": true,
+      "checks": [
+        {
+          "id": "damage",
+          "pass": true,
+          "witness": [
+            {
+              "level": 0,
+              "fire": [
+                1,
+                9,
+                17,
+                25,
+                33,
+                41,
+                49,
+                57,
+                65,
+                73,
+                81,
+                89,
+                97,
+                105,
+                113,
+                121,
+                129,
+                137,
+                145,
+                153,
+                161,
+                169,
+                177,
+                185,
+                281,
+                289,
+                297,
+                305
+              ],
+              "firstInterval": 8,
+              "reload": [
+                185,
+                96,
+                0
+              ],
+              "done": [
+                281,
+                23
+              ],
+              "firstDamage": 25
+            },
+            {
+              "level": 5,
+              "fire": [
+                1,
+                9,
+                17,
+                25,
+                33,
+                41,
+                49,
+                57,
+                65,
+                73,
+                81,
+                89,
+                97,
+                105,
+                113,
+                121,
+                129,
+                137,
+                145,
+                153,
+                161,
+                169,
+                177,
+                185,
+                281,
+                289,
+                297,
+                305
+              ],
+              "firstInterval": 8,
+              "reload": [
+                185,
+                96,
+                0
+              ],
+              "done": [
+                281,
+                23
+              ],
+              "firstDamage": 50
+            }
+          ]
+        },
+        {
+          "id": "fireRate",
+          "pass": true,
+          "witness": [
+            {
+              "level": 0,
+              "fire": [
+                1,
+                9,
+                17,
+                25,
+                33,
+                41,
+                49,
+                57,
+                65,
+                73,
+                81,
+                89,
+                97,
+                105,
+                113,
+                121,
+                129,
+                137,
+                145,
+                153,
+                161,
+                169,
+                177,
+                185,
+                281,
+                289,
+                297,
+                305
+              ],
+              "firstInterval": 8,
+              "reload": [
+                185,
+                96,
+                0
+              ],
+              "done": [
+                281,
+                23
+              ],
+              "firstDamage": 25
+            },
+            {
+              "level": 5,
+              "fire": [
+                1,
+                5,
+                9,
+                13,
+                17,
+                21,
+                25,
+                29,
+                33,
+                37,
+                41,
+                45,
+                49,
+                53,
+                57,
+                61,
+                65,
+                69,
+                73,
+                77,
+                81,
+                85,
+                89,
+                93,
+                189,
+                193,
+                197,
+                201,
+                205,
+                209,
+                213,
+                217,
+                221,
+                225,
+                229,
+                233,
+                237,
+                241,
+                245,
+                249,
+                253,
+                257,
+                261,
+                265,
+                269,
+                273,
+                277,
+                281
+              ],
+              "firstInterval": 4,
+              "reload": [
+                93,
+                96,
+                0
+              ],
+              "done": [
+                189,
+                23
+              ],
+              "firstDamage": 25
+            }
+          ]
+        },
+        {
+          "id": "reload",
+          "pass": true,
+          "witness": [
+            {
+              "level": 0,
+              "fire": [
+                1,
+                9,
+                17,
+                25,
+                33,
+                41,
+                49,
+                57,
+                65,
+                73,
+                81,
+                89,
+                97,
+                105,
+                113,
+                121,
+                129,
+                137,
+                145,
+                153,
+                161,
+                169,
+                177,
+                185,
+                281,
+                289,
+                297,
+                305
+              ],
+              "firstInterval": 8,
+              "reload": [
+                185,
+                96,
+                0
+              ],
+              "done": [
+                281,
+                23
+              ],
+              "firstDamage": 25
+            },
+            {
+              "level": 4,
+              "fire": [
+                1,
+                9,
+                17,
+                25,
+                33,
+                41,
+                49,
+                57,
+                65,
+                73,
+                81,
+                89,
+                97,
+                105,
+                113,
+                121,
+                129,
+                137,
+                145,
+                153,
+                161,
+                169,
+                177,
+                185,
+                233,
+                241,
+                249,
+                257,
+                265,
+                273,
+                281,
+                289,
+                297,
+                305
+              ],
+              "firstInterval": 8,
+              "reload": [
+                185,
+                48,
+                0
+              ],
+              "done": [
+                233,
+                23
+              ],
+              "firstDamage": 25
+            }
+          ]
+        },
+        {
+          "id": "moveSpeed",
+          "pass": true,
+          "witness": {
+            "level": 4,
+            "start": {
+              "x": 1200,
+              "y": 1100,
+              "playingTick": 0,
+              "phase": "playing"
+            },
+            "end": {
+              "x": 1351.9999999999982,
+              "y": 1100,
+              "playingTick": 60,
+              "phase": "playing"
+            },
+            "dx": 151.99999999999818,
+            "expected": 152,
+            "tolerance": 2
+          }
+        },
+        {
+          "id": "maxHp",
+          "pass": true,
+          "witness": {
+            "initial": {
+              "level": 0,
+              "maxHp": 100,
+              "hp": 30,
+              "exposedMaxHp": 100
+            },
+            "picks": [
+              {
+                "index": 0,
+                "choice": {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 1,
+                  "max": 5
+                },
+                "before": {
+                  "level": 0,
+                  "maxHp": 100,
+                  "hp": 30,
+                  "exposedMaxHp": 100
+                },
+                "after": {
+                  "level": 1,
+                  "maxHp": 120,
+                  "hp": 50,
+                  "exposedMaxHp": 120
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "extraProjectiles",
+                  "name": "多重射击",
+                  "level": 1,
+                  "max": 4
+                },
+                "before": {
+                  "level": 1,
+                  "maxHp": 120,
+                  "hp": 50,
+                  "exposedMaxHp": 120
+                },
+                "after": {
+                  "level": 1,
+                  "maxHp": 120,
+                  "hp": 50,
+                  "exposedMaxHp": 120
+                }
+              },
+              {
+                "index": 1,
+                "choice": {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 2,
+                  "max": 5
+                },
+                "before": {
+                  "level": 1,
+                  "maxHp": 120,
+                  "hp": 50,
+                  "exposedMaxHp": 120
+                },
+                "after": {
+                  "level": 2,
+                  "maxHp": 140,
+                  "hp": 70,
+                  "exposedMaxHp": 140
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 3,
+                  "max": 5
+                },
+                "before": {
+                  "level": 2,
+                  "maxHp": 140,
+                  "hp": 70,
+                  "exposedMaxHp": 140
+                },
+                "after": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "moveSpeed",
+                  "name": "轻装疾行",
+                  "level": 1,
+                  "max": 4
+                },
+                "before": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                },
+                "after": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "fireRate",
+                  "name": "极速枪机",
+                  "level": 1,
+                  "max": 5
+                },
+                "before": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                },
+                "after": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 4,
+                  "max": 5
+                },
+                "before": {
+                  "level": 3,
+                  "maxHp": 160,
+                  "hp": 90,
+                  "exposedMaxHp": 160
+                },
+                "after": {
+                  "level": 4,
+                  "maxHp": 180,
+                  "hp": 110,
+                  "exposedMaxHp": 180
+                }
+              },
+              {
+                "index": 0,
+                "choice": {
+                  "id": "maxHp",
+                  "name": "生命扩容",
+                  "level": 5,
+                  "max": 5
+                },
+                "before": {
+                  "level": 4,
+                  "maxHp": 180,
+                  "hp": 110,
+                  "exposedMaxHp": 180
+                },
+                "after": {
+                  "level": 5,
+                  "maxHp": 200,
+                  "hp": 130,
+                  "exposedMaxHp": 200
+                }
+              }
+            ],
+            "final": {
+              "level": 5,
+              "maxHp": 200,
+              "hp": 130,
+              "exposedMaxHp": 200
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "multi-shot",
+      "ok": true,
+      "checks": [
+        {
+          "id": "five-projectiles-one-round-one-trigger",
+          "pass": true,
+          "witness": {
+            "route": [
+              "maxHp",
+              "extraProjectiles",
+              "reload",
+              "maxHp",
+              "extraProjectiles",
+              "extraProjectiles",
+              "maxHp",
+              "extraProjectiles"
+            ],
+            "f": [
+              {
+                "tick": 9,
+                "shotSeq": 1,
+                "x": 1220,
+                "y": 1100,
+                "dirX": 0.9928086358538663,
+                "dirY": -0.11971220728891936
+              },
+              {
+                "tick": 9,
+                "shotSeq": 2,
+                "x": 1220,
+                "y": 1100,
+                "dirX": 0.9982005399352042,
+                "dirY": -0.059964006479444595
+              },
+              {
+                "tick": 9,
+                "shotSeq": 3,
+                "x": 1220,
+                "y": 1100,
+                "dirX": 1,
+                "dirY": 0
+              },
+              {
+                "tick": 9,
+                "shotSeq": 4,
+                "x": 1220,
+                "y": 1100,
+                "dirX": 0.9982005399352042,
+                "dirY": 0.059964006479444595
+              },
+              {
+                "tick": 9,
+                "shotSeq": 5,
+                "x": 1220,
+                "y": 1100,
+                "dirX": 0.9928086358538663,
+                "dirY": 0.11971220728891936
+              }
+            ],
+            "angles": [
+              -0.12,
+              -0.06,
+              0,
+              0.06,
+              0.12
+            ],
+            "before": {
+              "ammo": 24,
+              "triggers": 0,
+              "seq": 0,
+              "capacity": 0,
+              "emitted": 0,
+              "active": 0,
+              "worldProjectiles": 0
+            },
+            "after": {
+              "ammo": 23,
+              "triggers": 1,
+              "seq": 5,
+              "capacity": 0,
+              "emitted": 5,
+              "active": 5,
+              "worldProjectiles": 5
+            }
+          }
+        },
+        {
+          "id": "all-five-live-projectiles-use-upgraded-damage",
+          "pass": true,
+          "witness": {
+            "baseDamage": 25,
+            "damage": 50,
+            "active": [
+              {
+                "seq": 1,
+                "damage": 50
+              },
+              {
+                "seq": 2,
+                "damage": 50
+              },
+              {
+                "seq": 3,
+                "damage": 50
+              },
+              {
+                "seq": 4,
+                "damage": 50
+              },
+              {
+                "seq": 5,
+                "damage": 50
+              }
+            ]
+          }
+        },
+        {
+          "id": "four-free-slots-reject-entire-burst",
+          "pass": true,
+          "witness": {
+            "free": 4,
+            "pre": {
+              "ammo": 24,
+              "triggers": 0,
+              "seq": 0,
+              "capacity": 0,
+              "emitted": 0,
+              "active": 60,
+              "worldProjectiles": 0
+            },
+            "post": {
+              "ammo": 24,
+              "triggers": 0,
+              "seq": 0,
+              "capacity": 1,
+              "emitted": 0,
+              "active": 60,
+              "worldProjectiles": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pierce-no-repeat",
+      "ok": true,
+      "checks": [
+        {
+          "id": "one-production-projectile-four-distinct-hits",
+          "pass": true,
+          "witness": {
+            "first": {
+              "tick": 1,
+              "shotSeq": 1,
+              "x": 1220,
+              "y": 1100,
+              "dirX": 1,
+              "dirY": 0
+            },
+            "hit": [
+              {
+                "tick": 3,
+                "shotSeq": 1,
+                "enemyId": "heavy-0001",
+                "hp": 99975
+              },
+              {
+                "tick": 7,
+                "shotSeq": 1,
+                "enemyId": "heavy-0002",
+                "hp": 99975
+              },
+              {
+                "tick": 10,
+                "shotSeq": 1,
+                "enemyId": "heavy-0003",
+                "hp": 99975
+              },
+              {
+                "tick": 14,
+                "shotSeq": 1,
+                "enemyId": "heavy-0004",
+                "hp": 99975
+              }
+            ],
+            "expected": [
+              "heavy-0001",
+              "heavy-0002",
+              "heavy-0003",
+              "heavy-0004",
+              "heavy-0005"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "bounce-no-repeat",
+      "ok": true,
+      "checks": [
+        {
+          "id": "three-reversals-fourth-wall-stops-and-hit-dedup",
+          "pass": true,
+          "witness": {
+            "first": {
+              "tick": 1,
+              "shotSeq": 1,
+              "x": 1220,
+              "y": 1100,
+              "dirX": 1,
+              "dirY": 0
+            },
+            "impacts": [
+              {
+                "tick": 1,
+                "shotSeq": 1,
+                "kind": "enemy",
+                "id": "heavy-0001",
+                "x": 1224,
+                "y": 1100
+              },
+              {
+                "tick": 6,
+                "shotSeq": 1,
+                "kind": "wall",
+                "id": "right",
+                "x": 1299.99,
+                "y": 1100
+              },
+              {
+                "tick": 16,
+                "shotSeq": 1,
+                "kind": "wall",
+                "id": "left",
+                "x": 1152.01,
+                "y": 1100
+              },
+              {
+                "tick": 26,
+                "shotSeq": 1,
+                "kind": "wall",
+                "id": "right",
+                "x": 1299.99,
+                "y": 1100
+              },
+              {
+                "tick": 35,
+                "shotSeq": 1,
+                "kind": "wall",
+                "id": "left",
+                "x": 1152,
+                "y": 1100
+              }
+            ],
+            "hits": [
+              {
+                "tick": 1,
+                "shotSeq": 1,
+                "enemyId": "heavy-0001",
+                "hp": 99975
+              }
+            ],
+            "samples": [
+              {
+                "x": 1250,
+                "dir": 1,
+                "remaining": 3,
+                "active": true,
+                "travelled": 30,
+                "hp": 99975
+              },
+              {
+                "x": 1265,
+                "dir": 1,
+                "remaining": 3,
+                "active": true,
+                "travelled": 45,
+                "hp": 99975
+              },
+              {
+                "x": 1280,
+                "dir": 1,
+                "remaining": 3,
+                "active": true,
+                "travelled": 60,
+                "hp": 99975
+              },
+              {
+                "x": 1295,
+                "dir": 1,
+                "remaining": 3,
+                "active": true,
+                "travelled": 75,
+                "hp": 99975
+              },
+              {
+                "x": 1289.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 90,
+                "hp": 99975
+              },
+              {
+                "x": 1274.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 105,
+                "hp": 99975
+              },
+              {
+                "x": 1259.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 120,
+                "hp": 99975
+              },
+              {
+                "x": 1244.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 135,
+                "hp": 99975
+              },
+              {
+                "x": 1229.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 150,
+                "hp": 99975
+              },
+              {
+                "x": 1214.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 165,
+                "hp": 99975
+              },
+              {
+                "x": 1199.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 180,
+                "hp": 99975
+              },
+              {
+                "x": 1184.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 195,
+                "hp": 99975
+              },
+              {
+                "x": 1169.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 210,
+                "hp": 99975
+              },
+              {
+                "x": 1154.99,
+                "dir": -1,
+                "remaining": 2,
+                "active": true,
+                "travelled": 225,
+                "hp": 99975
+              },
+              {
+                "x": 1164.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 240,
+                "hp": 99975
+              },
+              {
+                "x": 1179.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 255,
+                "hp": 99975
+              },
+              {
+                "x": 1194.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 270,
+                "hp": 99975
+              },
+              {
+                "x": 1209.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 285,
+                "hp": 99975
+              },
+              {
+                "x": 1224.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 300,
+                "hp": 99975
+              },
+              {
+                "x": 1239.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 315,
+                "hp": 99975
+              },
+              {
+                "x": 1254.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 330,
+                "hp": 99975
+              },
+              {
+                "x": 1269.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 345,
+                "hp": 99975
+              },
+              {
+                "x": 1284.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 360,
+                "hp": 99975
+              },
+              {
+                "x": 1299.02,
+                "dir": 1,
+                "remaining": 1,
+                "active": true,
+                "travelled": 375,
+                "hp": 99975
+              },
+              {
+                "x": 1285.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 390,
+                "hp": 99975
+              },
+              {
+                "x": 1270.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 405,
+                "hp": 99975
+              },
+              {
+                "x": 1255.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 420,
+                "hp": 99975
+              },
+              {
+                "x": 1240.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 435,
+                "hp": 99975
+              },
+              {
+                "x": 1225.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 450,
+                "hp": 99975
+              },
+              {
+                "x": 1210.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 465,
+                "hp": 99975
+              },
+              {
+                "x": 1195.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 480,
+                "hp": 99975
+              },
+              {
+                "x": 1180.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 495,
+                "hp": 99975
+              },
+              {
+                "x": 1165.97,
+                "dir": -1,
+                "remaining": 0,
+                "active": true,
+                "travelled": 510,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              },
+              {
+                "x": 1152,
+                "dir": -1,
+                "remaining": 0,
+                "active": false,
+                "travelled": 523.97,
+                "hp": 99975
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "choices-exposed",
+      "ok": true,
+      "checks": [
+        {
+          "id": "snapshot-copies-actual-three-and-clears-after-choice",
+          "pass": true,
+          "witness": {
+            "before": [],
+            "during": [
+              {
+                "id": "maxHp",
+                "name": "生命扩容",
+                "level": 1,
+                "max": 5
+              },
+              {
+                "id": "pierce",
+                "name": "穿透弹芯",
+                "level": 1,
+                "max": 3
+              },
+              {
+                "id": "damage",
+                "name": "强化弹头",
+                "level": 1,
+                "max": 5
+              }
+            ],
+            "after": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "autoplay-clean",
+      "ok": true,
+      "checks": [
+        {
+          "id": "live-canvas-title-to-playing",
+          "pass": true,
+          "witness": {
+            "title": {
+              "phase": "title",
+              "t": 0,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 1
+            },
+            "start": {
+              "after": {
+                "phase": "title",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 2401713840,
+                "layout": 3449254357,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": [
+                {
+                  "tick": 1,
+                  "seq": 1,
+                  "action": "start",
+                  "a": 0,
+                  "b": 0
+                }
+              ]
+            },
+            "playing": {
+              "phase": "playing",
+              "t": 3,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 1
+            },
+            "canvas": {
+              "w": 960,
+              "h": 540,
+              "pixel": [
+                17,
+                26,
+                32,
+                255
+              ]
+            }
+          }
+        },
+        {
+          "id": "real-autoplay-picks-and-resumes",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "levelup",
+              "t": 3,
+              "pending": 1,
+              "choices": [
+                "extraProjectiles",
+                "pierce",
+                "maxHp"
+              ],
+              "levels": {},
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 1
+            },
+            "after": {
+              "phase": "playing",
+              "t": 4,
+              "pending": 0,
+              "choices": [],
+              "levels": {
+                "extraProjectiles": 1
+              },
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 1
+            },
+            "queue": {
+              "after": {
+                "phase": "levelup",
+                "t": 3,
+                "pending": 1,
+                "choices": [
+                  "extraProjectiles",
+                  "pierce",
+                  "maxHp"
+                ],
+                "levels": {},
+                "seed": 2401713840,
+                "layout": 3449254357,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": [
+                {
+                  "tick": 4,
+                  "seq": 2,
+                  "action": "pickUpgrade",
+                  "a": 0,
+                  "b": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "real-rest-to-playing",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "rest",
+              "t": 0,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 1
+            },
+            "queued": {
+              "after": {
+                "phase": "rest",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 2401713840,
+                "layout": 3449254357,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": []
+            },
+            "after": {
+              "phase": "playing",
+              "t": 2,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 2401713840,
+              "layout": 3449254357,
+              "v": 0,
+              "wave": 2
+            }
+          }
+        },
+        {
+          "id": "both-result-autoplay-restart-with-different-map",
+          "pass": true,
+          "witness": [
+            {
+              "before": {
+                "phase": "victory",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 2401713840,
+                "layout": 3449254357,
+                "v": 0,
+                "wave": 1
+              },
+              "queued": {
+                "after": {
+                  "phase": "victory",
+                  "t": 0,
+                  "pending": 0,
+                  "choices": [],
+                  "levels": {},
+                  "seed": 2401713840,
+                  "layout": 3449254357,
+                  "v": 0,
+                  "wave": 1
+                },
+                "pending": [
+                  {
+                    "tick": 1,
+                    "seq": 3,
+                    "action": "restartRun",
+                    "a": 0,
+                    "b": 0
+                  }
+                ]
+              },
+              "after": {
+                "phase": "playing",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 1384531851,
+                "layout": 2068921404,
+                "v": 0,
+                "wave": 1
+              }
+            },
+            {
+              "before": {
+                "phase": "defeat",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 1384531851,
+                "layout": 2068921404,
+                "v": 0,
+                "wave": 1
+              },
+              "queued": {
+                "after": {
+                  "phase": "defeat",
+                  "t": 0,
+                  "pending": 0,
+                  "choices": [],
+                  "levels": {},
+                  "seed": 1384531851,
+                  "layout": 2068921404,
+                  "v": 0,
+                  "wave": 1
+                },
+                "pending": [
+                  {
+                    "tick": 1,
+                    "seq": 1,
+                    "action": "restartRun",
+                    "a": 0,
+                    "b": 0
+                  }
+                ]
+              },
+              "after": {
+                "phase": "playing",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3733676213,
+                "layout": 3200388324,
+                "v": 0,
+                "wave": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "clean-path-zero-violations",
+          "pass": true,
+          "witness": {
+            "phase": "playing",
+            "t": 0,
+            "pending": 0,
+            "choices": [],
+            "levels": {},
+            "seed": 3733676213,
+            "layout": 3200388324,
+            "v": 0,
+            "wave": 1
+          }
+        },
+        {
+          "id": "playing-pick-refused-logged",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "playing",
+              "t": 3,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3733676213,
+              "layout": 3200388324,
+              "v": 0,
+              "wave": 1
+            },
+            "control": {
+              "after": {
+                "phase": "playing",
+                "t": 3,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3733676213,
+                "layout": 3200388324,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": []
+            },
+            "tested": {
+              "after": {
+                "phase": "playing",
+                "t": 3,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3733676213,
+                "layout": 3200388324,
+                "v": 1,
+                "wave": 1
+              },
+              "pending": [],
+              "last": {
+                "tick": 3,
+                "reason": "pick-upgrade-outside-levelup"
+              }
+            }
+          }
+        },
+        {
+          "id": "out-of-bounds-levelup-pick-refused-logged",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "levelup",
+              "t": 0,
+              "pending": 1,
+              "choices": [
+                "pierce",
+                "reload",
+                "damage"
+              ],
+              "levels": {},
+              "seed": 3733676213,
+              "layout": 3200388324,
+              "v": 1,
+              "wave": 1
+            },
+            "tested": {
+              "after": {
+                "phase": "levelup",
+                "t": 0,
+                "pending": 1,
+                "choices": [
+                  "pierce",
+                  "reload",
+                  "damage"
+                ],
+                "levels": {},
+                "seed": 3733676213,
+                "layout": 3200388324,
+                "v": 2,
+                "wave": 1
+              },
+              "pending": [],
+              "last": {
+                "tick": 0,
+                "reason": "invalid-upgrade-index"
+              }
+            },
+            "after": {
+              "phase": "levelup",
+              "t": 0,
+              "pending": 1,
+              "choices": [
+                "pierce",
+                "reload",
+                "damage"
+              ],
+              "levels": {},
+              "seed": 3733676213,
+              "layout": 3200388324,
+              "v": 2,
+              "wave": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "ok": false,
+  "sourceHash": "a314599325cac61a57ee1c2b2982979cab62c507ce50a94de7f8d91119a5cefe",
+  "builtHash": "e19145b7a56ee3442f87ffef684b09bbf42013cb863eefb63d7a7d292fd1bcf9",
+  "buildMatchesSource": true,
+  "sourceStillMatches": true,
+  "selectedGroup": null,
+  "finishedAt": "2027-01-02T00:54:28.550Z"
+}

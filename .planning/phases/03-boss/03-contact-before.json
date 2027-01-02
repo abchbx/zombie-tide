@@ -1,0 +1,93 @@
+{
+  "spawn": {
+    "id": "boss-01",
+    "hpx": 12000
+  },
+  "result": {
+    "pre": {
+      "r": 52,
+      "dx": 10.333333333333334,
+      "dy": 0
+    },
+    "phase": "warn",
+    "firstWarnPhase": "warn",
+    "contact": {
+      "preAssertionFailed": true,
+      "types": [
+        "undefined",
+        "undefined",
+        "number",
+        "number",
+        "number"
+      ]
+    },
+    "error": null,
+    "actual": {
+      "id": "boss-01",
+      "kind": "boss",
+      "vx": 0,
+      "vy": 0,
+      "radius": 52,
+      "hp": 12000,
+      "maxHp": 12000,
+      "alive": true,
+      "counted": true,
+      "ai": {
+        "phase": "active",
+        "abilityIndex": 0,
+        "cooldownRemaining": 0,
+        "warning": {
+          "kind": "charge",
+          "ticksRemaining": 0,
+          "totalTicks": 66,
+          "radius": 60,
+          "dirX": 1,
+          "dirY": 0
+        },
+        "chargeDirX": 1,
+        "chargeDirY": 0,
+        "chargeTravelled": 0,
+        "chargeActive": true,
+        "chargeHit": false,
+        "chargeStopTick": -1,
+        "chargeEndReason": null,
+        "summonsAlive": 0
+      }
+    },
+    "beforeTick": {
+      "id": "boss-01",
+      "kind": "boss",
+      "vx": 0,
+      "vy": 0,
+      "radius": 52,
+      "hp": 12000,
+      "maxHp": 12000,
+      "alive": true,
+      "counted": true,
+      "ai": {
+        "phase": "warn",
+        "abilityIndex": 0,
+        "cooldownRemaining": 0,
+        "warning": {
+          "kind": "charge",
+          "ticksRemaining": 1,
+          "totalTicks": 66,
+          "radius": 60,
+          "dirX": 1,
+          "dirY": 0
+        },
+        "chargeDirX": 1,
+        "chargeDirY": 0,
+        "chargeTravelled": 0,
+        "chargeActive": false,
+        "chargeHit": false,
+        "chargeStopTick": -1,
+        "chargeEndReason": null,
+        "summonsAlive": 0
+      }
+    },
+    "tick": 67,
+    "afterXType": "undefined",
+    "finiteX": false
+  }
+}

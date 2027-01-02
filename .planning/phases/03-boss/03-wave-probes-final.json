@@ -1,0 +1,1043 @@
+{
+  "suite": "probes",
+  "reportFile": "D:\\Personal\\game\\.worktrees\\phase3-impl\\.planning\\phases\\03-boss\\03-wave-probes-final.json",
+  "sourceHash": "6b109c26185b1990fe67de799f4c25d5bd08a11af69f8113c1d26224c9038b9e",
+  "ok": true,
+  "groups": [
+    {
+      "name": "projectile-hit",
+      "ok": true,
+      "counters": {
+        "walker": {
+          "hits": [
+            {
+              "x": 2848.6045984092884,
+              "dx": -11.395401590711572,
+              "step": 6.810074376905959,
+              "hp": 75,
+              "alive": true,
+              "stuck": 16
+            },
+            {
+              "x": 2847.0661635669735,
+              "dx": -12.9338364330265,
+              "step": 6.803006348413419,
+              "hp": 50,
+              "alive": true,
+              "stuck": 24
+            }
+          ],
+          "trace": [
+            {
+              "x": 2858.8858279709375,
+              "hp": 100
+            },
+            {
+              "x": 2857.771655941875,
+              "hp": 100
+            },
+            {
+              "x": 2856.6574839128125,
+              "hp": 100
+            },
+            {
+              "x": 2855.54331188375,
+              "hp": 100
+            },
+            {
+              "x": 2854.4291398546875,
+              "hp": 100
+            },
+            {
+              "x": 2853.314967825625,
+              "hp": 100
+            },
+            {
+              "x": 2852.2007957965625,
+              "hp": 100
+            },
+            {
+              "x": 2851.0866237675,
+              "hp": 100
+            },
+            {
+              "x": 2849.9724517384375,
+              "hp": 100
+            },
+            {
+              "x": 2848.858279709375,
+              "hp": 100
+            },
+            {
+              "x": 2847.7441076803125,
+              "hp": 100
+            },
+            {
+              "x": 2846.5541909507265,
+              "hp": 100
+            },
+            {
+              "x": 2845.3642742211405,
+              "hp": 100
+            },
+            {
+              "x": 2844.1743574915545,
+              "hp": 100
+            },
+            {
+              "x": 2842.9844407619685,
+              "hp": 100
+            },
+            {
+              "x": 2841.7945240323825,
+              "hp": 100
+            },
+            {
+              "x": 2848.6045984092884,
+              "hp": 75
+            },
+            {
+              "x": 2847.4405277299975,
+              "hp": 75
+            },
+            {
+              "x": 2846.2442993114246,
+              "hp": 75
+            },
+            {
+              "x": 2845.0480708928517,
+              "hp": 75
+            },
+            {
+              "x": 2843.851842474279,
+              "hp": 75
+            },
+            {
+              "x": 2842.655614055706,
+              "hp": 75
+            },
+            {
+              "x": 2841.459385637133,
+              "hp": 75
+            },
+            {
+              "x": 2840.26315721856,
+              "hp": 75
+            },
+            {
+              "x": 2847.0661635669735,
+              "hp": 50
+            }
+          ],
+          "shots": 4,
+          "kills": 0,
+          "startX": 2860,
+          "blocked": false,
+          "hero": {
+            "x": 2560,
+            "y": 1280,
+            "hp": 100,
+            "maxHp": 100
+          }
+        },
+        "heavy": {
+          "hits": [
+            {
+              "x": 2847.89885379546,
+              "dx": -12.101146204539873,
+              "step": -0.7118321296784416,
+              "hp": 315,
+              "alive": true,
+              "stuck": 16
+            },
+            {
+              "x": 2842.5784807058662,
+              "dx": -17.42151929413376,
+              "step": -0.7600532985134123,
+              "hp": 290,
+              "alive": true,
+              "stuck": 23
+            }
+          ],
+          "trace": [
+            {
+              "x": 2859.288167870321,
+              "hp": 340
+            },
+            {
+              "x": 2858.576335740642,
+              "hp": 340
+            },
+            {
+              "x": 2857.8645036109633,
+              "hp": 340
+            },
+            {
+              "x": 2857.1526714812844,
+              "hp": 340
+            },
+            {
+              "x": 2856.4408393516055,
+              "hp": 340
+            },
+            {
+              "x": 2855.7290072219266,
+              "hp": 340
+            },
+            {
+              "x": 2855.0171750922477,
+              "hp": 340
+            },
+            {
+              "x": 2854.305342962569,
+              "hp": 340
+            },
+            {
+              "x": 2853.59351083289,
+              "hp": 340
+            },
+            {
+              "x": 2852.881678703211,
+              "hp": 340
+            },
+            {
+              "x": 2852.169846573532,
+              "hp": 340
+            },
+            {
+              "x": 2851.4580144438532,
+              "hp": 340
+            },
+            {
+              "x": 2850.7461823141743,
+              "hp": 340
+            },
+            {
+              "x": 2850.0343501844955,
+              "hp": 340
+            },
+            {
+              "x": 2849.322518054817,
+              "hp": 340
+            },
+            {
+              "x": 2848.6106859251386,
+              "hp": 340
+            },
+            {
+              "x": 2847.89885379546,
+              "hp": 315
+            },
+            {
+              "x": 2847.1388004969467,
+              "hp": 315
+            },
+            {
+              "x": 2846.3787471984333,
+              "hp": 315
+            },
+            {
+              "x": 2845.61869389992,
+              "hp": 315
+            },
+            {
+              "x": 2844.8586406014065,
+              "hp": 315
+            },
+            {
+              "x": 2844.098587302893,
+              "hp": 315
+            },
+            {
+              "x": 2843.3385340043797,
+              "hp": 315
+            },
+            {
+              "x": 2842.5784807058662,
+              "hp": 290
+            }
+          ],
+          "shots": 3,
+          "kills": 0,
+          "startX": 2860,
+          "blocked": false,
+          "hero": {
+            "x": 2560,
+            "y": 1280,
+            "hp": 100,
+            "maxHp": 100
+          }
+        },
+        "displacementOnHit": {
+          "walker": 6.810074376905959,
+          "heavy": -0.7118321296784416
+        }
+      },
+      "firstFailure": null,
+      "traces": [
+        {
+          "id": "walker-hit",
+          "pass": true,
+          "actual": {
+            "hits": [
+              {
+                "x": 2848.6045984092884,
+                "dx": -11.395401590711572,
+                "step": 6.810074376905959,
+                "hp": 75,
+                "alive": true,
+                "stuck": 16
+              },
+              {
+                "x": 2847.0661635669735,
+                "dx": -12.9338364330265,
+                "step": 6.803006348413419,
+                "hp": 50,
+                "alive": true,
+                "stuck": 24
+              }
+            ],
+            "trace": [
+              {
+                "x": 2858.8858279709375,
+                "hp": 100
+              },
+              {
+                "x": 2857.771655941875,
+                "hp": 100
+              },
+              {
+                "x": 2856.6574839128125,
+                "hp": 100
+              },
+              {
+                "x": 2855.54331188375,
+                "hp": 100
+              },
+              {
+                "x": 2854.4291398546875,
+                "hp": 100
+              },
+              {
+                "x": 2853.314967825625,
+                "hp": 100
+              },
+              {
+                "x": 2852.2007957965625,
+                "hp": 100
+              },
+              {
+                "x": 2851.0866237675,
+                "hp": 100
+              },
+              {
+                "x": 2849.9724517384375,
+                "hp": 100
+              },
+              {
+                "x": 2848.858279709375,
+                "hp": 100
+              },
+              {
+                "x": 2847.7441076803125,
+                "hp": 100
+              },
+              {
+                "x": 2846.5541909507265,
+                "hp": 100
+              },
+              {
+                "x": 2845.3642742211405,
+                "hp": 100
+              },
+              {
+                "x": 2844.1743574915545,
+                "hp": 100
+              },
+              {
+                "x": 2842.9844407619685,
+                "hp": 100
+              },
+              {
+                "x": 2841.7945240323825,
+                "hp": 100
+              },
+              {
+                "x": 2848.6045984092884,
+                "hp": 75
+              },
+              {
+                "x": 2847.4405277299975,
+                "hp": 75
+              },
+              {
+                "x": 2846.2442993114246,
+                "hp": 75
+              },
+              {
+                "x": 2845.0480708928517,
+                "hp": 75
+              },
+              {
+                "x": 2843.851842474279,
+                "hp": 75
+              },
+              {
+                "x": 2842.655614055706,
+                "hp": 75
+              },
+              {
+                "x": 2841.459385637133,
+                "hp": 75
+              },
+              {
+                "x": 2840.26315721856,
+                "hp": 75
+              },
+              {
+                "x": 2847.0661635669735,
+                "hp": 50
+              }
+            ],
+            "shots": 4,
+            "kills": 0,
+            "startX": 2860,
+            "blocked": false,
+            "hero": {
+              "x": 2560,
+              "y": 1280,
+              "hp": 100,
+              "maxHp": 100
+            }
+          }
+        },
+        {
+          "id": "heavy-hit",
+          "pass": true,
+          "actual": {
+            "hits": [
+              {
+                "x": 2847.89885379546,
+                "dx": -12.101146204539873,
+                "step": -0.7118321296784416,
+                "hp": 315,
+                "alive": true,
+                "stuck": 16
+              },
+              {
+                "x": 2842.5784807058662,
+                "dx": -17.42151929413376,
+                "step": -0.7600532985134123,
+                "hp": 290,
+                "alive": true,
+                "stuck": 23
+              }
+            ],
+            "trace": [
+              {
+                "x": 2859.288167870321,
+                "hp": 340
+              },
+              {
+                "x": 2858.576335740642,
+                "hp": 340
+              },
+              {
+                "x": 2857.8645036109633,
+                "hp": 340
+              },
+              {
+                "x": 2857.1526714812844,
+                "hp": 340
+              },
+              {
+                "x": 2856.4408393516055,
+                "hp": 340
+              },
+              {
+                "x": 2855.7290072219266,
+                "hp": 340
+              },
+              {
+                "x": 2855.0171750922477,
+                "hp": 340
+              },
+              {
+                "x": 2854.305342962569,
+                "hp": 340
+              },
+              {
+                "x": 2853.59351083289,
+                "hp": 340
+              },
+              {
+                "x": 2852.881678703211,
+                "hp": 340
+              },
+              {
+                "x": 2852.169846573532,
+                "hp": 340
+              },
+              {
+                "x": 2851.4580144438532,
+                "hp": 340
+              },
+              {
+                "x": 2850.7461823141743,
+                "hp": 340
+              },
+              {
+                "x": 2850.0343501844955,
+                "hp": 340
+              },
+              {
+                "x": 2849.322518054817,
+                "hp": 340
+              },
+              {
+                "x": 2848.6106859251386,
+                "hp": 340
+              },
+              {
+                "x": 2847.89885379546,
+                "hp": 315
+              },
+              {
+                "x": 2847.1388004969467,
+                "hp": 315
+              },
+              {
+                "x": 2846.3787471984333,
+                "hp": 315
+              },
+              {
+                "x": 2845.61869389992,
+                "hp": 315
+              },
+              {
+                "x": 2844.8586406014065,
+                "hp": 315
+              },
+              {
+                "x": 2844.098587302893,
+                "hp": 315
+              },
+              {
+                "x": 2843.3385340043797,
+                "hp": 315
+              },
+              {
+                "x": 2842.5784807058662,
+                "hp": 290
+              }
+            ],
+            "shots": 3,
+            "kills": 0,
+            "startX": 2860,
+            "blocked": false,
+            "hero": {
+              "x": 2560,
+              "y": 1280,
+              "hp": 100,
+              "maxHp": 100
+            }
+          }
+        },
+        {
+          "id": "walker-knockback-outward",
+          "pass": true,
+          "actual": [
+            {
+              "x": 2848.6045984092884,
+              "dx": -11.395401590711572,
+              "step": 6.810074376905959,
+              "hp": 75,
+              "alive": true,
+              "stuck": 16
+            },
+            {
+              "x": 2847.0661635669735,
+              "dx": -12.9338364330265,
+              "step": 6.803006348413419,
+              "hp": 50,
+              "alive": true,
+              "stuck": 24
+            }
+          ]
+        },
+        {
+          "id": "heavy-no-knockback",
+          "pass": true,
+          "actual": [
+            {
+              "x": 2847.89885379546,
+              "dx": -12.101146204539873,
+              "step": -0.7118321296784416,
+              "hp": 315,
+              "alive": true,
+              "stuck": 16
+            },
+            {
+              "x": 2842.5784807058662,
+              "dx": -17.42151929413376,
+              "step": -0.7600532985134123,
+              "hp": 290,
+              "alive": true,
+              "stuck": 23
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kill-once",
+      "ok": true,
+      "counters": {
+        "death": {
+          "tick": 34,
+          "kills": 1,
+          "shots": 5,
+          "hits": 4,
+          "xp": 8
+        },
+        "extra": false,
+        "killsAfter": 1,
+        "deaths": 1,
+        "hits": 4,
+        "xp": 8,
+        "alive": false
+      },
+      "firstFailure": null,
+      "traces": [
+        {
+          "id": "one-death-observed",
+          "pass": true,
+          "actual": {
+            "death": {
+              "tick": 34,
+              "kills": 1,
+              "shots": 5,
+              "hits": 4,
+              "xp": 8
+            },
+            "extra": false,
+            "killsAfter": 1,
+            "deaths": 1,
+            "hits": 4,
+            "xp": 8,
+            "alive": false
+          }
+        },
+        {
+          "id": "kill-credit-one",
+          "pass": true,
+          "actual": {
+            "death": {
+              "tick": 34,
+              "kills": 1,
+              "shots": 5,
+              "hits": 4,
+              "xp": 8
+            },
+            "extra": false,
+            "killsAfter": 1,
+            "deaths": 1,
+            "hits": 4,
+            "xp": 8,
+            "alive": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "fixture-kill",
+      "ok": true,
+      "counters": {
+        "before": 0,
+        "first": true,
+        "again": false,
+        "after": 1,
+        "deaths": 1,
+        "enemy": {
+          "id": "walker-0001",
+          "kind": "walker",
+          "x": 2760,
+          "y": 1280,
+          "hp": 0,
+          "maxHp": 100,
+          "radius": 16,
+          "speed": 72,
+          "xp": 8,
+          "alive": false,
+          "attackDamage": 12,
+          "attackCooldownRemaining": 45,
+          "attackCooldownTicks": 45,
+          "dashTicksRemaining": 0,
+          "fireCooldownRemaining": 0,
+          "keepDistance": 0,
+          "knockbackImmune": false,
+          "waveIndex": 1
+        },
+        "wave": {
+          "index": 1,
+          "enemiesRemaining": 17,
+          "spawnRemaining": 18,
+          "spawnCursor": 0,
+          "spawned": 0,
+          "spawnRetries": 0,
+          "restTicksRemaining": 0
+        }
+      },
+      "firstFailure": null,
+      "traces": [
+        {
+          "id": "first-kill-credits-one",
+          "pass": true,
+          "actual": {
+            "before": 0,
+            "first": true,
+            "again": false,
+            "after": 1,
+            "deaths": 1,
+            "enemy": {
+              "id": "walker-0001",
+              "kind": "walker",
+              "x": 2760,
+              "y": 1280,
+              "hp": 0,
+              "maxHp": 100,
+              "radius": 16,
+              "speed": 72,
+              "xp": 8,
+              "alive": false,
+              "attackDamage": 12,
+              "attackCooldownRemaining": 45,
+              "attackCooldownTicks": 45,
+              "dashTicksRemaining": 0,
+              "fireCooldownRemaining": 0,
+              "keepDistance": 0,
+              "knockbackImmune": false,
+              "waveIndex": 1
+            },
+            "wave": {
+              "index": 1,
+              "enemiesRemaining": 17,
+              "spawnRemaining": 18,
+              "spawnCursor": 0,
+              "spawned": 0,
+              "spawnRetries": 0,
+              "restTicksRemaining": 0
+            }
+          }
+        },
+        {
+          "id": "repeat-kill-no-credit",
+          "pass": true,
+          "actual": {
+            "before": 0,
+            "first": true,
+            "again": false,
+            "after": 1,
+            "deaths": 1,
+            "enemy": {
+              "id": "walker-0001",
+              "kind": "walker",
+              "x": 2760,
+              "y": 1280,
+              "hp": 0,
+              "maxHp": 100,
+              "radius": 16,
+              "speed": 72,
+              "xp": 8,
+              "alive": false,
+              "attackDamage": 12,
+              "attackCooldownRemaining": 45,
+              "attackCooldownTicks": 45,
+              "dashTicksRemaining": 0,
+              "fireCooldownRemaining": 0,
+              "keepDistance": 0,
+              "knockbackImmune": false,
+              "waveIndex": 1
+            },
+            "wave": {
+              "index": 1,
+              "enemiesRemaining": 17,
+              "spawnRemaining": 18,
+              "spawnCursor": 0,
+              "spawned": 0,
+              "spawnRetries": 0,
+              "restTicksRemaining": 0
+            }
+          }
+        },
+        {
+          "id": "wave-count-after-fixture",
+          "pass": true,
+          "actual": {
+            "index": 1,
+            "enemiesRemaining": 17,
+            "spawnRemaining": 18,
+            "spawnCursor": 0,
+            "spawned": 0,
+            "spawnRetries": 0,
+            "restTicksRemaining": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "rest-immune",
+      "ok": true,
+      "counters": {},
+      "firstFailure": null,
+      "traces": [
+        {
+          "id": "rest-no-firing",
+          "pass": true,
+          "actual": {
+            "hp": 100,
+            "fired": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wave-three-clear",
+      "ok": true,
+      "counters": {
+        "clear": {
+          "tick": 15546,
+          "wave": {
+            "index": 3,
+            "enemiesRemaining": 0,
+            "spawnRemaining": 0,
+            "spawnCursor": 38,
+            "spawned": 38,
+            "spawnRetries": 0,
+            "restTicksRemaining": 120
+          },
+          "phase": "rest"
+        },
+        "w3Entered": {
+          "tick": 12581,
+          "rest": 0,
+          "phase": "playing"
+        },
+        "final": {
+          "index": 3,
+          "enemiesRemaining": 0,
+          "spawnRemaining": 0,
+          "spawnCursor": 38,
+          "spawned": 38,
+          "spawnRetries": 0,
+          "restTicksRemaining": 120
+        },
+        "transitions": [
+          {
+            "from": "playing",
+            "to": "rest",
+            "tick": 5466
+          },
+          {
+            "from": "rest",
+            "to": "playing",
+            "tick": 5586
+          },
+          {
+            "from": "playing",
+            "to": "rest",
+            "tick": 12461
+          },
+          {
+            "from": "rest",
+            "to": "playing",
+            "tick": 12581
+          },
+          {
+            "from": "playing",
+            "to": "rest",
+            "tick": 15546
+          }
+        ],
+        "tables": [
+          null,
+          {
+            "index": 1,
+            "walker": 18,
+            "runner": 0,
+            "heavy": 0,
+            "spitter": 0,
+            "boss": 0,
+            "spawnIntervalTicks": 90,
+            "maxAlive": 8
+          },
+          {
+            "index": 2,
+            "walker": 24,
+            "runner": 4,
+            "heavy": 0,
+            "spitter": 0,
+            "boss": 0,
+            "spawnIntervalTicks": 84,
+            "maxAlive": 10
+          },
+          {
+            "index": 3,
+            "walker": 28,
+            "runner": 8,
+            "heavy": 0,
+            "spitter": 2,
+            "boss": 0,
+            "spawnIntervalTicks": 78,
+            "maxAlive": 12
+          },
+          {
+            "index": 4,
+            "walker": 26,
+            "runner": 12,
+            "heavy": 3,
+            "spitter": 4,
+            "boss": 0,
+            "spawnIntervalTicks": 72,
+            "maxAlive": 14
+          },
+          {
+            "index": 5,
+            "walker": 30,
+            "runner": 14,
+            "heavy": 5,
+            "spitter": 6,
+            "boss": 0,
+            "spawnIntervalTicks": 66,
+            "maxAlive": 16
+          },
+          {
+            "index": 6,
+            "walker": 32,
+            "runner": 18,
+            "heavy": 7,
+            "spitter": 8,
+            "boss": 0,
+            "spawnIntervalTicks": 60,
+            "maxAlive": 18
+          },
+          {
+            "index": 7,
+            "walker": 36,
+            "runner": 20,
+            "heavy": 9,
+            "spitter": 10,
+            "boss": 0,
+            "spawnIntervalTicks": 54,
+            "maxAlive": 20
+          },
+          {
+            "index": 8,
+            "walker": 24,
+            "runner": 10,
+            "heavy": 0,
+            "spitter": 4,
+            "boss": 1,
+            "spawnIntervalTicks": 60,
+            "maxAlive": 22
+          }
+        ],
+        "enemiesAtEnd": 0,
+        "peak": 1
+      },
+      "firstFailure": null,
+      "traces": [
+        {
+          "id": "wave3-entered",
+          "pass": true,
+          "actual": [
+            {
+              "from": "playing",
+              "to": "rest",
+              "tick": 5466
+            },
+            {
+              "from": "rest",
+              "to": "playing",
+              "tick": 5586
+            },
+            {
+              "from": "playing",
+              "to": "rest",
+              "tick": 12461
+            },
+            {
+              "from": "rest",
+              "to": "playing",
+              "tick": 12581
+            },
+            {
+              "from": "playing",
+              "to": "rest",
+              "tick": 15546
+            }
+          ]
+        },
+        {
+          "id": "wave3-spawns-all",
+          "pass": true,
+          "actual": {
+            "index": 3,
+            "enemiesRemaining": 0,
+            "spawnRemaining": 0,
+            "spawnCursor": 38,
+            "spawned": 38,
+            "spawnRetries": 0,
+            "restTicksRemaining": 120
+          }
+        },
+        {
+          "id": "wave3-counts-clear",
+          "pass": true,
+          "actual": {
+            "index": 3,
+            "enemiesRemaining": 0,
+            "spawnRemaining": 0,
+            "spawnCursor": 38,
+            "spawned": 38,
+            "spawnRetries": 0,
+            "restTicksRemaining": 120
+          }
+        },
+        {
+          "id": "wave3-started-empty",
+          "pass": true,
+          "actual": {
+            "tick": 12581,
+            "rest": 0,
+            "phase": "playing"
+          }
+        },
+        {
+          "id": "wave3-not-clear-before-spawn",
+          "pass": true,
+          "actual": 1
+        },
+        {
+          "id": "wave3-rest",
+          "pass": true,
+          "actual": {
+            "tick": 15546,
+            "wave": {
+              "index": 3,
+              "enemiesRemaining": 0,
+              "spawnRemaining": 0,
+              "spawnCursor": 38,
+              "spawned": 38,
+              "spawnRetries": 0,
+              "restTicksRemaining": 120
+            },
+            "phase": "rest"
+          }
+        }
+      ]
+    }
+  ],
+  "ts": "2027-01-01T12:05:50.665Z",
+  "seed": "0x51c1a2026"
+}
