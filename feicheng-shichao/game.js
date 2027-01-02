@@ -3823,9 +3823,9 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
 
   window.__gameState = gameState;
   window.__gameStateFor = gameStateForSimulation;
-  window.__autoplay = state => {
-    if (input.pending.length > 32) return gameState();
+  window.__autoplay = (state, action) => {
     const source = state && typeof state === 'object' ? state : simulation;
+    const requested = action === undefined ? source.action : action;
     const phase = typeof source.phase === 'string' ? source.phase : simulation.phase;
     const tick = Number.isInteger(source.tick) ? source.tick : simulation.tick;
     const hero = source.hero && typeof source.hero === 'object' ? source.hero : simulation.hero;
@@ -3835,27 +3835,34 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       if (input.autoplayViolationLog.length > 16) input.autoplayViolationLog.shift();
       return gameState();
     };
-    // D-13/D-15: the controller is read-only with respect to combat authority.
-    // It may only queue canonical input commands: start on title, move while playing.
+    // Explicit invalid input must not fall through to the default decision.
+    if (requested === 'pickUpgrade' && (phase !== 'levelup' || simulation.phase !== 'levelup')) return violation('pick-upgrade-outside-levelup');
+    if (requested === 'restartRun' && ((phase !== 'victory' && phase !== 'defeat') || phase !== simulation.phase)) return violation('restart-run-outside-result');
     // An autoplay request is one decision for one tick. Pending commands remain pending.
     const response = () => state && typeof state === 'object' ? state : gameState();
     if (phase === 'title') {
+      if (input.pending.length > 32) return gameState();
       if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-title-tick');
       if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'start')) input.queue(tick + 1, 'start');
       return response();
     }
     if (phase === 'levelup') {
       if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-levelup-tick');
-      const choices = Array.isArray(source.choices) ? source.choices : simulation.progress.choices;
+      if (requested !== undefined && requested !== 'pickUpgrade') return response();
+      const index = requested === 'pickUpgrade' ? source.a : 0;
+      const choices = simulation.progress.choices;
       if (!choices.length) return violation('no-choices');
-      const first = choices[0] && choices[0].id;
-      const definition = UPGRADE_POOL.find(item => item.id === first);
-      const level = Number(source.levels ? source.levels[first] : source.upgrades ? source.upgrades[first] : simulation.progress.levels[first]) || 0;
+      if (!Number.isInteger(index) || index < 0 || index >= choices.length) return violation('invalid-upgrade-index');
+      const id = choices[index].id;
+      const definition = UPGRADE_POOL.find(item => item.id === id);
+      const level = simulation.progress.levels[id] || 0;
       if (!definition || level >= definition.max) return violation('ineligible-choice');
-      if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'pickUpgrade')) input.queue(tick + 1, 'pickUpgrade', 0, 0);
+      if (input.pending.length > 32) return gameState();
+      if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'pickUpgrade')) input.queue(tick + 1, 'pickUpgrade', index, 0);
       return response();
     }
     if (phase === 'victory' || phase === 'defeat') {
+      if (input.pending.length > 32) return gameState();
       if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-result-tick');
       if (!input.pending.some(command => command.tick === tick + 1 && command.action === 'restartRun')) input.queue(tick + 1, 'restartRun');
       return response();
@@ -3865,6 +3872,7 @@ ctx.fillStyle = 'rgba(4,10,13,0.94)';
       return response();
     }
     if (phase !== 'playing') return violation('illegal-phase:' + phase);
+    if (input.pending.length > 32) return gameState();
     if (!Number.isFinite(tick) || tick < 0) return violation('nonfinite-tick');
     if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) return violation('nonfinite-hero');
     const sim = simulation;

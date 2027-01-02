@@ -1,0 +1,402 @@
+{
+  "suite": "progress",
+  "startedAt": "2027-01-02T00:52:26.338Z",
+  "groups": [
+    {
+      "name": "autoplay-clean",
+      "ok": true,
+      "checks": [
+        {
+          "id": "live-canvas-title-to-playing",
+          "pass": true,
+          "witness": {
+            "title": {
+              "phase": "title",
+              "t": 0,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 1
+            },
+            "start": {
+              "after": {
+                "phase": "title",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3229971505,
+                "layout": 1803698724,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": [
+                {
+                  "tick": 1,
+                  "seq": 1,
+                  "action": "start",
+                  "a": 0,
+                  "b": 0
+                }
+              ]
+            },
+            "playing": {
+              "phase": "playing",
+              "t": 4,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 1
+            },
+            "canvas": {
+              "w": 960,
+              "h": 540,
+              "pixel": [
+                17,
+                26,
+                32,
+                255
+              ]
+            }
+          }
+        },
+        {
+          "id": "real-autoplay-picks-and-resumes",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "levelup",
+              "t": 4,
+              "pending": 1,
+              "choices": [
+                "extraProjectiles",
+                "bounce",
+                "reload"
+              ],
+              "levels": {},
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 1
+            },
+            "after": {
+              "phase": "playing",
+              "t": 5,
+              "pending": 0,
+              "choices": [],
+              "levels": {
+                "extraProjectiles": 1
+              },
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 1
+            },
+            "queue": {
+              "after": {
+                "phase": "levelup",
+                "t": 4,
+                "pending": 1,
+                "choices": [
+                  "extraProjectiles",
+                  "bounce",
+                  "reload"
+                ],
+                "levels": {},
+                "seed": 3229971505,
+                "layout": 1803698724,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": [
+                {
+                  "tick": 5,
+                  "seq": 2,
+                  "action": "pickUpgrade",
+                  "a": 0,
+                  "b": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "real-rest-to-playing",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "rest",
+              "t": 0,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 1
+            },
+            "queued": {
+              "after": {
+                "phase": "rest",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3229971505,
+                "layout": 1803698724,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": []
+            },
+            "after": {
+              "phase": "playing",
+              "t": 3,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3229971505,
+              "layout": 1803698724,
+              "v": 0,
+              "wave": 2
+            }
+          }
+        },
+        {
+          "id": "both-result-autoplay-restart-with-different-map",
+          "pass": true,
+          "witness": [
+            {
+              "before": {
+                "phase": "victory",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3229971505,
+                "layout": 1803698724,
+                "v": 0,
+                "wave": 1
+              },
+              "queued": {
+                "after": {
+                  "phase": "victory",
+                  "t": 0,
+                  "pending": 0,
+                  "choices": [],
+                  "levels": {},
+                  "seed": 3229971505,
+                  "layout": 1803698724,
+                  "v": 0,
+                  "wave": 1
+                },
+                "pending": [
+                  {
+                    "tick": 1,
+                    "seq": 3,
+                    "action": "restartRun",
+                    "a": 0,
+                    "b": 0
+                  }
+                ]
+              },
+              "after": {
+                "phase": "playing",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 841277359,
+                "layout": 47614449,
+                "v": 0,
+                "wave": 1
+              }
+            },
+            {
+              "before": {
+                "phase": "defeat",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 841277359,
+                "layout": 47614449,
+                "v": 0,
+                "wave": 1
+              },
+              "queued": {
+                "after": {
+                  "phase": "defeat",
+                  "t": 0,
+                  "pending": 0,
+                  "choices": [],
+                  "levels": {},
+                  "seed": 841277359,
+                  "layout": 47614449,
+                  "v": 0,
+                  "wave": 1
+                },
+                "pending": [
+                  {
+                    "tick": 1,
+                    "seq": 1,
+                    "action": "restartRun",
+                    "a": 0,
+                    "b": 0
+                  }
+                ]
+              },
+              "after": {
+                "phase": "playing",
+                "t": 0,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3645207691,
+                "layout": 3430482336,
+                "v": 0,
+                "wave": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "clean-path-zero-violations",
+          "pass": true,
+          "witness": {
+            "phase": "playing",
+            "t": 0,
+            "pending": 0,
+            "choices": [],
+            "levels": {},
+            "seed": 3645207691,
+            "layout": 3430482336,
+            "v": 0,
+            "wave": 1
+          }
+        },
+        {
+          "id": "playing-pick-refused-logged",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "playing",
+              "t": 3,
+              "pending": 0,
+              "choices": [],
+              "levels": {},
+              "seed": 3645207691,
+              "layout": 3430482336,
+              "v": 0,
+              "wave": 1
+            },
+            "control": {
+              "after": {
+                "phase": "playing",
+                "t": 3,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3645207691,
+                "layout": 3430482336,
+                "v": 0,
+                "wave": 1
+              },
+              "pending": []
+            },
+            "tested": {
+              "after": {
+                "phase": "playing",
+                "t": 3,
+                "pending": 0,
+                "choices": [],
+                "levels": {},
+                "seed": 3645207691,
+                "layout": 3430482336,
+                "v": 1,
+                "wave": 1
+              },
+              "pending": [],
+              "last": {
+                "tick": 3,
+                "reason": "pick-upgrade-outside-levelup"
+              }
+            }
+          }
+        },
+        {
+          "id": "out-of-bounds-levelup-pick-refused-logged",
+          "pass": true,
+          "witness": {
+            "before": {
+              "phase": "levelup",
+              "t": 0,
+              "pending": 1,
+              "choices": [
+                "reload",
+                "extraProjectiles",
+                "moveSpeed"
+              ],
+              "levels": {},
+              "seed": 3645207691,
+              "layout": 3430482336,
+              "v": 1,
+              "wave": 1
+            },
+            "tested": {
+              "after": {
+                "phase": "levelup",
+                "t": 0,
+                "pending": 1,
+                "choices": [
+                  "reload",
+                  "extraProjectiles",
+                  "moveSpeed"
+                ],
+                "levels": {},
+                "seed": 3645207691,
+                "layout": 3430482336,
+                "v": 2,
+                "wave": 1
+              },
+              "pending": [],
+              "last": {
+                "tick": 0,
+                "reason": "invalid-upgrade-index"
+              }
+            },
+            "after": {
+              "phase": "levelup",
+              "t": 0,
+              "pending": 1,
+              "choices": [
+                "reload",
+                "extraProjectiles",
+                "moveSpeed"
+              ],
+              "levels": {},
+              "seed": 3645207691,
+              "layout": 3430482336,
+              "v": 2,
+              "wave": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "ok": true,
+  "sourceHash": "578d073db7ff930d78df2c163389eeff3f55e95772232413e21525ba35717e82",
+  "builtHash": "95ec9d3aee21b30ee3c2e40e6af44148d0fb3f649e309491059f9dd2e58e69b7",
+  "buildMatchesSource": true,
+  "sourceStillMatches": true,
+  "selectedGroup": "autoplay-clean",
+  "finishedAt": "2027-01-02T00:52:31.412Z"
+}
