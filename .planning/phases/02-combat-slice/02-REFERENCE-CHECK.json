@@ -1,0 +1,28 @@
+{
+  "phase": 2,
+  "official_command": "verify references .planning/phases/02-combat-slice/02-CONTEXT.md --json",
+  "official_result": {
+    "valid": false,
+    "found": 11,
+    "missing": [
+      "zseven-w/dsh-game-studio/skills/game-studio/SKILL.md`",
+      "C:/Users/Administrator/.dsh/profiles/desktop/node_modules/@zseven-w/dsh-game-studio/skills/game-studio/SKILL.md"
+    ],
+    "total": 13
+  },
+  "local_verified_result": {
+    "scope": "Test-Path on exact canonical package files in the parent-verified installed toolchain; no search for hidden tools, no installation or runtime package change",
+    "passed": true,
+    "blockers": 0,
+    "warnings": 0,
+    "paths": [
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio", "exists": true},
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio\\skills\\game-studio\\SKILL.md", "exists": true},
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio\\package.json", "exists": true},
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio\\plugins\\game-studio\\scripts\\mcp-server.mjs", "exists": true},
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio\\template\\collector\\game.js", "exists": true},
+      {"path": "C:\\Users\\Administrator\\.dsh\\profiles\\desktop\\node_modules\\@zseven-w\\dsh-game-studio\\lib\\index.js", "exists": true}
+    ],
+    "note": "The official reference checker emitted a false-missing result for an existing external absolute path and a second token which dropped the package @scope. The exact configured path is retained per operator requirement; no <user> placeholder was substituted. This local check resolves reference existence only; it does not relabel the original tool JSON as valid:true or mark runtime acceptance passed."
+  }
+}

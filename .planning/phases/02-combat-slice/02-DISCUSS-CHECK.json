@@ -1,0 +1,54 @@
+{
+    "schema":  2,
+    "phase":  2,
+    "kind":  "local-discuss-validation",
+    "official_tool_error":  "Error: Unknown check subcommand (discuss unavailable)",
+    "previous_failure_evidence":  "02-DISCUSS-CHECK.failed-01.json",
+    "context_closing_marker_count":  1,
+    "discussion_marker_count":  1,
+    "requirements":  [
+                         {
+                             "id":  "INPUT-02",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "INPUT-03",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "COMBAT-01",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "COMBAT-02",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "COMBAT-03",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         },
+                         {
+                             "id":  "COMBAT-04",
+                             "in_roadmap":  true,
+                             "in_context":  true,
+                             "in_discussion":  true
+                         }
+                     ],
+    "six_area_entry_count":  6,
+    "all_six_area_entries_present":  true,
+    "user_placeholder_count":  0,
+    "passed":  true,
+    "blockers":  0,
+    "warnings":  0,
+    "scope":  "UTF-8 marker, six-area and actual-ID documentation check; not a game acceptance claim or PLAN checker"
+}

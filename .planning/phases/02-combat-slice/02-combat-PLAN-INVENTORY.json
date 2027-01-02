@@ -1,0 +1,15 @@
+{
+    "source":  ".planning/phases/02-combat-slice/02-03-PLAN.md",
+    "requirements":  [
+
+                     ],
+    "task_count":  3,
+    "threat_ids":  [
+                       "T-02-10",
+                       "T-02-11",
+                       "T-02-12",
+                       "T-02-13",
+                       "T-02-14"
+                   ],
+    "frontmatter":  true
+}

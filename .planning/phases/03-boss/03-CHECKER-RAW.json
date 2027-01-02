@@ -1,0 +1,7 @@
+{
+  "tool": "gsd-tools verify plan-checker 03",
+  "exit": 1,
+  "stderr": "Error: Unknown verify subcommand. Available: plan-structure, phase-completeness, references, commits, artifacts, key-links, schema-drift, codebase-drift, context-drift",
+  "verdict": "NOT A CHECKER PASS — 该子命令不存在；本文件仅记录 CLI 报错。独立 reviewer 结论见 03-PLAN-CHECK.md。",
+  "note": "plan-checker 是 agent（.codex/gsd-core/agents/gsd-plan-checker.md），不是 gsd-tools 子命令；由独立 subagent 执行。"
+}

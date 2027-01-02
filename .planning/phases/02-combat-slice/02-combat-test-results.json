@@ -1,0 +1,1036 @@
+{
+  "suite": "official",
+  "project": "feicheng-shichao",
+  "runAt": "2027-01-01T04:28:07.036Z",
+  "node": "v24.22.3",
+  "platform": "win32",
+  "arch": "x64",
+  "cpus": 4,
+  "sourceBytes": 289745,
+  "distBytes": 303822,
+  "sourceHash": "4d9901c493ef64347af1b5ce86fef6367bf2ac264af5cc308e7fe27b6a839182",
+  "distScriptHash": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94",
+  "buildCurrent": true,
+  "ok": true,
+  "groups": {
+    "export": {
+      "ok": true,
+      "target": "export\\phase2-combat-slice.html",
+      "exists": true,
+      "bytes": 303822,
+      "sha256": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94",
+      "buildCurrent": true,
+      "normalUrlApiFree": true,
+      "steps": [
+        {
+          "name": "offline file:// normal URL exposes no test API",
+          "pass": true,
+          "detail": {
+            "hash": "",
+            "phase": "title",
+            "p1": "undefined",
+            "p2": "undefined",
+            "autoplay": "function",
+            "state": "function"
+          }
+        },
+        {
+          "name": "real keyboard start + move enters playing with nonzero displacement",
+          "pass": true,
+          "detail": {
+            "startPhase": "title",
+            "phase": "playing",
+            "enemies": 6,
+            "from": 2560,
+            "to": 2588
+          }
+        },
+        {
+          "name": "real combat fixtures pass (wall occlusion, dynamic contact, death, bullet wall stop)",
+          "pass": true,
+          "detail": {
+            "results": 63,
+            "failures": []
+          }
+        },
+        {
+          "name": "real autoplay clears all six trainees with shots/hits/kills",
+          "pass": true,
+          "detail": {
+            "tick": 1234,
+            "shots": 32,
+            "hits": 24,
+            "kills": 6,
+            "alive": 0
+          }
+        },
+        {
+          "name": "magazine consumed and mandatory reload observed",
+          "pass": true,
+          "detail": {
+            "reloadSeen": {
+              "tick": 1079,
+              "shots": 24,
+              "ammo": 0,
+              "remaining": 95
+            },
+            "reloadCount": 1
+          }
+        },
+        {
+          "name": "enemy behind a solid wall is never acquired (occlusion stops fire)",
+          "pass": true,
+          "detail": {
+            "ok": true,
+            "shots": 0,
+            "wall": "building-1",
+            "contact": {
+              "kind": "wall",
+              "id": "building-1",
+              "t": 0.32099523353330406
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "under24MiB": true,
+      "matchesDist": true,
+      "distSha256": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94",
+      "distBytes": 303822,
+      "containsCurrentSource": true
+    },
+    "regression": {
+      "ok": true,
+      "ranAt": "2027-01-01T04:06:21.573Z",
+      "durationMs": 1326868,
+      "apiKeys": [
+        "ready",
+        "generate",
+        "validate",
+        "runGeometryFixtures",
+        "testInternals",
+        "replay",
+        "runReplayMatrix",
+        "runPerformance",
+        "runSpawnFacingRegression",
+        "runAll",
+        "resetLive",
+        "captureCase",
+        "setTestEntitiesVisible",
+        "snapshot",
+        "worldToScreen",
+        "screenToWorld",
+        "runGenerationSuite",
+        "startSeedRun",
+        "getSeedRunStatus",
+        "runRestartSuite",
+        "simulateBackgroundGap",
+        "debugFrame",
+        "touchLayout",
+        "inputHistory",
+        "hudModel",
+        "statusNode",
+        "runInputParity",
+        "touchState",
+        "combatSnapshot",
+        "FixedStepSimulation",
+        "activeSimulation",
+        "runPhase1Regression",
+        "runCombatFixtures",
+        "combatContact",
+        "displayCount",
+        "runLiveCombatPerformance",
+        "runPerformanceWithLive"
+      ],
+      "testedSeeds": 10000,
+      "seedsRequested": 10000,
+      "namedAssertionGroups": {
+        "generation": 25,
+        "seeds": 13,
+        "geometry": 56,
+        "movement": 34,
+        "spawnFacing": 21,
+        "replay": 100,
+        "restart": 103,
+        "performance": 16
+      },
+      "generationAssertions": 25,
+      "geometryAssertions": 56,
+      "movementAssertions": 34,
+      "spawnFacingAssertions": 21,
+      "explorerAssertions": 130,
+      "replaySeeds": 100,
+      "replayTicksPerSeed": 1200,
+      "replayHashDivergences": 0,
+      "restartFailures": 0,
+      "completedRestarts": 20,
+      "backgroundCatchupTicks": 0,
+      "NaNStateCount": 0,
+      "mapValidationFailures": 0,
+      "routePairFailures": 0,
+      "fallbackRate": 0,
+      "calibration": {
+        "world": [
+          5120,
+          3840
+        ],
+        "heroRadius": 16,
+        "heroSpeed": 120,
+        "fixedHz": 60,
+        "wallDeltaCapMs": 100,
+        "maxCatchUpSteps": 5,
+        "lookahead": 96,
+        "focusHalfLife": 0.1,
+        "stoppedHalfLife": 0.35,
+        "aheadSeconds": 0.12,
+        "contactSkin": 0.01,
+        "introTicks": 60
+      },
+      "phase2Ok": true,
+      "phase2": {
+        "combat": {
+          "ok": true,
+          "count": 63,
+          "firstFailure": null,
+          "witnesses": {
+            "truncated": true,
+            "preview": "[{\"id\":\"V-FIRE automatic first shot\",\"pass\":true,\"detail\":null},{\"id\":\"V-FIRE one shot consumes one round and advances 15 world units\",\"pass\":true,\"detail\":null},{\"id\":\"V-FIRE cool-down prevents shots on ticks 2-8\",\"pass\":true,\"detail\":null},{\"id\":\"V-FIRE tick 9 fires a second real shot\",\"pass\":true,\"detail\":null},{\"id\":\"V-FIRE four continuous sweeps take 100 HP to zero exactly once\",\"pass\":true,\"detail\":null},{\"id\":\"V-DEATH expired corpse never takes more damage or draws new shots\",\"pass\":true,\"detail\":null},{\"id\":\"V-FIRE exact replay agrees\",\"pass\":true,\"detail\":null},{\"id\":\"V-RANGE rejects target 570 units from center\",\"pass\":true,\"detail\":null},{\"id\":\"V-RANGE includes 560-unit boundary\",\"pass\":true,\"detail\":null},{\"id\":\"V-RANGE excludes just outside inclusive boundary\",\"pass\":true,\"detail\":null},{\"id\":\"V-LOS skips illegal nearer and selects farther open target, never through wall\",\"p"
+          }
+        },
+        "inputParity": {
+          "ok": true,
+          "count": 7,
+          "firstFailure": null,
+          "witnesses": []
+        },
+        "generation": {
+          "ok": true,
+          "count": 25,
+          "firstFailure": null,
+          "witnesses": {
+            "truncated": true,
+            "preview": "[{\"name\":\"prng basicNextU32 reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng basicNext reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng int 0..9 reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng int 0..2 reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng pick reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng snapshot reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng fork stream reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"prng forked snapshot reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"mix32 reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"tagHash reference matches\",\"pass\":true,\"detail\":null},{\"name\":\"fx seed does not change layout\",\"pass\":true,\"detail\":null},{\"name\":\"fx seed changes decorations\",\"pass\":true,\"detail\":null},{\"name\":\"fx seed keeps spawn and areas\",\"pass\":true,\"detail\":null},{\"name\":\"all"
+          }
+        },
+        "resetPause": {
+          "ok": true,
+          "count": 4,
+          "firstFailure": null,
+          "witnesses": [
+            {
+              "name": "resetLive returns title state",
+              "pass": true
+            },
+            {
+              "name": "resetLive zeroes tick",
+              "pass": true
+            },
+            {
+              "name": "title steps do not advance playing ticks",
+              "pass": true
+            },
+            {
+              "name": "second reset is deterministic",
+              "pass": true
+            }
+          ]
+        },
+        "host": {
+          "ok": true,
+          "count": 1,
+          "firstFailure": null,
+          "witnesses": {
+            "hostHook": "undefined",
+            "game": "object"
+          }
+        },
+        "autoplaySmoke": {
+          "ok": true,
+          "count": 1,
+          "firstFailure": null,
+          "witnesses": {
+            "kind": "function"
+          }
+        }
+      },
+      "failures": [],
+      "firstFailure": null,
+      "stressPerf": {
+        "failures": [],
+        "normalFixtures": 100,
+        "heavyFixtures": 20,
+        "projectileFixtures": 50,
+        "warmupTicks": 300,
+        "sampleTicks": 600,
+        "runs": 3,
+        "p95SimMs": 0.9000000357627869,
+        "p95UpdateMs": 0.800000011920929,
+        "p95RenderMs": 2.199999988079071,
+        "maxFrameMs": 490.5,
+        "fpsMin": 96.38554217790364,
+        "instantFpsMin": 2.038735983690112,
+        "p95AliveCount": 170,
+        "heapDeltaBytes": 0,
+        "failedAssertions": [],
+        "assertions": 16
+      },
+      "perfEvidence": {
+        "p95SimMs": 0.9000000357627869,
+        "p95UpdateMs": 0.800000011920929,
+        "p95RenderMs": 2.199999988079071,
+        "maxFrameMs": 490.5,
+        "performanceFpsMin": 96.38554217790364,
+        "performanceAssertionCount": 16,
+        "failedPerformanceAssertions": []
+      },
+      "traces": {
+        "firstDivergence": null,
+        "seedTotals": {
+          "invalidAccepted": 0,
+          "unsafeSpawns": 0,
+          "normalDisconnected": 0,
+          "heavyDisconnected": 0,
+          "routePairFailures": 0,
+          "introFitFailures": 0,
+          "negativeFixtureFalseAccepts": 0,
+          "fixedVectorFailures": 0,
+          "unreproducibleSeeds": 0,
+          "fxIsolationFailures": 0,
+          "fallbacks": 0,
+          "repairs": 2,
+          "attempts": 10002,
+          "maxAttemptsPerSeed": 2,
+          "maxRepairsPerSeed": 1,
+          "failedCaseReplayMismatches": 0,
+          "nonAccepted": 0,
+          "fallbackRate": 0
+        },
+        "restart": {
+          "ok": true,
+          "completedRestarts": 20,
+          "restartAssertions": 103
+        }
+      }
+    },
+    "production": {
+      "ok": true,
+      "gate": {
+        "hash": "",
+        "phase": "title",
+        "p1": "undefined",
+        "p2": "undefined"
+      }
+    },
+    "performance": {
+      "ok": true,
+      "ranAt": "2027-01-01T03:22:31.888Z",
+      "durationMs": 9556,
+      "thresholds": {
+        "p95SimMs": 16.666,
+        "p95UpdateMs": 8,
+        "p95RenderMs": 7,
+        "fpsMin": 30,
+        "maxFrameMs": 500,
+        "unchanged": true
+      },
+      "stressFailures": [],
+      "liveFailures": [],
+      "stress": {
+        "normalFixtures": 100,
+        "heavyFixtures": 20,
+        "projectileFixtures": 50,
+        "realCastOrPathQueries": 469800,
+        "enemyPaths": 324000,
+        "playerCasts": 10800,
+        "projectileCasts": 135000,
+        "warmupTicks": 300,
+        "sampleTicks": 600,
+        "runs": 3,
+        "p95SimMs": 0.800000011920929,
+        "p95UpdateMs": 0.6000000238418579,
+        "p95RenderMs": 1.5999999642372131,
+        "maxFrameMs": 28.899999976158142,
+        "fpsMin": 544.9591285374328,
+        "instantFpsMin": 34.602076153113416,
+        "p95AliveCount": 170,
+        "dropLEvents": 0,
+        "duplicateShotEvents": 0,
+        "contactCapEvents": 0,
+        "initialOverlapEvents": 0,
+        "NaNStateCount": 0,
+        "heapDeltaBytes": 0,
+        "performanceAssertions": 16,
+        "assertions": [
+          {
+            "name": "100 normal fixtures",
+            "pass": true
+          },
+          {
+            "name": "20 heavy fixtures",
+            "pass": true
+          },
+          {
+            "name": "50 pooled projectiles",
+            "pass": true
+          },
+          {
+            "name": "three measured runs",
+            "pass": true
+          },
+          {
+            "name": "five second warmup and ten second samples",
+            "pass": true
+          },
+          {
+            "name": "real navigation and cast queries",
+            "pass": true
+          },
+          {
+            "name": "p95 simulation under budget",
+            "pass": true
+          },
+          {
+            "name": "p95 update under budget",
+            "pass": true
+          },
+          {
+            "name": "p95 render under budget",
+            "pass": true
+          },
+          {
+            "name": "one-second-window FPS at least 30",
+            "pass": true
+          },
+          {
+            "name": "no unexplained queue drop",
+            "pass": true
+          },
+          {
+            "name": "no contact cap or initial overlap",
+            "pass": true
+          },
+          {
+            "name": "no NaN state",
+            "pass": true
+          },
+          {
+            "name": "frame watchdog below 500ms",
+            "pass": true
+          },
+          {
+            "name": "static broad phase reused",
+            "pass": true
+          },
+          {
+            "name": "continuous projectile contacts observed",
+            "pass": true
+          }
+        ]
+      },
+      "live": {
+        "assertions": [
+          {
+            "name": "live performance: three measured runs of 10s after 5s warmup",
+            "pass": true
+          },
+          {
+            "name": "live performance: six real trainees run through production combat",
+            "pass": true
+          },
+          {
+            "name": "live performance: real automatic shots, hits and kills observed",
+            "pass": true
+          },
+          {
+            "name": "live performance: real projectile contacts observed",
+            "pass": true
+          },
+          {
+            "name": "live performance: no queue drops or rejections",
+            "pass": true
+          },
+          {
+            "name": "live performance: p95 simulation under 16.666ms",
+            "pass": true
+          },
+          {
+            "name": "live performance: p95 update under 8ms",
+            "pass": true
+          },
+          {
+            "name": "live performance: p95 render under 7ms",
+            "pass": true
+          },
+          {
+            "name": "live performance: one-second-window FPS at least 30",
+            "pass": true
+          },
+          {
+            "name": "live performance: frame watchdog below 500ms",
+            "pass": true
+          }
+        ],
+        "failures": [],
+        "provedTrainees": true,
+        "p95SimMs": 3.199999988079071,
+        "p95UpdateMs": 0.20000004768371582,
+        "p95RenderMs": 1.699999988079071,
+        "maxFrameMs": 12.600000023841858,
+        "fpsMin": 534.283170590582,
+        "avgSimMs": 0.5434444441397985,
+        "avgUpdateMs": 0.07883333348565631,
+        "avgRenderMs": 0.7216666652096643,
+        "shots": 123,
+        "hits": 72,
+        "kills": 18,
+        "reloads": 3,
+        "activeTouchPoints": 24,
+        "highWater": 6,
+        "queueDrops": 0,
+        "heapDeltaBytes": 0,
+        "renderErrors": [],
+        "fpsWindowCount": 3,
+        "renderHarness": "synchronous simulation + real updateEnemies + real renderWorld/renderHud with post-state canvas copy per fixed step; fpsMin is the worst 60-consecutive-frame window; not a claim about vsync",
+        "runs": [
+          {
+            "run": 1,
+            "route": "lane-1-1-120/render1of10",
+            "warmupTicks": 300,
+            "sampleTicks": 600,
+            "realTrainees": 6,
+            "aliveMin": 0,
+            "alivePeak": 6,
+            "highWater": 6,
+            "warmupContacts": 0,
+            "northX": 0,
+            "projectilesActivePeak": 0,
+            "spawnHeading": 1.5707963267948966,
+            "shots": 41,
+            "hits": 24,
+            "kills": 6,
+            "reloadCount": 1,
+            "contacts": 24,
+            "p95SimMs": 2.899999976158142,
+            "p95UpdateMs": 0.19999998807907104,
+            "p95RenderMs": 3.5,
+            "maxFrameMs": 10.599999964237213,
+            "fpsMin": 60,
+            "weapon": {
+              "shots": 41,
+              "hits": 24,
+              "kills": 6,
+              "ammo": 7,
+              "reloadCount": 1
+            }
+          },
+          {
+            "run": 2,
+            "route": "lane-2-1-120/render1of10",
+            "warmupTicks": 300,
+            "sampleTicks": 600,
+            "realTrainees": 6,
+            "aliveMin": 0,
+            "alivePeak": 6,
+            "highWater": 6,
+            "warmupContacts": 0,
+            "northX": 0,
+            "projectilesActivePeak": 0,
+            "spawnHeading": 1.5707963267948966,
+            "shots": 41,
+            "hits": 24,
+            "kills": 6,
+            "reloadCount": 1,
+            "contacts": 24,
+            "p95SimMs": 3.199999988079071,
+            "p95UpdateMs": 0.20000004768371582,
+            "p95RenderMs": 1.199999988079071,
+            "maxFrameMs": 8.800000011920929,
+            "fpsMin": 60,
+            "weapon": {
+              "shots": 41,
+              "hits": 24,
+              "kills": 6,
+              "ammo": 7,
+              "reloadCount": 1
+            }
+          },
+          {
+            "run": 3,
+            "route": "lane-3-1-120/render1of10",
+            "warmupTicks": 300,
+            "sampleTicks": 600,
+            "realTrainees": 6,
+            "aliveMin": 0,
+            "alivePeak": 6,
+            "highWater": 6,
+            "warmupContacts": 0,
+            "northX": 0,
+            "projectilesActivePeak": 0,
+            "spawnHeading": 1.5707963267948966,
+            "shots": 41,
+            "hits": 24,
+            "kills": 6,
+            "reloadCount": 1,
+            "contacts": 24,
+            "p95SimMs": 3.5,
+            "p95UpdateMs": 0.20000004768371582,
+            "p95RenderMs": 2.300000011920929,
+            "maxFrameMs": 12.600000023841858,
+            "fpsMin": 60,
+            "weapon": {
+              "shots": 41,
+              "hits": 24,
+              "kills": 6,
+              "ammo": 7,
+              "reloadCount": 1
+            }
+          }
+        ]
+      },
+      "history": {
+        "G-12 taperTaptapFpsMin": [
+          27,
+          29,
+          27
+        ],
+        "G-13 maxFrameMs": [
+          665.4000000059605,
+          564.9,
+          569
+        ],
+        "note": "G-12/G-13 historical values are preserved verbatim; thresholds were not relaxed."
+      }
+    },
+    "official": {
+      "ok": true,
+      "provided": 3,
+      "expectedPlatforms": [
+        "web",
+        "wechat",
+        "taptap"
+      ],
+      "platforms": {
+        "web": {
+          "file": "02-official-web.json",
+          "platform": "web",
+          "finishedAt": "2027-01-01T02:26:38.244Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-26-15-747Z",
+          "viewport": {
+            "width": 960,
+            "height": 540,
+            "touch": false
+          },
+          "capsuleRect": null,
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome, 960×540; played by the game's own window.__autoplay\nPhases: title@2.4s → playing@3.2s; final: playing\nBest score: 0; hearts left: 3; fps min 53, avg 60\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-15-747Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"web\",\n  \"viewport\": {\n    \"width\": 960,\n    \"height\": 540,\n    \"touch\": false\n  },\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-15-747Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 53,
+          "fpsAvg": 60,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "web"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 960,
+                "height": 540,
+                "touch": false
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 53,
+                "fpsAvg": 60
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 53
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-26-15-747Z"
+            }
+          ],
+          "ok": true
+        },
+        "wechat": {
+          "file": "02-official-wechat.json",
+          "platform": "wechat",
+          "finishedAt": "2027-01-01T02:27:01.723Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-26-39-342Z",
+          "viewport": {
+            "width": 844,
+            "height": 390,
+            "touch": true
+          },
+          "capsuleRect": {
+            "top": 12,
+            "bottom": 44,
+            "left": 745,
+            "right": 832,
+            "width": 87,
+            "height": 32
+          },
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome (WeChat Mini Game simulation), 844×390 touch, screenshots at 2× pixels, WeChat capsule at (745,12)-(832,44) — keep top-right buttons below y=52; played by the game's own window.__autoplay\nPhases: title@2.5s → playing@3.4s; final: playing\nBest score: 0; hearts left: 3; fps min 54, avg 59\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-26-39-342Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"wechat\",\n  \"viewport\": {\n    \"width\": 844,\n    \"height\": 390,\n    \"touch\": true\n  },\n  \"capsuleRect\": {\n    \"top\": 12,\n    \"bottom\": 44,\n    \"left\": 745,\n    \"right\": 832,\n    \"width\": 87,\n    \"height\": 32\n  },\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-26-39-342Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 54,
+          "fpsAvg": 59,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "wechat"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 844,
+                "height": 390,
+                "touch": true
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 54,
+                "fpsAvg": 59
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 54
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-26-39-342Z"
+            }
+          ],
+          "ok": true
+        },
+        "taptap": {
+          "file": "02-official-taptap.json",
+          "platform": "taptap",
+          "finishedAt": "2027-01-01T02:27:25.105Z",
+          "runDir": ".studio\\playtest\\run-2027-01-01T02-27-02-492Z",
+          "viewport": {
+            "width": 852,
+            "height": 393,
+            "touch": true
+          },
+          "capsuleRect": {
+            "top": 12,
+            "bottom": 40,
+            "left": 753,
+            "right": 840,
+            "width": 87,
+            "height": 28
+          },
+          "iosDualTouchPassed": true,
+          "finalPhase": "playing",
+          "errors": [],
+          "notes": [
+            "Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly."
+          ],
+          "shots": [
+            {
+              "name": "title",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\title.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "characters",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\characters.png",
+              "mediaType": "image/png"
+            },
+            {
+              "name": "mid",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\mid.jpg",
+              "mediaType": "image/jpeg"
+            },
+            {
+              "name": "end",
+              "file": "D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\end.jpg",
+              "mediaType": "image/jpeg"
+            }
+          ],
+          "text": "Playtest in Google Chrome (TapTap H5 simulation), 852×393 touch, screenshots at 2× pixels, TapTap capsule at (753,12)-(840,40) — keep top-right buttons below y=48; iOS dual-event touch: passed; played by the game's own window.__autoplay\nPhases: title@2.8s → playing@4.3s; final: playing\nBest score: 0; hearts left: 3; fps min 44, avg 59\nErrors: none\nCharacter close-ups: hero, enemy, obstacle, landmark. The sidebar already uses these as the thumbnails of hero, enemy, obstacle, landmark; nothing else is needed.\nNote: Still playing after 15s; pass rules such as {\"duration\": 3} to reach the end screen quickly.\nAll checks passed. If the game already matches what the user asked for (their characters, setting and rules), it is ready: export it and tell the user. More polish is optional; offer it instead of doing it unasked.\nScreenshots: D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\title.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\characters.png, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\mid.jpg, D:\\Personal\\game\\.worktrees\\phase2-combat\\feicheng-shichao\\.studio\\playtest\\run-2027-01-01T02-27-02-492Z\\end.jpg\n\n{\n  \"project\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\",\n  \"platform\": \"taptap\",\n  \"viewport\": {\n    \"width\": 852,\n    \"height\": 393,\n    \"touch\": true\n  },\n  \"capsuleRect\": {\n    \"top\": 12,\n    \"bottom\": 40,\n    \"left\": 753,\n    \"right\": 840,\n    \"width\": 87,\n    \"height\": 28\n  },\n  \"iosDualTouchPassed\": true,\n  \"finalPhase\": \"playing\",\n  \"bestScore\": 0,\n  \"errors\": [],\n  \"notes\": [\n    \"Still playing after 15s; pass rules such as {\\\"duration\\\": 3} to reach the end screen quickly.\"\n  ],\n  \"runDir\": \".studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\",\n  \"shots\": [\n    {\n      \"name\": \"title\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\title.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"characters\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\characters.png\",\n      \"mediaType\": \"image/png\"\n    },\n    {\n      \"name\": \"mid\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\mid.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    },\n    {\n      \"name\": \"end\",\n      \"file\": \"D:\\\\Personal\\\\game\\\\.worktrees\\\\phase2-combat\\\\feicheng-shichao\\\\.studio\\\\playtest\\\\run-2027-01-01T02-27-02-492Z\\\\end.jpg\",\n      \"mediaType\": \"image/jpeg\"\n    }\n  ]\n}\n\n\n\n",
+          "fpsMin": 44,
+          "fpsAvg": 59,
+          "externalRequests": 0,
+          "checks": [
+            {
+              "name": "platform is web|wechat|taptap",
+              "pass": true,
+              "detail": "taptap"
+            },
+            {
+              "name": "viewport matches official preset",
+              "pass": true,
+              "detail": {
+                "width": 852,
+                "height": 393,
+                "touch": true
+              }
+            },
+            {
+              "name": "final phase is playing",
+              "pass": true,
+              "detail": "playing"
+            },
+            {
+              "name": "errors is empty",
+              "pass": true,
+              "detail": []
+            },
+            {
+              "name": "filled fps sample present",
+              "pass": true,
+              "detail": {
+                "fpsMin": 44,
+                "fpsAvg": 59
+              }
+            },
+            {
+              "name": "fps.min >= 30",
+              "pass": true,
+              "detail": 44
+            },
+            {
+              "name": "no external http(s) request recorded",
+              "pass": true,
+              "detail": 0
+            },
+            {
+              "name": "heroOffScreen not reported as a failure",
+              "pass": true,
+              "detail": null
+            },
+            {
+              "name": "screenshots recorded",
+              "pass": true,
+              "detail": 4
+            },
+            {
+              "name": "run dir exists on disk",
+              "pass": true,
+              "detail": ".studio\\playtest\\run-2027-01-01T02-27-02-492Z"
+            }
+          ],
+          "ok": true
+        }
+      },
+      "failures": [],
+      "history": {
+        "G-12 taperTaptapFpsMin": [
+          27,
+          29,
+          27
+        ],
+        "G-13 maxFrameMs": [
+          665.4000000059605,
+          564.9,
+          569
+        ],
+        "note": "Historical G-12/G-13 values are kept verbatim. This run reports the current measured fps.min per platform with the same >=30 gate."
+      }
+    },
+    "inputSuites": {
+      "ok": true,
+      "source": "02-input-test-results.json",
+      "buildCurrent": true,
+      "sourceHash": "4d9901c493ef64347af1b5ce86fef6367bf2ac264af5cc308e7fe27b6a839182",
+      "sameSource": true,
+      "groups": {
+        "reload-pause": {
+          "ok": true,
+          "caseCount": 17,
+          "passed": 17,
+          "failed": [],
+          "ranAt": "2027-01-01T02:33:21.620Z",
+          "pageErrors": 0,
+          "external": 0
+        },
+        "parity-mobile": {
+          "ok": true,
+          "caseCount": 101,
+          "passed": 101,
+          "failed": [],
+          "ranAt": "2027-01-01T02:33:34.911Z",
+          "pageErrors": 0,
+          "external": 0
+        },
+        "autoplay": {
+          "ok": true,
+          "caseCount": 46,
+          "passed": 46,
+          "failed": [],
+          "ranAt": "2027-01-01T02:36:25.727Z",
+          "pageErrors": 0,
+          "external": 0
+        }
+      }
+    }
+  },
+  "pageErrors": [],
+  "external": [],
+  "notes": [],
+  "exportArtifact": {
+    "bytes": 303822,
+    "sha256": "3a09306d94d4c79cd4fede607c67d7ad12c110e87b17819beb0c9c83b5b81f94"
+  },
+  "history": {
+    "regression": [
+      {
+        "recordedAt": "2027-01-01T02:51:30.503Z",
+        "ok": true,
+        "durationMs": 567700,
+        "testedSeeds": 10000,
+        "stressPerfOk": null,
+        "failures": [],
+        "note": "single --suite regression run: all named groups passed"
+      },
+      {
+        "recordedAt": "2027-01-01T03:08:49.010Z",
+        "ok": false,
+        "durationMs": 808270,
+        "testedSeeds": 10000,
+        "stressPerfOk": false,
+        "failures": [
+          "p95 update under budget",
+          "p95 render under budget"
+        ],
+        "note": "--suite all on same build: stress performance group failed after 10k seeds in the same page; no raw numbers captured by that run"
+      },
+      {
+        "recordedAt": "2027-01-01T11:44:05.643Z",
+        "ok": true,
+        "durationMs": 1326868,
+        "testedSeeds": 10000,
+        "stressPerfOk": true,
+        "p95SimMs": 0.9000000357627869,
+        "p95UpdateMs": 0.800000011920929,
+        "p95RenderMs": 2.199999988079071,
+        "maxFrameMs": 490.5,
+        "fpsMin": 96.38554217790364,
+        "failures": [],
+        "note": "single --suite regression rerun on the same build with raw stress numbers captured in groups.regression.stressPerf"
+      }
+    ]
+  }
+}

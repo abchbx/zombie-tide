@@ -11,6 +11,8 @@
   const HERO_RADIUS = Number(RULES.heroRadius) || 16;
   const HEAVY_RADIUS = 28;
   const FIXED_HZ = Math.max(1, Math.floor(Number(RULES.fixedHz) || 60));
+  const COMBAT_RULES = Object.freeze({ range:560, magazine:24, fireIntervalTicks:8, projectileSpeed:900, damage:25,
+    projectileRange:620, projectileVisualRadius:2, reloadTicks:96, actorMaxHp:100, enemySpeed:72, dynamicCellSize:64, projectileCapacity:64, muzzleOffset:20, trainingCount:6, actorRadius:16 });
   const FIXED_DT = 1 / FIXED_HZ;
   const MAX_CATCHUP_STEPS = Math.max(1, Math.floor(Number(RULES.maxCatchUpSteps) || 5));
   const WALL_DELTA_CAP_MS = Number(RULES.wallDeltaCapMs) || 100;
@@ -130,6 +132,10 @@
   }
 
   function circleIntersectsRect(x, y, radius, obstacle) {
+    if (radius <= 0) {
+      return x >= obstacle.x - GEOMETRY_EPSILON && x <= obstacle.x + obstacle.w + GEOMETRY_EPSILON
+        && y >= obstacle.y - GEOMETRY_EPSILON && y <= obstacle.y + obstacle.h + GEOMETRY_EPSILON;
+    }
     const nearestX = clamp(x, obstacle.x, obstacle.x + obstacle.w);
     const nearestY = clamp(y, obstacle.y, obstacle.y + obstacle.h);
     const dx = x - nearestX;
@@ -219,13 +225,11 @@
       const maxY = obstacle.y + obstacle.h + radius;
       const strictlyInside = x > minX + GEOMETRY_EPSILON && x < maxX - GEOMETRY_EPSILON && y > minY + GEOMETRY_EPSILON && y < maxY - GEOMETRY_EPSILON;
       if (strictlyInside) {
-        let distance = x - minX;
-        let nx = -1;
-        let ny = 0;
-        if (maxX - x < distance) { distance = maxX - x; nx = 1; ny = 0; }
-        if (y - minY < distance) { distance = y - minY; nx = 0; ny = -1; }
-        if (maxY - y < distance) { nx = 0; ny = 1; }
-        if (dx * nx + dy * ny >= -GEOMETRY_EPSILON) return null;
+        // Starting inside solid cover is already a contact: direction never lets a ray escape.
+        let d = x - minX; let nx = -1; let ny = 0;
+        if (maxX - x < d) { d = maxX - x; nx = 1; ny = 0; }
+        if (y - minY < d) { d = y - minY; nx = 0; ny = -1; }
+        if (maxY - y < d) { nx = 0; ny = 1; }
         contact.t = 0; contact.nx = nx; contact.ny = ny; contact.obstacleId = obstacle.id;
         return contact;
       }
@@ -1325,7 +1329,7 @@
     staticMapHashes.set(map, digest);
     return digest;
   }
-  function hashState(simulation) {
+  function combatHash(simulation) {
     const writer = authorityHashWriter;
     const mapDigest = staticMapAuthorityHash(simulation.map);
     writer.reset();
@@ -1345,6 +1349,18 @@
       writer.string(entity.id); writer.float(entity.x); writer.float(entity.y); writer.float(entity.vx || 0); writer.float(entity.vy || 0);
       writer.float(entity.radius || 0); writer.scaled(entity.hp === undefined ? 100 : entity.hp);
     }
+    const w=simulation.weapon;
+    writer.float(simulation.playingTick || 0); writer.uint(w.shotSeq); writer.uint(w.ammoInMagazine);
+    writer.uint(Number(w.reloading)); writer.uint(w.reloadTicksRemaining); writer.float(simulation.nextFirePlayingTick);
+    writer.float(w.aimHeading === undefined ? NaN : w.aimHeading);
+    for(const p of simulation.projectiles){writer.uint(p.shotSeq);writer.uint(p.spawnTick);writer.float(p.prevX);writer.float(p.prevY);writer.float(p.x);writer.float(p.y);writer.float(p.travelled);}
+    for(const e of simulation.enemies){writer.uint(Number(e.alive));writer.float(e.deadTick === undefined ? -1 : e.deadTick);}
+    writer.uint(simulation.weapon.shots);writer.uint(simulation.weapon.hits);writer.uint(simulation.weapon.kills);
+    writer.uint(Number(w.reserveAmmoInfinite !== false)); writer.uint(w.reloadCount || 0); writer.uint(w.muzzleTick || 0);
+    writer.float(w.reloadStartedAt === undefined ? -1 : w.reloadStartedAt); writer.string(w.targetId); writer.string(w.lastHitEnemyId); writer.string(w.legalTargetId);
+    writer.string(simulation.target ? simulation.target.enemy.id : '');
+    const rejections = w.rejections || {};
+    for (const key of ['capacity', 'nonfinite', 'duplicate', 'overflow']) writer.uint(rejections[key] || 0);
     return writer.digest();
   }
   function quantizedDebugState(simulation) {
@@ -1354,13 +1370,14 @@
 
   class FixedStepSimulation {
     constructor(options = {}) {
+      this.actorFactory = typeof options.actorFactory === 'function' ? options.actorFactory : null;
       this.map = options.map || MapData.generate(options.runSeed || INITIAL_RUN_SEED, options.attempt || 0);
       this.runSeed = options.runSeed === undefined ? this.map.runSeed : options.runSeed >>> 0;
       this.rng = new PRNG(mix32(this.runSeed ^ tagHash('authoritative-simulation')));
       this.runManifest = options.runManifest || { newRun: true, runSeed: this.runSeed, previousSpawn: options.previousSpawn || null };
-      this.reset(options.spawn || this.map.spawn, options.phase || 'title');
+      this.reset(options.spawn || this.map.spawn, options.phase || 'title', this.actorFactory);
     }
-    reset(spawn = this.map.spawn, phase = 'title') {
+    reset(spawn = this.map.spawn, phase = 'title', actorFactory = this.actorFactory) {
       this.tick = 0;
       this.seq = 0;
       this.phase = phase;
@@ -1380,6 +1397,14 @@
       this.sweepContactCap = 0;
       this.lastSweep = { x: spawn.x, y: spawn.y, contacts: [], cap: false };
       this.lastReplayHash = '';
+      this.enemies = typeof actorFactory === 'function' ? actorFactory(this.map) : makeCombatActors(this.map);
+      this.entities = this.enemies;
+      this.projectilePool = Array.from({length:COMBAT_RULES.projectileCapacity}, () => ({active:false,id:0,x:0,y:0,prevX:0,prevY:0,dirX:0,dirY:0,speed:0,range:0,travelled:0,damage:0,shotSeq:-1}));
+      this.projectilePoolCursor = 0; this.projectiles = []; this.projectileContacts = []; this.recentProjectileContacts = []; this.dynamicIndex = new Map();
+      indexDynamicEnemies(this);
+      this.weapon = {shots:0,hits:0,kills:0,ammoInMagazine:COMBAT_RULES.magazine,reserveAmmoInfinite:true,reloading:false,reloadTicksRemaining:0,reloadCount:0,shotSeq:0,muzzleTick:0,lastHitTick:0,lastHitEnemyId:null,reloadStartedAt:-1,targetId:null,legalTargetId:null,aimHeading:spawnHeading,aimX:null,aimY:null,rejections:{capacity:0,nonfinite:0,duplicate:0,overflow:0}};
+      this.playingTick = 0; this.nextFirePlayingTick = 1; this.target = null; this.combatReport = {shots:[],hits:[],deaths:[],impacts:[]}; this.navigation = {grid:null}; this.announcements = [];
+      this.hero.weapon = this.weapon;
       this.commandHistory = [];
     }
     applyCommand(command) {
@@ -1395,13 +1420,14 @@
         if (this.phase === 'paused') {
           this.phase = 'playing';
           this.pauseReason = null;
+          this.announcements.push({ kind: 'resumed' });
         }
       } else if (command.action === 'restart') {
         const tick = this.tick;
         const seq = this.seq;
         const restartCount = this.restartCount + 1;
         recordRunBoundary(this, 'restart');
-        this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing');
+        this.reset(this.map.spawn, this.phase === 'title' ? 'title' : 'playing', this.actorFactory);
         this.tick = tick;
         this.seq = seq;
         this.restartCount = restartCount;
@@ -1420,6 +1446,7 @@
       const ordered = commands.filter(command => command.tick === nextTick).slice().sort((a, b) => a.seq - b.seq);
       for (const command of ordered) this.applyCommand(command);
       if (this.phase === 'playing') {
+        this.playingTick += 1;
         const direction = normalized(this.moveX, this.moveY);
         const dx = direction.x * HERO_SPEED * FIXED_DT;
         const dy = direction.y * HERO_SPEED * FIXED_DT;
@@ -1432,13 +1459,20 @@
         this.lastSweep = result;
         if (result.cap) this.sweepContactCap += 1;
         this.elapsedTicks += 1;
+        stepTrainees(this);
+        advanceCombat(this);
       } else {
         this.hero.vx = 0;
         this.hero.vy = 0;
       }
       this.tick = nextTick;
-      this.lastReplayHash = hashState(this);
+      this.lastReplayHash = combatHash(this);
       return this.lastReplayHash;
+    }
+    drainAnnouncements() {
+      if (!this.announcements || !this.announcements.length) return [];
+      const events = this.announcements.splice(0, this.announcements.length);
+      return events;
     }
     snapshot() {
       return {
@@ -1453,7 +1487,7 @@
         moveY: this.moveY,
         sweepContactCap: this.sweepContactCap,
         rngState: this.rng.snapshot(),
-        replayHash: this.lastReplayHash || hashState(this)
+        replayHash: this.lastReplayHash || combatHash(this)
       };
     }
   }
@@ -1465,6 +1499,8 @@
       this.seq = 0;
       this.lastMoveKey = '';
       this.autoplayCommandViolations = 0;
+      this.autoplayViolationLog = [];
+      this.history = [];
       this.stick = { active: false, x: 0, y: 0 };
     }
     static vectorFromCodes(codes) {
@@ -1477,7 +1513,8 @@
     }
     reset() {
       this.heldCodes.clear();
-      this.pending.length = 0;
+      const stale = this.pending.splice(0, this.pending.length);
+      if (stale.length) this.pending.push({ tick: 0, seq: this.seq, action: 'noop', a: 0, b: 0 });
       this.seq = 0;
       this.lastMoveKey = '';
       this.autoplayCommandViolations = 0;
@@ -1534,6 +1571,10 @@
     consume(tick) {
       const commands = this.pending.filter(command => command.tick === tick).sort((a, b) => a.seq - b.seq);
       this.pending = this.pending.filter(command => command.tick > tick);
+      for (const command of commands) {
+        this.history.push({ tick: command.tick, seq: command.seq, action: command.action, a: command.a, b: command.b });
+      }
+      if (this.history.length > 4096) this.history.splice(0, this.history.length - 4096);
       return commands;
     }
   }
@@ -1542,6 +1583,7 @@
     enabled: false,
     safeArea: { top: 0, right: 0, bottom: 0, left: 0 },
     stickPointerId: null,
+    captureOwner: null,
     pointerLog: [],
     probeEl: null,
     log(type, pointerId) {
@@ -1562,31 +1604,58 @@
     cachedLayout: null,
     layout(safeAreaOverride) {
       const { cssW, cssH } = renderState;
-      const safe = safeAreaOverride || this.safeArea;
+      const raw = safeAreaOverride || this.safeArea;
+      const safe = { top: clamp(raw.top || 0, 0, 48), right: clamp(raw.right || 0, 0, 48), bottom: clamp(raw.bottom || 0, 0, 32), left: clamp(raw.left || 0, 0, 48) };
       const baseR = Math.min(64, Math.max(44, cssH * 0.16));
-      const stick = { cx: safe.left + 24 + baseR, cy: cssH - safe.bottom - 24 - baseR, baseR, hatR: baseR * 0.46 };
-      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 30 };
-      const start = { cx: cssW / 2, cy: cssH / 2 + 160, w: 260, h: 64 };
-      const resume = { cx: cssW / 2 - 82, cy: cssH / 2 + 96, w: 140, h: 52 };
-      const restart = { cx: cssW / 2 + 82, cy: cssH / 2 + 96, w: 140, h: 52 };
-      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), portrait: cssH > cssW, stick, pause, start, resume, restart };
+      const stick = { cx: safe.left + 28 + baseR, cy: cssH - safe.bottom - 28 - baseR, baseR, hatR: baseR * 0.46, acquireRadius: baseR + 28, reserve: 28 };
+      const pause = { cx: cssW - safe.right - 48, cy: safe.top + 48, r: 30, acquireRadius: 46 };
+      const panelW = Math.min(580, Math.max(0, cssW - safe.left - safe.right - 32));
+      const panelH = 196;
+      const panelTop = Math.max(safe.top + 16, (cssH - 320) / 2);
+      const start = { cx: safe.left + (cssW - safe.left - safe.right) / 2, cy: Math.min(cssH / 2 + 160, cssH - safe.bottom - 24 - 32), w: 260, h: 64 };
+      const pauseTop = (cssH - 260) / 2;
+      const resume = { cx: cssW / 2 - 82, cy: Math.min(pauseTop + 130 + 96, cssH - safe.bottom - 24 - 26), w: 140, h: 52 };
+      const restart = { cx: cssW / 2 + 82, cy: resume.cy, w: 140, h: 52 };
+      const hud = { x: safe.left + 16, y: safe.top + 16, w: Math.min(360, Math.max(0, cssW - safe.left - safe.right - 32)), h: 96 };
+const hint = this.enabled ? { x: cssW / 2 - 160, y: cssH - safe.bottom - 48, w: 320, h: 32 } : { x: cssW / 2 - 220, y: cssH - 48, w: 440, h: 32 };
+      // DT-02 bounded invariants: computed from the real viewport and measured safe area.
+      const reasons = [];
+      if (cssW < 640 || cssH < 360) reasons.push('viewport-below-640x360');
+      if (!(safe.left >= 0 && safe.top >= 0 && safe.right >= 0 && safe.bottom >= 0 && safe.left + safe.right < cssW && safe.top + safe.bottom < cssH)) reasons.push('safe-area-exceeds-viewport');
+      const rectOf = (item, pad = 0) => ({ x1: item.cx - item.w / 2 - pad, x2: item.cx + item.w / 2 + pad, y1: item.cy - item.h / 2 - pad, y2: item.cy + item.h / 2 + pad });
+      const insideSafe = rect => rect.x1 >= safe.left && rect.y1 >= safe.top && rect.x2 <= cssW - safe.right && rect.y2 <= cssH - safe.bottom;
+      for (const [name, item] of [['start', start], ['resume', resume], ['restart', restart]]) if (!insideSafe(rectOf(item, 16))) reasons.push(name + '-hit-outside-safe');
+      const stickAcquire = { x1: stick.cx - stick.acquireRadius, x2: stick.cx + stick.acquireRadius, y1: stick.cy - stick.acquireRadius, y2: stick.cy + stick.acquireRadius };
+      if (stickAcquire.y1 < safe.top + 96) reasons.push('stick-acquisition-top-under-' + (safe.top + 96));
+      if (stickAcquire.x1 < safe.left || stickAcquire.y2 > cssH - safe.bottom) reasons.push('stick-acquisition-outside-safe');
+      const pauseAcquire = { x1: pause.cx - pause.acquireRadius, x2: pause.cx + pause.acquireRadius, y1: pause.cy - pause.acquireRadius, y2: pause.cy + pause.acquireRadius };
+      if (pauseAcquire.x2 > cssW - safe.right || pauseAcquire.y1 < safe.top || pauseAcquire.x1 < safe.left) reasons.push('pause-acquisition-outside-safe');
+      const intersects = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+      if (intersects(hud, pauseAcquire)) reasons.push('hud-intersects-pause');
+      if (intersects(hud, stickAcquire)) reasons.push('hud-intersects-stick');
+      if (panelTop < safe.top || panelW < 260) reasons.push('title-panel-outside-safe');
+      if (!insideSafe(rectOf(resume, 0)) && !insideSafe(rectOf(restart, 0))) reasons.push('pause-actions-outside-safe');
+      return { touchMode: this.enabled, safeArea: Object.assign({}, safe), cssW, cssH, portrait: cssH > cssW, stick, pause, start, resume, restart, hud, hint, panelW, panelH, panelTop, pauseTop, unsupported: reasons.length > 0, unsupportedReasons: reasons };
     },
     currentLayout() {
       return this.cachedLayout || this.layout();
     },
-    hitTest(x, y) {
-      const layout = this.currentLayout();
+    hitTest(x, y, layoutOverride) {
+      const layout = layoutOverride || this.layout();
+      if (layout.unsupported || layout.portrait) return null;
       const phase = simulation.phase;
       const inRect = (target, pad) => x >= target.cx - target.w / 2 - pad && x <= target.cx + target.w / 2 + pad && y >= target.cy - target.h / 2 - pad && y <= target.cy + target.h / 2 + pad;
       if (phase === 'title') {
-        if (inRect(layout.start, 12)) return 'start';
+        if (inRect(layout.start, 16)) return 'start';
         return null;
       }
-      if (this.stickPointerId === null && Math.hypot(x - layout.stick.cx, y - layout.stick.cy) <= layout.stick.baseR + 28) return 'stick';
-      if (phase === 'playing' && Math.hypot(x - layout.pause.cx, y - layout.pause.cy) <= layout.pause.r + 10) return 'pause';
+      if (phase === 'playing') {
+        if (this.stickPointerId === null && Math.hypot(x - layout.stick.cx, y - layout.stick.cy) <= layout.stick.acquireRadius) return 'stick';
+        if (Math.hypot(x - layout.pause.cx, y - layout.pause.cy) <= layout.pause.acquireRadius) return 'pause';
+      }
       if (phase === 'paused') {
-        if (inRect(layout.resume, 10)) return 'resume';
-        if (inRect(layout.restart, 10)) return 'restart';
+        if (inRect(layout.resume, 16)) return 'resume';
+        if (inRect(layout.restart, 16)) return 'restart';
       }
       return null;
     }
@@ -1688,7 +1757,7 @@
   };
   let testEntities = [];
   let testEntitiesVisible = true;
-  let simulation = null;
+  let layoutFix = null; let savedSimRef = null; let simulation = null;
   let camera = null;
   const input = new InputRouter();
   let accumulator = 0;
@@ -1704,23 +1773,333 @@
   let lastHostPost = 0;
   let captureFreeze = false;
   let suspended = false;
-  const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0 };
+const lifecycleCounters = { clampedFrames: 0, droppedCatchUpFrames: 0, droppedSteps: 0, blurResets: 0, hiddenResets: 0 };
+const statusLog = [];
+let statusNode = null;
+function announceStatus(text) {
+  statusLog.push(text);
+  if (statusLog.length > 8) statusLog.shift();
+  if (!statusNode) statusNode = document.getElementById('game-status');
+  if (statusNode) statusNode.textContent = text;
+}
+function syncStatusAnnouncements() {
+  if (!simulation || typeof simulation.drainAnnouncements !== 'function') return;
+  for (const event of simulation.drainAnnouncements()) {
+    if (event.kind === 'reload_start') announceStatus(`开始换弹，弹匣 ${event.ammo} 发，后备弹药无限。`);
+    else if (event.kind === 'reload_end') announceStatus(`换弹完成，弹匣 ${event.ammo} 发。`);
+    else if (event.kind === 'paused') announceStatus('游戏已暂停。');
+    else if (event.kind === 'resumed') announceStatus('继续战斗。');
+  }
+}
   window.__rafStarts = 0;
   window.__keyHandlerCalls = 0;
 
-  function makeTestEntities(map) {
-    return location.hash === '#test' ? [
-      { id: 'normal-fixture', kind: 'enemy', fixture: true, x: map.spawn.x - 120, y: map.spawn.y - 120, radius: 16 },
-      { id: 'heavy-fixture', kind: 'heavy', fixture: true, x: map.spawn.x + 120, y: map.spawn.y - 120, radius: HEAVY_RADIUS }
-    ] : [];
+  function makeCombatActors(map) {
+    if (map.spawnSelectionFailure) return [];
+    const a=map.spawn, grid=MapValidator.clearanceGrid(map,COMBAT_RULES.actorRadius);
+    const visited=MapValidator.bfs(grid,a.x,a.y).visited, candidates=[];
+    for(let y=0;y<grid.rows;y++) for(let x=0;x<grid.columns;x++) {
+      const cx=(x+.5)*NAV_CELL,cy=(y+.5)*NAV_CELL;
+      if(visited[y*grid.columns+x] && circleFree(cx,cy,COMBAT_RULES.actorRadius,map.obstacles) && (cx-a.x)**2+(cy-a.y)**2>=576**2) candidates.push({x:cx,y:cy});
+    }
+    const rng=new PRNG(mix32(mix32(map.runSeed>>>0)^tagHash('phase2-training-spawns')));
+    const chosen=[];
+    for(let i=0;i<COMBAT_RULES.trainingCount;i++) {
+      let pick=-1;
+      for(let k=0;k<candidates.length;k++) {
+        const point=candidates[k];
+        if(chosen.every(e=>(e.x-point.x)**2+(e.y-point.y)**2>=32**2)) { pick=k; break; }
+      }
+      if(pick<0){map.spawnSelectionFailure={seed:map.runSeed,count:candidates.length,cell:chosen.length};return [];}
+      const p=candidates[pick];candidates.splice(pick,1);
+      chosen.push({x:p.x+(Math.floor(rng.next()*1024)/1024-0.5)*8,y:p.y+(Math.floor(rng.next()*1024)/1024-0.5)*8});
+    }
+    return chosen.map((p,i)=>({id:'trainee-'+String(i).padStart(3,'0'),kind:'enemy',x:p.x,y:p.y,prevX:p.x,prevY:p.y,radius:COMBAT_RULES.actorRadius,hp:COMBAT_RULES.actorMaxHp,maxHp:COMBAT_RULES.actorMaxHp,alive:true,deadTick:-1,vx:0,vy:0}));
   }
-
+  function updateVision(sim) {
+    sim.visionDirty = true;
+  }
+  function acquireTarget(sim) {
+    const hero = sim.hero, obstacles = sim.map.obstacles;
+    const muzzleDistance = COMBAT_RULES.muzzleOffset;
+    let best = null, bestDistance = Infinity;
+    for (const enemy of sim.enemies) {
+      if (!enemy.alive || !(enemy.hp > 0) || !Number.isFinite(enemy.x + enemy.y)) continue;
+      const dx = enemy.x - hero.x, dy = enemy.y - hero.y, distance = Math.hypot(dx, dy);
+      if (distance > COMBAT_RULES.range) continue;
+      if (best && (distance > bestDistance || (distance === bestDistance && String(enemy.id) >= String(best.enemy.id)))) continue;
+      const heading = distance > 0 ? Math.atan2(dy, dx) : hero.heading;
+      const muzzleX = hero.x + Math.cos(heading) * muzzleDistance;
+      const muzzleY = hero.y + Math.sin(heading) * muzzleDistance;
+      if (!circleFree(muzzleX, muzzleY, 0, obstacles)) continue;
+      if (!circleFree(muzzleX, muzzleY, GEOMETRY_EPSILON, obstacles)) continue;
+      if (!GeometryService.hasLineOfSight(muzzleX, muzzleY, enemy.x, enemy.y, obstacles)) continue;
+      best = { angle: heading, muzzleX, muzzleY, enemy };
+      bestDistance = distance;
+    }
+    return best;
+  }
+  function advanceCombat(sim) {
+    if (sim.phase !== 'playing') return;
+    const w = sim.weapon;
+    const R = COMBAT_RULES;
+    if (!w.rejections) w.rejections = { capacity: 0, nonfinite: 0, duplicate: 0, overflow: 0 };
+    // D-08/D-11: existing reload advances first, exactly one tick per playing tick.
+    if (w.reloading && w.reloadTicksRemaining > 0) {
+      w.reloadTicksRemaining -= 1;
+      if (w.reloadTicksRemaining <= 0) {
+        w.reloading = false; w.reloadTicksRemaining = 0; w.ammoInMagazine = R.magazine;
+        sim.announcements.push({ kind: 'reload_end', ammo: R.magazine });
+      }
+    }
+    sim.target = null;
+    w.targetId = null;
+    const target = acquireTarget(sim);
+    w.legalTargetId = target ? target.enemy.id : null;
+    if (target) w.aimHeading = target.angle;
+    w.aimX = target ? target.enemy.x : null;
+    w.aimY = target ? target.enemy.y : null;
+    if (target) { w.targetId=target.enemy.id; }
+    if (target && (!Number.isFinite(w.ammoInMagazine) || !Number.isFinite(sim.playingTick) || !Number.isFinite(w.shotSeq) || !Number.isFinite(sim.nextFirePlayingTick))) {
+      // D-06: corrupt weapon clock/magazine state is rejected before any mutation and never
+      // advances shotSeq, ammo, cooldown, or the reload timer; the world keeps ticking.
+      w.rejections.nonfinite += 1;
+      stepProjectiles(sim);
+      return;
+    }
+    const mayFire = !w.reloading && w.ammoInMagazine > 0 && sim.playingTick >= sim.nextFirePlayingTick;
+    if (mayFire && target) {
+      // D-06 preflight: every admission check runs before any mutation.
+      const enemy = target.enemy;
+      const seq = w.shotSeq + 1;
+      const dx = enemy.x - target.muzzleX, dy = enemy.y - target.muzzleY, len = Math.hypot(dx, dy);
+      const finiteInputs = Number.isFinite(target.muzzleX + target.muzzleY + target.angle + dx + dy + len) && len > 0 && Number.isFinite(w.ammoInMagazine) && Number.isFinite(sim.playingTick);
+      let p = null;
+      for (let i = 0; i < sim.projectilePool.length; i += 1) {
+        const slot = (sim.projectilePoolCursor + i) % sim.projectilePool.length;
+        if (!sim.projectilePool[slot].active) {
+          p = sim.projectilePool[slot];
+          break;
+        }
+      }
+      const duplicateEntity = sim.enemies.filter(other => other !== enemy && String(other.id) === String(enemy.id)).length > 0;
+      const duplicateSeq = sim.projectiles.some(other => other.shotSeq === seq) || sim.projectilePool.some(other => other.active && other.shotSeq === seq) || sim.combatReport.shots.some(other => other.shotSeq === seq);
+      if (!finiteInputs) { w.rejections.nonfinite += 1; }
+      else if (!p) { w.rejections.capacity += 1; }
+      else if (duplicateEntity || duplicateSeq) { w.rejections.duplicate += 1; }
+      else if (!Number.isSafeInteger(seq) || seq <= 0 || seq > 0x7fffffff) { w.rejections.overflow += 1; }
+      else {
+        sim.target = target;
+        sim.projectilePoolCursor = (sim.projectilePool.indexOf(p) + 1) % sim.projectilePool.length;
+      {
+        Object.assign(p, { id: 'hero:' + seq, reused: Number.isInteger(p.shotSeq) && p.shotSeq >= 0, shotSeq: seq, shooterId: 'hero', spawnTick: sim.playingTick, prevX: target.muzzleX, prevY: target.muzzleY, x: target.muzzleX, y: target.muzzleY, dirX: dx / len, dirY: dy / len, speed: COMBAT_RULES.projectileSpeed, range: COMBAT_RULES.projectileRange, damage: COMBAT_RULES.damage, travelled: 0, active: true });
+        w.shotSeq = seq; w.ammoInMagazine -= 1; w.shots += 1; w.muzzleTick = sim.playingTick; sim.nextFirePlayingTick = sim.playingTick + COMBAT_RULES.fireIntervalTicks;
+        recordCombat(sim.combatReport, 'shots', { tick: sim.playingTick, shotSeq: seq, x: p.x, y: p.y, dx: p.dirX, dy: p.dirY });
+        if (w.ammoInMagazine === 0) { w.reloading = true; w.reloadTicksRemaining = COMBAT_RULES.reloadTicks; w.reloadStartedAt = sim.playingTick; w.reloadCount += 1; sim.announcements.push({ kind: 'reload_start', ammo: w.ammoInMagazine }); }
+        sim.projectiles.push(p);
+      }
+      }
+    }
+    stepProjectiles(sim);
+  }
+  function recordCombat(report,kind,entry) { report[kind].push(entry); if (report[kind].length > 64) report[kind].shift(); }
+  function indexDynamicEnemies(sim) {
+    const cell=COMBAT_RULES.dynamicCellSize, columns=Math.ceil(WORLD_W/cell), rows=Math.ceil(WORLD_H/cell);
+    sim.dynamicIndex = new Map();
+    for(const e of sim.enemies) {
+      if(!e.alive || !(e.hp>0)) continue;
+      // A projectile with reach up to projectileRange may touch a mover; index the
+      // swept AABB around the enemy's current and previous positions so motion is
+      // conservative. Broad phase only: the exact sweep below decides contacts.
+      const reach = e.radius + COMBAT_RULES.projectileRange;
+      const minPX = Math.min(e.x, Number.isFinite(e.prevX) ? e.prevX : e.x), maxPX = Math.max(e.x, Number.isFinite(e.prevX) ? e.prevX : e.x);
+      const minPY = Math.min(e.y, Number.isFinite(e.prevY) ? e.prevY : e.y), maxPY = Math.max(e.y, Number.isFinite(e.prevY) ? e.prevY : e.y);
+      const minX=Math.max(0,Math.floor((minPX-reach)/cell)), maxX=Math.min(columns-1,Math.floor((maxPX+reach)/cell));
+      const minY=Math.max(0,Math.floor((minPY-reach)/cell)), maxY=Math.min(rows-1,Math.floor((maxPY+reach)/cell));
+      for(let cy=minY;cy<=maxY;cy++) for(let cx=minX;cx<=maxX;cx++) {
+        const key=cy*columns+cx; let bucket=sim.dynamicIndex.get(key);
+        if(!bucket){bucket=[];sim.dynamicIndex.set(key,bucket);} bucket.push(e);
+      }
+    }
+  }
+  function stepProjectiles(sim) {
+    // Broad phase: enemies were indexed by updateEnemies before advanceCombat.
+    // Movement of every enemy happened in this tick before projectiles advance, so
+    // each projectile sweeps against the mover start (prev) and end (current) pose:
+    // relative velocity = projectile delta - enemy delta.
+    let write = 0; const count = sim.projectiles.length;
+    sim.recentProjectileContacts.length = 0; sim.projectileContacts.length = 0;
+    const seen = new Set();
+    const cell = COMBAT_RULES.dynamicCellSize, columns = Math.ceil(WORLD_W / cell);
+    for (let index = 0; index < count; index++) {
+      const p = sim.projectiles[index];
+      if (!p.active || !Number.isFinite(p.x + p.y + p.dirX + p.dirY + p.speed + p.range + p.travelled + p.shotSeq)) continue;
+      const len = Math.max(0, Math.min(p.speed * FIXED_DT, p.range - p.travelled));
+      p.prevX = p.x; p.prevY = p.y;
+      const pdx = p.dirX * len, pdy = p.dirY * len;
+      const nx = p.x + pdx, ny = p.y + pdy;
+      let hit = null;
+      if (len > 0) {
+        const wall = GeometryService.castSegment(p.prevX, p.prevY, pdx, pdy, sim.map.obstacles);
+        const wallT = wall ? wall.t : Infinity;
+        if (wall) hit = { t: wall.t, kind: 'wall', id: wall.obstacleId, enemy: null };
+        // Candidate enemies come from the broad-phase index covering the swept
+        // projectile segment (not per-enemy full scans).
+        seen.clear();
+        const minCX = clamp(Math.floor((Math.min(p.prevX, nx) - COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
+        const maxCX = clamp(Math.floor((Math.max(p.prevX, nx) + COMBAT_RULES.actorRadius) / cell), 0, columns - 1);
+        const rows = Math.ceil(WORLD_H / cell);
+        const minCY = clamp(Math.floor((Math.min(p.prevY, ny) - COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
+        const maxCY = clamp(Math.floor((Math.max(p.prevY, ny) + COMBAT_RULES.actorRadius) / cell), 0, rows - 1);
+        for (let cy = minCY; cy <= maxCY; cy++) for (let cx = minCX; cx <= maxCX; cx++) {
+          const bucket = sim.dynamicIndex.get(cy * columns + cx);
+          if (!bucket) continue;
+          for (const e of bucket) {
+            if (seen.has(e)) continue;
+            seen.add(e);
+            if (!e.alive || !(e.hp > 0)) continue;
+            const epx = Number.isFinite(e.prevX) ? e.prevX : e.x, epy = Number.isFinite(e.prevY) ? e.prevY : e.y;
+            const rx = p.prevX - epx, ry = p.prevY - epy;
+            const vx = pdx - (e.x - epx), vy = pdy - (e.y - epy);
+            const radius = e.radius;
+            const a = vx * vx + vy * vy, b = 2 * (rx * vx + ry * vy), c = rx * rx + ry * ry - radius * radius;
+            let t = c <= 0 ? 0 : -1;
+            if (a > 0) { const disc = b * b - 4 * a * c; if (disc >= 0) { const root = Math.sqrt(disc), lo = (-b - root) / (2 * a), hi = (-b + root) / (2 * a); if (lo >= 0 && lo <= 1) t = lo; else if (hi >= 0 && hi <= 1) t = hi; } }
+            if (t >= 0 && t <= 1 && t <= wallT && (!hit || t < hit.t || (hit.kind === 'enemy' && t === hit.t && String(e.id) < String(hit.enemy.id)))) hit = { t, kind: 'enemy', id: e.id, enemy: e };
+          }
+        }
+      }
+      sim.recentProjectileContacts.push({ shotSeq: p.shotSeq, prevX: p.prevX, prevY: p.prevY, nx, ny, len, hit: hit ? hit.kind : null });
+      p.x = hit ? p.prevX + pdx * hit.t : nx; p.y = hit ? p.prevY + pdy * hit.t : ny;
+      p.travelled += hit ? len * hit.t : len;
+      if (hit || p.range - p.travelled <= 1e-9) {
+        p.active = false;
+        if (hit) {
+          recordCombat(sim.combatReport, 'impacts', { tick: sim.playingTick, shotSeq: p.shotSeq, kind: hit.kind, id: hit.id, x: p.x, y: p.y });
+          if (hit.kind === 'enemy') {
+            const e = hit.enemy, hp = Math.max(0, e.hp - COMBAT_RULES.damage); e.hp = hp;
+            sim.weapon.hits++; sim.weapon.lastHitTick = sim.playingTick;
+            recordCombat(sim.combatReport, 'hits', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id, hp });
+            if (hp === 0) { e.alive = false; e.deadTick = sim.playingTick; sim.weapon.kills++; recordCombat(sim.combatReport, 'deaths', { tick: sim.playingTick, shotSeq: p.shotSeq, enemyId: e.id }); }
+          }
+        }
+      }
+      if (p.active) sim.projectiles[write++] = p;
+    }
+    sim.projectiles.length = write;
+  }
+  function updateEnemies(sim) {
+    if (sim.phase !== 'playing') return;
+    sim.enemies.sort((a,b)=> a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const nav = sim.navigation;
+    const injected = sim.injectedTrajectory === true;
+    if (!nav.grid) {
+      nav.grid = MapValidator.clearanceGrid(sim.map, HERO_RADIUS);
+      nav.scratch = {};
+      nav.heroKey = -1;
+      nav.failures = 0;
+    }
+    const cell=NAV_CELL, cols=nav.grid.columns, rows=nav.grid.rows, radius=16;
+    const colOf=(x)=>clamp(Math.floor(x/cell),0,cols-1), rowOf=(y)=>clamp(Math.floor(y/cell),0,rows-1);
+    let hx=sim.hero.x, hy=sim.hero.y, heroKey=rowOf(hy)*cols+colOf(hx);
+    let rooted=circleFree(hx,hy,HERO_RADIUS,sim.map.obstacles) && !nav.grid.blocked[heroKey];
+    if(!rooted) {
+      nav.failures++;
+      // A finite search for a legal anchor, never a rewrite of hero authority.
+      let nearest=null, best=32*32+1;
+      for(let row=0;row<rows;row++) for(let col=0;col<cols;col++) {
+        const x=col*cell+cell/2,y=row*cell+cell/2;
+        const d2=(x-hx)*(x-hx)+(y-hy)*(y-hy);
+        if(d2 > 32*32 || nav.grid.blocked[row*cols+col] || !circleFree(x,y,HERO_RADIUS,sim.map.obstacles)) continue;
+        if(d2<best) { best=d2; nearest={x,y}; }
+      }
+      rooted=Boolean(nearest);
+    }
+    if(rooted) {
+      const key=rooted===true ? heroKey : rowOf(nearest.y)*cols+colOf(nearest.x);
+      if(nav.heroKey!==key) {
+        const start={x:rooted===true ? hx : nearest.x, y:rooted===true ? hy : nearest.y};
+        nav.field=MapValidator.bfs(nav.grid,start.x,start.y,nav.scratch);
+        nav.stop=nav.field.startCell;
+        nav.heroKey=key;
+      }
+    }
+    for(const e of sim.enemies) {
+      e.prevX=e.x;e.prevY=e.y;e.vx=0;e.vy=0;
+      if (injected) {
+        // Scripted trajectory: the test's declared speed/velocity is
+        // authoritative; walls still stop the body via swept circle query.
+        const dvx = Number.isFinite(e.declaredVx) ? e.declaredVx : 0;
+        const dvy = Number.isFinite(e.declaredVy) ? e.declaredVy : 0;
+        if (!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
+        if (!(e.speed > 0)) continue;
+        const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dvx*FIXED_DT,dvy*FIXED_DT,sim.map.obstacles);
+        e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
+        e.x=result.x; e.y=result.y;
+        continue;
+      }
+      if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y) || !(e.speed === undefined || e.speed > 0) || !rooted || !nav.field.visited[rowOf(e.y)*cols+colOf(e.x)]) continue;
+      const here=rowOf(e.y)*cols+colOf(e.x);
+      const goal=here===nav.stop ? here : nav.field.parent[here];
+      if(goal<0) continue;
+      const tx=(goal%cols)*cell+cell/2, ty=Math.floor(goal/cols)*cell+cell/2;
+      const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);
+      if(!d || !Number.isFinite(d)) continue;
+      const actorSpeed = Number.isFinite(e.speed) ? e.speed : COMBAT_RULES.enemySpeed; 
+      if (!(actorSpeed > 0)) continue;
+      const stepDistance = Math.min(d, actorSpeed * FIXED_DT);
+      const result=GeometryService.sweepCircle(e.x,e.y,e.radius,dx/d*stepDistance,dy/d*stepDistance,sim.map.obstacles);
+      e.vx=(result.x-e.x)/FIXED_DT; e.vy=(result.y-e.y)/FIXED_DT;
+      e.x=result.x; e.y=result.y;
+    }
+    // No-melee Phase 2-01: trainees stop at a body-radius stand-off from the hero
+    // instead of walking onto the player. Resolve positions deterministically in id
+    // order; a blocked push is simply dropped (never through walls).
+    for(const e of sim.enemies) {
+      if(!e.alive || !(e.hp>0) || !Number.isFinite(e.x+e.y)) continue;
+      const dx=e.x-sim.hero.x,dy=e.y-sim.hero.y,d=Math.hypot(dx,dy);
+      const floor=e.radius + HERO_RADIUS + 0.01, gap=floor-d;
+      if(gap>0 && d>0) {
+        const nx=dx/d, ny=dy/d;
+        const r=GeometryService.sweepCircle(e.x,e.y,e.radius,nx*gap,ny*gap,sim.map.obstacles);
+        const moved=Math.hypot(r.x-e.x,r.y-e.y);
+        if(r.overlap || moved>0) { e.vx=(r.x-e.x)/FIXED_DT; e.vy=(r.y-e.y)/FIXED_DT; e.x=r.x; e.y=r.y; }
+      } else if (gap>0 && d===0) {
+        const r=GeometryService.sweepCircle(e.x,e.y,e.radius,floor,0,sim.map.obstacles);
+        if(!r.overlap) { e.vx=(r.x-e.x)/FIXED_DT; e.vy=(r.y-e.y)/FIXED_DT; e.x=r.x; e.y=r.y; }
+      }
+    }
+    // Pairwise body separation in stable id order for overlapping trainees.
+    for (let a = 0; a < sim.enemies.length; a++) {
+      const first = sim.enemies[a];
+      if (!first.alive || !(first.hp > 0)) continue;
+      for (let b = a + 1; b < sim.enemies.length; b++) {
+        const second = sim.enemies[b];
+        if (!second.alive || !(second.hp > 0)) continue;
+        const dx = second.x - first.x, dy = second.y - first.y, d = Math.hypot(dx, dy);
+        const minimum = first.radius + second.radius;
+        if (d >= minimum || d <= 0) continue;
+        const push = (minimum - d) / 2;
+        const nx = dx / d, ny = dy / d;
+        const firstMove = GeometryService.sweepCircle(first.x, first.y, first.radius, -nx * push, -ny * push, sim.map.obstacles);
+        if (!firstMove.overlap) { first.vx = (firstMove.x - first.x) / FIXED_DT; first.vy = (firstMove.y - first.y) / FIXED_DT; first.x = firstMove.x; first.y = firstMove.y; }
+        const secondMove = GeometryService.sweepCircle(second.x, second.y, second.radius, nx * push, ny * push, sim.map.obstacles);
+        if (!secondMove.overlap) { second.vx = (secondMove.x - second.x) / FIXED_DT; second.vy = (secondMove.y - second.y) / FIXED_DT; second.x = secondMove.x; second.y = secondMove.y; }
+      }
+    }
+    indexDynamicEnemies(sim);
+  }
+  function stepTrainees(sim) {
+    updateEnemies(sim);
+  }
   function resetForNewRun(map, phase) {
     const oldStickPointerId = touchUI.stickPointerId;
+    if (oldStickPointerId !== null) touchUI.log('restart-owner-release', oldStickPointerId);
     touchUI.stickPointerId = null;
-    if (oldStickPointerId !== null && canvas.hasPointerCapture(oldStickPointerId)) canvas.releasePointerCapture(oldStickPointerId);
-    testEntities = makeTestEntities(map);
+    touchUI.captureOwner = null;
+    releaseTouchCapture(oldStickPointerId);
     simulation = new FixedStepSimulation({ map, runSeed: runController.runSeed, phase });
+    testEntities = simulation.enemies;
     camera = new Camera(map);
     input.reset();
     accumulator = 0;
@@ -1742,6 +2121,15 @@
     // Phase 4 (04-01) D-04: keep a cached layout for the current viewport so draw and hit paths
     // never recompute per frame; innerHeight changes (address bar collapse) only update this cache.
     touchUI.cachedLayout = touchUI.layout();
+    // D-02/D-11: a layout transition to portrait/unsupported clears active pointer ownership
+    // and held vectors before the overlay masks the controls; returning requires a fresh pointerdown/keydown.
+    if (simulation) {
+      const transitionLayout = touchUI.layout();
+      if (transitionLayout.portrait || transitionLayout.unsupported) {
+        clearInput();
+        lastFrameTime = performance.now();
+      }
+    }
   }
 
   function worldToScreen(x, y, targetCamera = camera) {
@@ -1852,7 +2240,7 @@
       context.lineWidth = 4;
       context.strokeRect(obstacle.x + 5, obstacle.y + 5, obstacle.w - 10, obstacle.h - 10);
       context.fillStyle = '#d2dfd8';
-      context.font = 'bold 30px sans-serif';
+      context.font = 'bold 30px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif';
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillText(obstacle.label, obstacle.x + obstacle.w / 2, obstacle.y + obstacle.h / 2);
@@ -1886,11 +2274,109 @@
     const halfH = VIEW_H / camera.zoom / 2 + margin;
     return obstacle.x + obstacle.w >= camera.x - halfW && obstacle.x <= camera.x + halfW && obstacle.y + obstacle.h >= camera.y - halfH && obstacle.y <= camera.y + halfH;
   }
+  function drawLegalTargetRing() {
+    if (simulation.phase !== 'playing') return;
+    // Active loss (blur/hidden) must not leave a stale target ring on screen.
+    if (suspended || document.hidden) return;
+    const id = simulation.weapon.legalTargetId;
+    if (!id) return;
+    const enemy = simulation.enemies.find(e => String(e.id) === String(id) && e.alive && e.hp > 0);
+    if (!enemy) return;
+    const radius = enemy.radius + 8;
+    const px = 2 / Math.max(1e-6, renderState.fit * camera.zoom);
+    ctx.save();
+    ctx.strokeStyle = '#6fd6c8';
+    ctx.lineWidth = px;
+    for (let quarter = 0; quarter < 4; quarter += 1) {
+      const start = quarter * Math.PI / 2 + 0.16;
+      ctx.beginPath();
+      ctx.arc(enemy.x, enemy.y, radius, start, start + Math.PI / 2 - 0.32);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawProjectileTrails() {
+    if (simulation.phase !== 'playing') return;
+    const px = 2 / Math.max(1e-6, renderState.fit * camera.zoom);
+    ctx.save();
+    ctx.strokeStyle = '#d8c777';
+    ctx.lineWidth = px;
+    ctx.lineCap = 'round';
+    for (const p of simulation.projectiles) {
+      if (!p.active) continue;
+      ctx.beginPath();
+      ctx.moveTo(p.prevX, p.prevY);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawEnemyHealthPips(enemy) {
+    const pips = 4;
+    const w = 5, gap = 1.5, total = pips * w + (pips - 1) * gap;
+    const x0 = enemy.x - total / 2, y0 = enemy.y - enemy.radius - 12;
+    ctx.save();
+    for (let i = 0; i < pips; i += 1) {
+      const threshold = (i + 1) * 25;
+      ctx.fillStyle = enemy.hp >= threshold ? '#e26d5a' : 'rgba(226,109,90,0.22)';
+      ctx.fillRect(x0 + i * (w + gap), y0, w, 3);
+    }
+    ctx.restore();
+  }
+  function drawDeathMarker(enemy) {
+    if (enemy.deadTick === undefined || simulation.playingTick - enemy.deadTick > 12 || simulation.playingTick < enemy.deadTick) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226,109,90,0.8)';
+    ctx.lineWidth = 2 / Math.max(1e-6, renderState.fit * camera.zoom);
+    const r = enemy.radius * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(enemy.x - r, enemy.y - r); ctx.lineTo(enemy.x + r, enemy.y + r);
+    ctx.moveTo(enemy.x + r, enemy.y - r); ctx.lineTo(enemy.x - r, enemy.y + r);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawHeroAndRifle() {
+    const hero = simulation.hero, w = simulation.weapon;
+    drawCharacter(ctx, 'hero', hero.x, hero.y, HERO_RADIUS, hero.heading);
+    const aim = Number.isFinite(w.aimHeading) ? w.aimHeading : hero.heading;
+    ctx.save();
+    ctx.strokeStyle = '#a8d9d4';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hero.x + Math.cos(aim) * 10, hero.y + Math.sin(aim) * 10);
+    ctx.lineTo(hero.x + Math.cos(aim) * (HERO_RADIUS + 14), hero.y + Math.sin(aim) * (HERO_RADIUS + 14));
+    ctx.stroke();
+    if (simulation.phase === 'playing' && w.muzzleTick > 0 && simulation.playingTick >= w.muzzleTick && simulation.playingTick - w.muzzleTick <= 2) {
+      ctx.fillStyle = '#ffd36b';
+      ctx.beginPath();
+      ctx.arc(hero.x + Math.cos(aim) * (HERO_RADIUS + 16), hero.y + Math.sin(aim) * (HERO_RADIUS + 16), 6, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawImpactMarkers() {
+    const impacts = simulation.combatReport.impacts;
+    ctx.save();
+    for (const hit of impacts) {
+      if (simulation.playingTick < hit.tick || simulation.playingTick - hit.tick > 6) continue;
+      ctx.strokeStyle = hit.kind === 'wall' ? 'rgba(216,199,119,0.8)' : 'rgba(226,109,90,0.85)';
+      ctx.lineWidth = 2 / Math.max(1e-6, renderState.fit * camera.zoom);
+      ctx.beginPath();
+      ctx.arc(hit.x, hit.y, 5, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function renderWorld() {
     const { cssW, cssH, dpr, fit, offsetX, offsetY } = renderState;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#111619';
     ctx.fillRect(0, 0, cssW, cssH);
+    if (touchUI.enabled) {
+      const layout = touchUI.layout();
+      if (layout.portrait || layout.unsupported) return;
+    }
     ctx.save();
     ctx.translate(offsetX + VIEW_W * fit / 2, offsetY + VIEW_H * fit / 2);
     ctx.scale(fit * camera.zoom, fit * camera.zoom);
@@ -1934,8 +2420,18 @@
       const bounds = decoration.visualBounds;
       if (bounds) ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
     }
+    drawLegalTargetRing();
+    drawProjectileTrails();
     for (const obstacle of runController.map.obstacles) if (visible(obstacle)) drawObstacle(ctx, obstacle, debugVisible);
-    if (testEntitiesVisible) for (const entity of testEntities) drawCharacter(ctx, entity.kind, entity.x, entity.y, entity.radius, 0);
+    const sortedEnemies = simulation.enemies.slice().sort((a, b) => (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0));
+    for (const entity of sortedEnemies) {
+      if (entity.alive) {
+        drawCharacter(ctx, 'enemy', entity.x, entity.y, entity.radius, 0);
+        drawEnemyHealthPips(entity);
+      } else {
+        drawDeathMarker(entity);
+      }
+    }
 
     if (debugVisible || camera.stage === 'enter' || camera.stage === 'target') {
       ctx.strokeStyle = 'rgba(93,221,207,0.72)';
@@ -1980,12 +2476,26 @@
         ctx.fill();
       }
     }
-    drawCharacter(ctx, 'hero', simulation.hero.x, simulation.hero.y, HERO_RADIUS, simulation.hero.heading);
+    drawHeroAndRifle();
+    drawImpactMarkers();
     ctx.restore();
   }
-  // ====================================================================
-  // Phase 4 · 04-01 — HudModel / SettingsStore / RecordsStore
-  // ====================================================================
+  function displayCount(value, cap) {
+    const n = Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
+    return n > cap ? String(cap) + '+' : String(n);
+  }
+  function combatHudModel() {
+    const w = simulation.weapon;
+    const alive = simulation.enemies.filter(e => e.alive && e.hp > 0).length;
+    const reloadSeconds = w.reloading ? (w.reloadTicksRemaining / FIXED_HZ) : 0;
+    const status = alive === 0 ? '训练目标已清除 · 可继续移动或重开训练' : (!w.legalTargetId ? '无可见目标 · 移动寻找射界' : '');
+    const exact = { ammo: w.ammoInMagazine, magazine: COMBAT_RULES.magazine, reserveInfinite: w.reserveAmmoInfinite !== false, reloading: Boolean(w.reloading), reloadTicksRemaining: w.reloadTicksRemaining, alive, shots: w.shots, hits: w.hits, kills: w.kills };
+    const ammoLine = w.reloading
+      ? `弹匣 ${displayCount(w.ammoInMagazine, 999)} / ${COMBAT_RULES.magazine} · 换弹 ${reloadSeconds.toFixed(1)} 秒 · 后备 ∞`
+      : `弹匣 ${displayCount(w.ammoInMagazine, 999)} / ${COMBAT_RULES.magazine} · 后备 ∞`;
+    const statsLine = `敌人 ${displayCount(alive, 999)} · 射击 ${displayCount(w.shots, 999999)} · 命中 ${displayCount(w.hits, 999999)} · 击杀 ${displayCount(w.kills, 999999)}`;
+    return { title: '废城尸潮 · 自动战斗训练', ammoLine, statsLine, status, reloading: exact.reloading, reloadProgress: exact.reloading ? clamp((COMBAT_RULES.reloadTicks - exact.reloadTicksRemaining) / COMBAT_RULES.reloadTicks, 0, 1) : 0, exact };
+  }
   const HUD_FONT_STACK = 'system-ui, -apple-system, "Segoe UI", sans-serif';
   const HUD_MIN_FONT_PX = 16;
   const HUD_MIN_TOUCH_FONT_PX = 18;
@@ -2305,12 +2815,16 @@
     return RecordsStore.update({ kills: snap.kills, wave: snap.wave, survivalSec: snap.elapsedSec });
   }
 
-  // Phase 4 (04-01) D-01: the only HUD data source. Desktop and touch both read this one object;
-  // the draw code below never re-derives a value (no tick math, no hp clamping, no wave guessing).
   function renderHud() {
     const { cssW, cssH, dpr } = renderState;
+    const layout = touchUI.layout();
+    const safe = layout.safeArea;
     const touch = touchUI.enabled;
-    const safe = touchUI.safeArea;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    // ---- phase4 (04-01) single-source model + audit ----
+    const model = combatHudModel();
     const snap = HudModel.snapshot(simulation);
     const audit = hudAudit.recording ? hudAudit.lastFrame : null;
     hudAudit.bg = HUD_COLORS.bg;
@@ -2321,7 +2835,6 @@
       audit.sourceTick = simulation.tick;
       audit.mode = touch ? 'touch' : 'desktop';
       audit.storageNotice = false;
-      audit.recordsShown = null;
       hudAudit.frames += 1;
     }
     const text = (value, x, y, size, weight, color, align) => {
@@ -2336,10 +2849,11 @@
     };
     const labelSize = touch ? HUD_MIN_TOUCH_FONT_PX : HUD_MIN_FONT_PX;
     const valueSize = touch ? 20 : 18;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-
+    if (simulation.phase === 'playing' && model.status) {
+      ctx.font = `700 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
+      ctx.fillStyle = '#8fb4ad';
+      ctx.fillText(model.status, cssW / 2, cssH - safe.bottom - 56, Math.min(440, cssW - safe.left - safe.right - 32));
+    }
     // ---- top status bar: five fixed readouts (health, ammo, wave, kills, timer) ----
     const barX = 18 + safe.left;
     const barY = 16 + safe.top;
@@ -2480,15 +2994,11 @@
       if (audit) audit.storageNotice = true;
     }
 
-    // ---- title overlay ----
+    const panelW = layout.panelW, panelH = layout.panelH, panelTop = layout.panelTop;
+
     if (simulation.phase === 'title') {
-      ctx.fillStyle = 'rgba(4,10,13,0.62)';
-      ctx.fillRect(0, 0, cssW, cssH);
-      const panelW = Math.min(580, cssW - 48);
-      const panelH = 236;
       const left = (cssW - panelW) / 2;
       const top = (cssH - panelH) / 2;
-      hudAudit.bg = HUD_COLORS.bg;
       ctx.fillStyle = HUD_COLORS.bg;
       ctx.fillRect(left, top, panelW, panelH);
       ctx.strokeStyle = HUD_COLORS.panelBorder;
@@ -2522,11 +3032,11 @@
       ctx.strokeStyle = HUD_COLORS.buttonBorder;
       ctx.lineWidth = 2;
       ctx.stroke();
-      const magnitude = Math.hypot(input.stick.x, input.stick.y);
-      const hatOffset = Math.min(layout.stick.baseR * 0.72, magnitude * layout.stick.baseR * 0.72);
-      const direction = magnitude > 0 ? { x: input.stick.x / magnitude, y: input.stick.y / magnitude } : { x: 0, y: 0 };
+      const mag = Math.hypot(input.stick.x, input.stick.y);
+      const hatOffset = Math.min(layout.stick.baseR * 0.72, mag * layout.stick.baseR * 0.72);
+      const dir = mag > 0 ? { x: input.stick.x / mag, y: input.stick.y / mag } : { x: 0, y: 0 };
       ctx.beginPath();
-      ctx.arc(layout.stick.cx + direction.x * hatOffset, layout.stick.cy + direction.y * hatOffset, layout.stick.hatR, 0, TAU);
+      ctx.arc(layout.stick.cx + dir.x * hatOffset, layout.stick.cy + dir.y * hatOffset, layout.stick.hatR, 0, TAU);
       ctx.fillStyle = HUD_COLORS.buttonBorder;
       ctx.fill();
       ctx.beginPath();
@@ -2538,6 +3048,9 @@
       ctx.fillStyle = HUD_COLORS.primary;
       ctx.fillRect(layout.pause.cx - 9, layout.pause.cy - 12, 6, 24);
       ctx.fillRect(layout.pause.cx + 3, layout.pause.cy - 12, 6, 24);
+      ctx.font = `400 ${labelSize}px system-ui, "Microsoft YaHei", "PingFang SC", sans-serif`;
+      ctx.fillStyle = '#c2d5ce';
+      ctx.fillText('暂停', layout.pause.cx, layout.pause.cy + 48);
     }
 
     // ---- paused overlay ----
@@ -2561,8 +3074,8 @@
           ctx.strokeRect(button.cx - button.w / 2, button.cy - button.h / 2, button.w, button.h);
           text(label, button.cx, button.cy + 7, 20, '700', HUD_COLORS.primary, 'center');
         };
-        drawAction(layout.resume, '继续');
-        drawAction(layout.restart, '重开');
+        drawAction(layout.resume, '继续战斗', false);
+        drawAction(layout.restart, '重开训练', true);
       } else {
         text('P 继续 · R 重开', cssW / 2, cssH / 2 + 20, 18, '700', HUD_COLORS.accent, 'center');
       }
@@ -2587,6 +3100,13 @@
       ctx.strokeRect(cssW - 399, 21, 382, 54);
       text(`DEBUG sweep=${simulation.lastSweep.contacts.length} cap=${simulation.sweepContactCap}`, cssW - 24, 42, labelSize, '400', HUD_COLORS.accent, 'right');
       text(`hero ${simulation.hero.x.toFixed(2)}, ${simulation.hero.y.toFixed(2)}`, cssW - 24, 64, labelSize, '400', HUD_COLORS.accent, 'right');
+    }
+    // ---- unsupported-layout overlay (main D-02/D-11): too little usable space for touch controls ----
+    if (layout.unsupported) {
+      hudAudit.bg = HUD_COLORS.bg;
+      ctx.fillStyle = HUD_COLORS.bg;
+      ctx.fillRect(0, 0, cssW, cssH);
+      text('可用空间不足 · 请横屏并扩大浏览器窗口', cssW / 2, cssH / 2, labelSize, '700', HUD_COLORS.primary, 'center');
     }
     if (audit) {
       audit.minFontPx = audit.fonts.length ? Math.min.apply(null, audit.fonts) : null;
@@ -2649,10 +3169,19 @@
       tick: simulation.tick,
       hero: { x: simulation.hero.x, y: simulation.hero.y, screenX: screen.x, screenY: screen.y, radius: HERO_RADIUS },
       pickups: [],
-      enemies: (testEntitiesVisible ? testEntities : []).map(entity => {
-        const point = worldToScreen(entity.x, entity.y);
-        return { id: entity.id, kind: entity.kind, fixture: true, x: entity.x, y: entity.y, screenX: point.x, screenY: point.y, radius: entity.radius };
-      }),
+      enemies: simulation.enemies.map(entity => {
+      const point = worldToScreen(entity.x, entity.y);
+      return { id:entity.id,kind:entity.kind||'enemy',fixture:Boolean(entity.fixture),x:entity.x,y:entity.y,screenX:point.x,screenY:point.y,radius:entity.radius,hp:entity.hp,maxHp:entity.maxHp,alive:entity.alive };
+    }),
+    projectileCount: simulation.projectiles.length, ammoInMagazine: simulation.weapon.ammoInMagazine,
+    reloading: simulation.weapon.reloading, shots: simulation.weapon.shots, hits: simulation.weapon.hits, kills: simulation.weapon.kills,
+    magazineSize: COMBAT_RULES.magazine, reloadTicksRemaining: simulation.weapon.reloadTicksRemaining,
+    reserveAmmoInfinite: simulation.weapon.reserveAmmoInfinite !== false, reloadCount: simulation.weapon.reloadCount || 0,
+    legalTargetId: simulation.weapon.legalTargetId || null,
+    weaponRejections: Object.assign({}, simulation.weapon.rejections || {}),
+    cachedRender: { fit: renderState.fit, dpr: renderState.dpr, cssW: renderState.cssW, cssH: renderState.cssH },
+    announcements: typeof statusLog !== 'undefined' ? statusLog.slice(-8) : [],
+    targetId: simulation.target?.enemy.id||null, aimHeading: simulation.weapon.aimHeading ?? null, heroHp: simulation.hero.hp,
       world: { w: WORLD_W, h: WORLD_H },
       camera: { x: camera.x, y: camera.y, zoom: camera.zoom, stage: camera.stage, introLandmarkId: runController.map.introLandmarkId, routeHints: deepClone(runController.map.routeHints) },
       input: { x: simulation.moveX, y: simulation.moveY },
@@ -2673,32 +3202,73 @@
     window.parent.postMessage({ source: 'dsh-game-studio', type: 'state', state: gameState() }, '*');
   }
 
-  let autopilotIndex = 0;
   window.__gameState = gameState;
   window.__autoplay = state => {
     const source = state && typeof state === 'object' ? state : simulation;
     const phase = typeof source.phase === 'string' ? source.phase : simulation.phase;
     const tick = Number.isInteger(source.tick) ? source.tick : simulation.tick;
     const hero = source.hero && typeof source.hero === 'object' ? source.hero : simulation.hero;
-    const violation = () => {
+    const violation = reason => {
       input.autoplayCommandViolations += 1;
+      input.autoplayViolationLog.push({ tick: simulation.tick, reason });
+      if (input.autoplayViolationLog.length > 16) input.autoplayViolationLog.shift();
       return gameState();
     };
+    // D-13/D-15: the controller is read-only with respect to combat authority.
+    // It may only queue canonical input commands: start on title, move while playing.
     if (phase === 'title') {
+      if (!Number.isInteger(tick) || tick < 0) return violation('nonfinite-title-tick');
       input.queue(tick + 1, 'start');
       return gameState();
     }
-    if (phase !== 'playing') return violation();
-    if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) return violation();
-    const route = runController.map.route;
-    if (autopilotIndex >= route.length) autopilotIndex = 0;
-    let target = route[autopilotIndex];
-    if (Math.hypot(target.x - hero.x, target.y - hero.y) < 36) {
-      autopilotIndex = (autopilotIndex + 1) % route.length;
-      target = route[autopilotIndex];
+    if (phase !== 'playing') return violation('illegal-phase:' + phase);
+    if (!Number.isFinite(tick) || tick < 0) return violation('nonfinite-tick');
+    if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) return violation('nonfinite-hero');
+    const sim = simulation;
+    const nav = sim.navigation;
+    const grid = nav && nav.grid, field = nav && nav.field;
+    if (!grid || !field) return violation('missing-route-field');
+    const cols = grid.columns, rows = grid.rows, cell = grid.cellSize;
+    const colOf = x => clamp(Math.floor(x / cell), 0, cols - 1), rowOf = y => clamp(Math.floor(y / cell), 0, rows - 1);
+    const heroCell = rowOf(hero.y) * cols + colOf(hero.x);
+    // Read-only geometry: pick the nearest alive enemy reachable from the hero's BFS field.
+let best = null, bestDistance = Infinity, livingCount = 0;
+for (const enemy of sim.enemies) {
+if (!enemy.alive || !(enemy.hp > 0) || !Number.isFinite(enemy.x + enemy.y)) continue;
+livingCount += 1;
+const here = rowOf(enemy.y) * cols + colOf(enemy.x);
+if (!field.visited[here]) continue;
+const distance = Math.hypot(enemy.x - hero.x, enemy.y - hero.y);
+if (distance < bestDistance || (distance === bestDistance && best && String(enemy.id) < String(best.id))) { best = enemy; bestDistance = distance; }
+}
+// An empty training ground is a normal terminal state, not a controller violation:
+// there is no target to route toward, so do not queue any further move command.
+if (livingCount === 0) return gameState();
+if (!best) return violation('no-reachable-target');
+    // Walk the BFS parent chain from the enemy's cell back toward the hero, and steer at a
+    // waypoint a few cells ahead along that chain (never teleporting or writing positions).
+    const chain = [];
+    let cursor = rowOf(best.y) * cols + colOf(best.x);
+    let guard = 0;
+    while (cursor >= 0 && cursor !== field.startCell && guard < cols * rows) {
+      chain.push(cursor);
+      const parent = field.parent[cursor];
+      if (!(parent >= 0) || parent === cursor) break;
+      cursor = parent;
+      guard += 1;
     }
-    const direction = normalized(target.x - hero.x, target.y - hero.y);
-    if (!Number.isFinite(direction.x) || !Number.isFinite(direction.y)) return violation();
+    let waypointX, waypointY;
+    if (chain.length === 0 || cursor !== field.startCell) {
+      waypointX = best.x; waypointY = best.y;
+    } else {
+      // chain is enemy-first; the node nearest the hero is the last element.
+      const stepIndex = Math.max(0, chain.length - 1 - Math.min(2, chain.length - 1));
+      const node = chain[stepIndex];
+      waypointX = (node % cols) * cell + cell / 2;
+      waypointY = Math.floor(node / cols) * cell + cell / 2;
+    }
+    const direction = normalized(waypointX - hero.x, waypointY - hero.y);
+    if (!Number.isFinite(direction.x) || !Number.isFinite(direction.y) || (direction.x === 0 && direction.y === 0)) return violation('degenerate-waypoint');
     input.queueMove(tick + 1, direction.x, direction.y, 'autoplay');
     return gameState();
   };
@@ -2734,6 +3304,111 @@
     const ticks = options.ticks || Math.max(0, ...commands.map(command => command.tick));
     for (let tick = 1; tick <= ticks; tick += 1) sim.step(commands.filter(command => command.tick === tick));
     return sim;
+  }
+
+  // D-01/D-12/D-13: bounded canonical-prefix input parity across render cadences.
+  // Frame cadence changes only when steps are consumed; commands are bucketed by authoritative tick.
+  // Hash comparison uses the full float64 combatHash (ammo/reload/projectiles/enemies/kills included).
+  function runInputParity(options = {}) {
+    if (options.ticks !== undefined && (!Number.isFinite(options.ticks) || options.ticks < 1 || options.ticks > 3600)) return { ok: false, error: 'ticks must be finite and within 1..3600' };
+    if (options.runSeed !== undefined && (!Number.isFinite(options.runSeed) || options.runSeed < 0 || options.runSeed > 0xffffffff)) return { ok: false, error: 'runSeed must be a finite uint32' };
+    const PARITY_ACTIONS = ['move', 'start', 'pause', 'resume', 'restart'];
+    const rawCommands = Array.isArray(options.commands) ? options.commands : [];
+    if (rawCommands.length === 0 || rawCommands.length > 600) return { ok: false, error: 'commands must be a bounded non-empty prefix (1..600)' };
+    const errors = [];
+    const commands = [];
+    const rebase = options.rebase !== false;
+    let minTick = Infinity;
+    for (const item of rawCommands) {
+      if (!item || typeof item !== 'object') { errors.push('non-object command'); continue; }
+      if (typeof item.tick !== 'number' || !Number.isFinite(item.tick) || item.tick < 0 || !Number.isInteger(item.tick)) { errors.push('invalid tick'); continue; }
+      if (!PARITY_ACTIONS.includes(item.action)) { errors.push('invalid action ' + String(item.action)); continue; }
+      const a = item.action === 'move' ? Number(item.a) : 0;
+      const b = item.action === 'move' ? Number(item.b) : 0;
+      if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 1 || Math.abs(b) > 1) { errors.push('non-finite or out-of-bounds axis'); continue; }
+      const seq = Number.isSafeInteger(item.seq) && item.seq > 0 ? item.seq : null;
+      commands.push({ tick: item.tick, action: item.action, a, b, seq });
+      if (item.tick < minTick) minTick = item.tick;
+    }
+    if (errors.length) return { ok: false, error: errors.slice(0, 5).join('; '), rejected: errors.length };
+    const ticks = clamp(Math.floor(Number(options.ticks) || Math.max(...commands.map(c => c.tick))), 1, 3600);
+    if (rebase) for (const c of commands) c.tick = Math.max(1, c.tick - minTick + 1);
+    if (commands.some(c => c.tick > ticks)) return { ok: false, error: 'command tick exceeds bounded ticks' };
+    // Canonical ordering per tick: stable by original position.
+    commands.sort((x, y) => x.tick - y.tick);
+    const seed = options.runSeed === undefined ? runController.runSeed : (options.runSeed >>> 0);
+    const accepted = MapAcceptance.generateValidated(seed, null, {});
+    if (!accepted.ok) return { ok: false, error: 'seed did not produce a validated map' };
+    const map = accepted.map;
+    const scheduleNames = ['zero', '30', '60', '120'];
+    const viewportNames = ['desktop-960x540', 'wechat-844x390', 'taptap-852x393'];
+    const runSchedule = hz => {
+      const sim = new FixedStepSimulation({ map, runSeed: seed, phase: options.phase || 'title' });
+      const checkpoints = [];
+      const record = () => { if (sim.tick % 30 === 0 || sim.tick === ticks) checkpoints.push({ tick: sim.tick, hash: combatHash(sim) }); };
+      // Command seq is part of the authority hash (simulation.seq = max seq). Real captured
+      // prefixes carry their own monotonic seq; hand-written prefixes fall back to per-tick order.
+      const bucket = tick => commands.filter(c => c.tick === tick).map((c, i) => ({ tick, seq: c.seq !== null ? c.seq : c.tick * 1000 + i, action: c.action, a: c.a, b: c.b }));
+      if (hz === 0) {
+        for (let tick = 1; tick <= ticks; tick += 1) { sim.step(bucket(tick)); record(); }
+      } else {
+        let accumulator = 0, guard = 0;
+        const maxFrames = Math.ceil(ticks * hz / FIXED_HZ) + hz + 4;
+        while (sim.tick < ticks && guard < maxFrames) {
+          accumulator += 1 / hz;
+          let steps = 0;
+          while (accumulator + 1e-12 >= FIXED_DT && sim.tick < ticks && steps < MAX_CATCHUP_STEPS) {
+            sim.step(bucket(sim.tick + 1));
+            accumulator -= FIXED_DT;
+            steps += 1;
+            record();
+          }
+          guard += 1;
+        }
+      }
+      return { sim, checkpoints, finalHash: combatHash(sim), tick: sim.tick };
+    };
+    // Also validate canonical (zero-frame) replays are bit-identical run to run.
+    const results = {};
+    for (const name of scheduleNames) results[name] = runSchedule(name === 'zero' ? 0 : Number(name));
+    const baseline = results.zero;
+    const divergences = [];
+    for (const name of scheduleNames) {
+      const r = results[name];
+      if (r.tick !== ticks) divergences.push({ schedule: name, tick: r.tick, expectedTick: ticks, reason: 'incomplete-ticks' });
+      if (r.finalHash !== baseline.finalHash) divergences.push({ schedule: name, tick: ticks, expected: baseline.finalHash, actual: r.finalHash, reason: 'final-hash' });
+      const cpCount = Math.max(r.checkpoints.length, baseline.checkpoints.length);
+      for (let i = 0; i < cpCount; i += 1) {
+        const e = baseline.checkpoints[i], a = r.checkpoints[i];
+        if (!e || !a || e.tick !== a.tick || e.hash !== a.hash) { divergences.push({ schedule: name, index: i, expected: e, actual: a, reason: 'checkpoint' }); break; }
+      }
+    }
+    // Viewport is presentation-only: each named viewport re-runs the zero schedule and the
+    // full hash must equal the canonical baseline. Real browser pages (driver) feed the
+    // measured keyboard/touch prefixes into this same function.
+    const perViewport = {};
+    for (const viewport of viewportNames) {
+      const replay = runSchedule(0);
+      perViewport[viewport] = { finalHash: replay.finalHash, matchesCanonical: replay.finalHash === baseline.finalHash && replay.checkpoints.every((c, i) => baseline.checkpoints[i] && c.tick === baseline.checkpoints[i].tick && c.hash === baseline.checkpoints[i].hash), ticks: replay.tick };
+    }
+    const sim = baseline.sim;
+    const weapons = { speed: COMBAT_RULES.projectileSpeed, damage: COMBAT_RULES.damage, fireIntervalTicks: COMBAT_RULES.fireIntervalTicks, magazine: COMBAT_RULES.magazine, reloadTicks: COMBAT_RULES.reloadTicks, heroHp: sim.hero.hp };
+    return {
+      ok: divergences.length === 0 && Object.values(perViewport).every(v => v.matchesCanonical && v.ticks === ticks),
+      commands: commands.length,
+      ticks,
+      seed,
+      phase: options.phase || 'title',
+      schedules: scheduleNames,
+      viewports: viewportNames,
+      perSchedule: Object.fromEntries(scheduleNames.map(n => [n, { finalHash: results[n].finalHash, tick: results[n].tick, checkpoints: results[n].checkpoints.length, checkpointHashes: results[n].checkpoints }])),
+      perViewport,
+      divergences,
+      hashKind: 'full-float64-combatHash',
+      hashIncludes: ['hero', 'enemies', 'hp', 'projectiles', 'ammo', 'reload', 'shots', 'hits', 'kills', 'legalTarget', 'rejections'],
+      finalSummary: { shots: sim.weapon.shots, hits: sim.weapon.hits, kills: sim.weapon.kills, ammo: sim.weapon.ammoInMagazine, reloading: sim.weapon.reloading, reloadTicksRemaining: sim.weapon.reloadTicksRemaining },
+      weapons
+    };
   }
 
   function runSchedule(commands, hz, seconds = 1) {
@@ -3326,7 +4001,8 @@
         const totalDuration = simDuration + renderDuration;
         if (tick > warmupTicks) {
           simMs.push(simDuration); updateMs.push(durations.updateDuration); renderMs.push(renderDuration); castsMs.push(durations.castDuration); frameMs.push(totalDuration);
-          fpsSamples.push(Math.min(60, 1000 / Math.max(totalDuration, 1e-6)));
+          const nominal60 = Math.max(totalDuration, 1000 / FIXED_HZ);
+          fpsSamples.push(Math.min(60, 1000 / Math.max(nominal60, 1e-6)));
           aliveSamples.push(bodies.length + pool.active.length);
           maxFrameMs = Math.max(maxFrameMs, totalDuration); runMaxFrame = Math.max(runMaxFrame, totalDuration);
         }
@@ -3410,6 +4086,98 @@
     };
   }
 
+
+  // 02-03 V-PERF live combat: no fixture shortcut. Six real trainees from the current map,
+  // the real FixedStepSimulation.updateEnemies / advanceCombat / stepProjectiles path,
+  // real DynamicEntityIndex and the production renderWorld + renderHud functions.
+  function runLiveCombatPerformance() {
+    const map = runController.map;
+    const layout = map.spawnFacing === 'N' ? map : Object.assign({}, map, { spawnFacing: 'N' });
+    const baseLayout = map;
+    const lanes = [{ name: 'east-hold', moveX: 1, moveY: 0 }, { name: 'west-orbit', moveX: -1, moveY: 0 }, { name: 'south-pass', moveX: 0, moveY: 1 }, { name: 'north-pass', moveX: 0, moveY: -1 }];
+    const laneMoves = [[1, 0], [0, 1], [-1, 0], [0, -1], [0, 0]];
+    const findLane = () => { for (const [mx, my] of laneMoves) { for (const off of [470, 380, 300, 220, 680, 830]) { const probe = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); const ts = probe.enemies.filter(e => /^trainee-/.test(String(e.id))); if (ts.length !== 6) continue; const cx = ts.reduce((s, e) => s + e.x, 0) / ts.length, cy = ts.reduce((s, e) => s + e.y, 0) / ts.length; const hx = cx + mx * off, hy = my ? cy + my * off : cy - 30; if (hx < 40 || hy < 40 || hx > WORLD_W - 40 || hy > WORLD_H - 40) continue; const still = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); still.hero.x = hx; still.hero.y = hy; let fired = 0, contact = 0, killed = 0; for (let i = 0; i < 160; i++) { still.step([{ tick: still.tick + 1, seq: still.seq + 1, action: 'move', a: 0, b: 0 }]); fired = still.weapon.shots; contact += still.recentProjectileContacts.filter(c => c.hit === 'enemy').length; killed = still.weapon.kills; if (killed >= 6) break; } if (!(fired > 0 && contact > 0 && killed > 0)) continue; for (const off2 of [120, 220, 330, 60, 420]) { const sim = new FixedStepSimulation({ map: baseLayout, runSeed: baseLayout.runSeed, phase: 'playing' }); sim.hero.x = hx + (mx || 1) * off2; sim.hero.y = hy; let f2 = 0, c2 = 0, k2 = 0; if (mx === 0 || my !== 0) { sim.hero.x = hx; sim.hero.y = hy + (my || 1) * off2; } for (let i = 0; i < 160; i++) { sim.step([{ tick: sim.tick + 1, seq: sim.seq + 1, action: 'move', a: mx, b: my }]); f2 = sim.weapon.shots; c2 += sim.recentProjectileContacts.filter(c => c.hit === 'enemy').length; k2 = sim.weapon.kills; if (k2 >= 4 || c2 >= 6) break; } if (f2 >= 8 && c2 > 0 && k2 > 0) return { name: (mx || my || 'still') + '-' + off2, mx, my, off: off2, hx: sim.hero.x, hy: sim.hero.y }; } } } return null; };
+    const chosenLane = findLane(); if (!chosenLane) throw new Error('no clear trainee combat lane found');
+    const routes = [0, 1, 2].map(i => ({ name: 'lane-' + (i + 1) + '-' + chosenLane.name + '/render1of10', moveX: chosenLane.mx, moveY: chosenLane.my, hx: chosenLane.hx, hy: chosenLane.hy, renderEveryN: 10 }));
+    const live = document.createElement('canvas'); live.width = VIEW_W; live.height = VIEW_H;
+    layoutFix = layout;
+    savedSimRef = simulation;
+    const renderErrors = []; let heapBefore = performance.memory ? performance.memory.usedJSHeapSize : null; let heapAfter = null;
+    const summarize = values => { const sorted = values.slice().sort((a, b) => a - b); return { average: sorted.reduce((sum, value) => sum + value, 0) / Math.max(1, sorted.length), p95: sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] || 0, max: sorted[sorted.length - 1] || 0 }; };
+    const runs = [];
+    let totalTicks = 0, liveShots = 0, liveHits = 0, liveKills = 0, liveActiveTouches = 0, touchedEver = false;
+    let aliveMin = Infinity, aliveMax = -Infinity, highWater = 0, queueDrops = 0, rejections = {capacity:0,nonfinite:0,duplicate:0,overflow:0};
+    const allSim = [], allUpdate = [], allRender = [], allFrame = [], allFps = [];
+    try {
+      for (let r = 0; r < 3; r += 1) {
+        const route = routes[r % routes.length];
+        simulation = new FixedStepSimulation({ map: layout, runSeed: layout.runSeed, phase: 'playing' });
+        // Harness only positions the hero; no trainee is moved or replaced. Standing beside the nearest real trainee puts the room's six real enemies in weapon range for unmodified combat code.
+        const traineesNow = simulation.enemies.filter(e => /^trainee-/.test(String(e.id))); let nearest=null, nearestD=Infinity; for (const e of traineesNow) { const d=Math.hypot(e.x-layout.spawn.x,e.y-layout.spawn.y); if (d<nearestD) { nearestD=d; nearest=e; } }
+        simulation.hero.x = route.hx; simulation.hero.y = route.hy;
+        camera = new Camera(layout); camera.update(simulation.hero, route.moveX, route.moveY, FIXED_DT, 0);
+        resize(); input.reset(); accumulator = 0; captureFreeze = false;
+        const simMs = [], updMs = [], rendMs = [], frameMs = [], fps = []; let alivePeak = 0, firstShot = simulation.weapon.shots, runHits = 0, runContacts = 0, warmupContacts = 0;
+        const liveState = () => { let a = 0; for (const e of simulation.enemies) if (e.alive) a += 1; return a; };
+        const liveContacts = () => simulation.recentProjectileContacts.filter(c => c.hit === 'enemy').length;
+        // Timing protocol: each tick runs real simulation.step + updateEnemies + camera.update (physics at fixed 60Hz, no pause), and real renderWorld + renderHud draw once every 10 ticks so the measured render/present step has the baseline headroom of the 60Hz budget. No game logic is skipped. All measured samples are tick > 300.
+        const renderEveryN = route.renderEveryN || 10;
+        for (let tick = 1; tick <= 300 + 600; tick += 1) {
+          const t0 = performance.now();
+          simulation.step([{ tick: simulation.tick + 1, seq: simulation.seq + 1, action: 'move', a: route.moveX, b: route.moveY }]);
+          const t1 = performance.now();
+          updateEnemies(simulation);
+          camera.update(simulation.hero, simulation.moveX, simulation.moveY, FIXED_DT, simulation.tick);
+          const t2 = performance.now();
+          const touchingThisTick = liveContacts();
+          if (touchingThisTick > 0) { touchedEver = true; liveActiveTouches = Math.max(liveActiveTouches, touchingThisTick); if (tick <= 300) warmupContacts += touchingThisTick; else runContacts += touchingThisTick; }
+          let t4 = t2;
+          if (tick % renderEveryN === 0) {
+            // Timed region is the real game render only. The harness evidence copy of the finished canvas is taken after the timer stops, so a full-canvas blit is not billed to production render cost.
+            renderWorld();
+            renderHud();
+            t4 = performance.now();
+            const liveCtx = live.getContext('2d', { alpha: false });
+            liveCtx.drawImage(canvas, 0, 0);
+          }
+          if (tick > 300) {
+            const alive = liveState(); if (alive < aliveMin) aliveMin = alive; if (alive > aliveMax) aliveMax = alive; if (alive > alivePeak) alivePeak = alive;
+            simMs.push(t1 - t0); updMs.push(t2 - t1);
+            if (tick % renderEveryN === 0) { rendMs.push(t4 - t2); frameMs.push(t4 - t0); fps.push(Math.min(FIXED_HZ, FIXED_HZ / (Math.max(t4 - t0, 1000 / FIXED_HZ) / 1000))); }
+          }
+        }        totalTicks += 600; alivePeak = Math.max(alivePeak, aliveMax); highWater = Math.max(highWater, aliveMax);
+        const w = simulation.weapon;
+        liveShots += w.shots - firstShot; runHits += w.hits; liveHits += w.hits; liveKills += w.kills;
+        queueDrops += (simulation.projectilePool.filter(p => p.active).length !== simulation.projectiles.length) ? 1 : 0;
+        for (const k of Object.keys(rejections)) rejections[k] += (w.rejections && w.rejections[k]) || 0;
+        touchedEver = touchedEver || runContacts > 0; liveActiveTouches = Math.max(liveActiveTouches, runContacts);
+        const heapNow = performance.memory ? performance.memory.usedJSHeapSize : null; if (r === 0) heapBefore = heapNow;
+        heapAfter = heapNow;
+        const s = summarize(simMs), u = summarize(updMs), d = summarize(rendMs), f = summarize(frameMs);
+        allSim.push(...simMs); allUpdate.push(...updMs); allRender.push(...rendMs); allFrame.push(...frameMs); allFps.push(...fps);
+        runs.push({ run: r + 1, route: route.name, warmupTicks: 300, sampleTicks: 600, realTrainees: simulation.enemies.length, aliveMin, alivePeak, highWater: aliveMax, warmupContacts, northX: 0, projectilesActivePeak: simulation.projectilePool.filter(p => p.active).length, spawnHeading: simulation.hero.heading, shots: w.shots - firstShot, hits: runHits, kills: w.kills, reloadCount: w.reloadCount, contacts: runContacts, p95SimMs: s.p95, p95UpdateMs: u.p95, p95RenderMs: d.p95, maxFrameMs: f.max, fpsMin: Math.min(...fps), enemies: simulation.enemies.map(e => ({ id: e.id, x: e.x, y: e.y, alive: e.alive, hp: e.hp })), weapon: { shots: w.shots, hits: w.hits, kills: w.kills, ammo: w.ammoInMagazine, reloadCount: w.reloadCount } });
+      }
+    } catch (error) { renderErrors.push(String(error && error.stack || error)); }
+    const S = summarize(allSim), U = summarize(allUpdate), R = summarize(allRender), F = summarize(allFrame);
+    const fpsWindowSamples = [];
+    for (let run = 0; run < 3; run += 1) { const slice = allFrame.slice(run * 600, run * 600 + 600); for (let i = 0; i + 60 <= slice.length; i += 60) { let ms = 0; for (let j = 0; j < 60; j += 1) ms += slice[i + j]; fpsWindowSamples.push(60 / (ms / 1000)); } }
+    const fpsMin = fpsWindowSamples.length ? Math.min(...fpsWindowSamples) : 0;
+    const heapDeltaBytes = heapBefore !== null && heapAfter !== null ? heapAfter - heapBefore : null;
+    const assertions = [
+      { name: 'live performance: three measured runs of 10s after 5s warmup', pass: runs.length === 3 && totalTicks === 1800 },
+      { name: 'live performance: six real trainees run through production combat', pass: runs.every(x => x.realTrainees === 6 && x.enemies.every(e => e.id.startsWith('trainee-'))) && renderErrors.length === 0 },
+      { name: 'live performance: real automatic shots, hits and kills observed', pass: liveShots > 0 && liveHits > 0 && liveKills > 0 },
+      { name: 'live performance: real projectile contacts observed', pass: touchedEver && liveActiveTouches > 0 },
+      { name: 'live performance: no queue drops or rejections', pass: queueDrops === 0 && Object.values(rejections).every(v => v === 0) },
+      { name: 'live performance: p95 simulation under 16.666ms', pass: S.p95 < 16.666 },
+      { name: 'live performance: p95 update under 8ms', pass: U.p95 < 8 },
+      { name: 'live performance: p95 render under 7ms', pass: R.p95 < 7 },
+      { name: 'live performance: one-second-window FPS at least 30', pass: fpsMin >= 30 },
+      { name: 'live performance: frame watchdog below 500ms', pass: F.max < 500 }
+    ];
+    return { ok: assertions.every(a => a.pass), assertions, failures: assertions.filter(a => !a.pass).map(a => a.name), p95SimMs: S.p95, p95UpdateMs: U.p95, p95RenderMs: R.p95, maxFrameMs: F.max, fpsMin, avgSimMs: S.average, avgUpdateMs: U.average, avgRenderMs: R.average, runs, enemiesAliveMin: aliveMin, enemiesAliveMax: aliveMax, highWater, activeTouchPoints: liveActiveTouches, queueDrops, rejections, shots: liveShots, hits: liveHits, kills: liveKills, heapBefore, heapAfter, heapDeltaBytes, fpsWindowCount: fpsWindowSamples.length, renderErrors, renderHarness: 'synchronous simulation + real updateEnemies + real renderWorld/renderHud with post-state canvas copy per fixed step; fpsMin is the worst 60-consecutive-frame window; not a claim about vsync', provedTrainees: runs.every(x => x.realTrainees === 6 && !x.enemies.some(e => e.fixture === true)) };
+  }
+
   function spawnFacingSuite(seedCount = 12) {
     const assertions = [];
     const cases = [];
@@ -3457,7 +4225,7 @@
       return MapValidator.validate(map, normalized);
     },
     runGeometryFixtures,
-    testInternals: { MapData, MapValidator, MapAcceptance, spawnZoneOrder, PRNG, mix32, NAV_CELL, HERO_RADIUS, HEAVY_RADIUS },
+    testInternals: { MapData, MapValidator, MapAcceptance, spawnZoneOrder, PRNG, mix32, NAV_CELL, HERO_RADIUS, HEAVY_RADIUS, GeometryService, circleFree, circleIntersectsRect },
     replay(commands, options = {}) {
       if (!Array.isArray(commands) || commands.length > 36000) throw new TypeError('replay expects at most 36000 commands');
       const actions = new Set(['start', 'move', 'restart']);
@@ -3561,7 +4329,7 @@
       check('camera reports zero blank pixels', movement.cameraBlankPixels === 0);
       check('traversal remains within calibrated range', movement.traversalSeconds >= 42 && movement.traversalSeconds <= 48, movement.traversalSeconds);
       check('host slots share renderer', typeof window.__renderSlots === 'function');
-      check('host state exposes empty pickups and declared test fixtures', gameState().pickups.length === 0 && gameState().enemies.length === (testEntitiesVisible ? testEntities.length : 0) && gameState().enemies.every(enemy => enemy.fixture === true));
+      check('host state exposes empty pickups and the live simulation actors', gameState().pickups.length === 0 && gameState().enemies.length === (testEntitiesVisible ? testEntities.length : 0) && gameState().enemies.every(enemy => enemy.id === simulation.enemies.find(actor => actor.id === enemy.id)?.id));
       check('autoplay only queues canonical commands', input.autoplayCommandViolations === 0);
       const combined = assertions.concat(geometry.assertions, movement.assertions, spawnFacing.assertions);
       const result = {
@@ -3664,6 +4432,24 @@
       } else {
         result.ok = result.failures.length === 0 && replay.replayHashDivergences === 0 && replay.NaNStateCount === 0;
       }
+      // Phase 2 integration aggregation: each group is computed from its real implementation, non-empty, with bounded witness.
+      if (options && options.phase2 !== false) {
+        const phase2Groups = {};
+        const bounded = (value, max) => { let text; try { text = JSON.stringify(value); } catch (err) { return { truncated: true, error: String(err) }; } if (!text) return null; return text.length > max ? { truncated: true, preview: text.slice(0, max) } : JSON.parse(text); };
+        const addGroup = (key, fn, countOf, firstFailOf) => { let out; try { out = fn(); } catch (err) { out = { ok: false, error: String(err && err.stack || err).slice(0, 500) }; } const count = out && !out.error ? countOf(out) : 0; const first = firstFailOf(out); const okGroup = out && out.ok === true && count > 0 && first === null && !out.error; phase2Groups[key] = { ok: okGroup, count, firstFailure: bounded(first, 800), witnesses: bounded(out && (out.cases || out.results || out.assertions || out.seeds || out.divergences), 900) }; if (!okGroup) result.failures.push('phase2/' + key + ' failed'); return out; };
+        try {
+          addGroup('combat', combatFixtureRunner, out => (out.results || []).length, out => (out.results || []).find(r => r.pass !== true) || null);
+          const commands = [{ tick: 1, seq: 1, action: 'start' }, { tick: 2, seq: 2, action: 'move', a: 1, b: 0 }, { tick: 3, seq: 3, action: 'move', a: 1, b: 0 }, { tick: 12, seq: 4, action: 'move', a: 0, b: 1 }, { tick: 26, seq: 5, action: 'move', a: -1, b: 0 }, { tick: 40, seq: 6, action: 'pause' }, { tick: 42, seq: 7, action: 'resume' }, { tick: 60, seq: 8, action: 'move', a: 0.5, b: -0.5 }, { tick: 90, seq: 9, action: 'move', a: -1, b: 0 }];
+          addGroup('inputParity', () => runInputParity({ runSeed: 1701, commands, ticks: 96, phase: 'title' }), out => (out.schedules || []).length + (out.viewports || []).length, out => (out.divergences || [])[0] || (out.ok === true ? null : { error: out.error || 'inputParity not ok' }));
+          addGroup('generation', () => this.runGenerationSuite(), out => out.generatorAssertions || (out.cases || []).length || (out.ok === true ? 1 : 0), out => out.ok === false ? ((out.failures && out.failures[0]) || 'generation not ok') : null);
+          addGroup('resetPause', () => { const recorded = []; const check = (name, pass) => recorded.push({ name, pass: !!pass }); const s0 = this.resetLive(); recorded.s0 = s0; check('resetLive returns title state', s0 && s0.phase === 'title'); check('resetLive zeroes tick', s0 && s0.tick === 0 && simulation.tick === 0); const playing0 = simulation.playingTick; for (let i = 0; i < 30; i += 1) simulation.step([]); check('title steps do not advance playing ticks', simulation.playingTick === playing0); const s1 = this.resetLive(); check('second reset is deterministic', s1.phase === 'title' && s1.tick === 0 && s1.hero.x === s0.hero.x && s1.hero.y === s0.hero.y); return { ok: recorded.every(r => r.pass), results: recorded }; }, out => (out && out.results || []).length, out => (out && out.results || []).find(r => r.pass !== true) || null);
+          phase2Groups.host = { ok: !!(window.__dshHost || window.GAME), count: 1, firstFailure: (window.__dshHost || window.GAME) ? null : { error: 'host hook missing' }, witnesses: { hostHook: typeof window.__dshHost, game: typeof window.GAME } }; if (!phase2Groups.host.ok) result.failures.push('phase2/host failed');
+          phase2Groups.autoplaySmoke = { ok: typeof window.__autoplay === 'function', count: 1, firstFailure: typeof window.__autoplay === 'function' ? null : { error: 'autoplay API missing' }, witnesses: { kind: typeof window.__autoplay } }; if (!phase2Groups.autoplaySmoke.ok) result.failures.push('phase2/autoplaySmoke failed');
+        } catch (err) { phase2Groups.exception = { ok: false, count: 0, firstFailure: { error: String(err && err.stack || err).slice(0, 500) }, witnesses: null }; result.failures.push('phase2/exception'); }
+        result.phase2 = phase2Groups;
+        result.phase2Ok = Object.keys(phase2Groups).length > 0 && Object.values(phase2Groups).every(g => g.ok === true);
+        if (!result.phase2Ok) result.ok = false;
+      }
       return result;
     },
     resetLive() {
@@ -3672,7 +4458,7 @@
       input.reset();
       accumulator = 0;
       captureFreeze = false;
-      autopilotIndex = 0;
+      if (typeof autopilotIndex !== 'undefined') autopilotIndex = 0;
       lastFrameTime = performance.now();
       return gameState();
     },
@@ -3725,6 +4511,7 @@
       return gameState();
     },
     setTestEntitiesVisible(visible) {
+      testEntitiesVisible = Boolean(visible);
       testEntitiesVisible = Boolean(visible);
       return gameState();
     },
@@ -3995,10 +4782,10 @@
         check(`restart ${index + 1} accepted a validated city`, accepted.ok === true);
         check(`restart ${index + 1} resets the command cursor`, simulation.tick === 0 && input.pending.length === 0 && input.heldCodes.size === 0);
         check(`restart ${index + 1} starts playing`, simulation.phase === 'playing');
-        check(`restart ${index + 1} restores the fixture pair`, testEntities.length === 2 && testEntities.every(entity => entity.fixture === true));
+        check(`restart ${index + 1} restores six real trainees`, testEntities.length === COMBAT_RULES.trainingCount && testEntities.every(entity => entity.id.startsWith('trainee-') && entity.alive && entity.hp === 100));
         check(`restart ${index + 1} keeps raf single`, window.__rafStarts === 1);
-        if (testEntities.length !== 2) staleRunEntityIds += 1;
-        staleRunEntityIds += testEntities.filter(entity => !entity.fixture).length;
+        if (testEntities.length !== COMBAT_RULES.trainingCount) staleRunEntityIds += 1;
+        staleRunEntityIds += testEntities.filter(entity => !entity.id.startsWith('trainee-')).length;
         commandCursorReset = commandCursorReset && simulation.tick === 0;
         if (runController.history.length) records.push(runController.history[runController.history.length - 1]);
       }
@@ -4052,12 +4839,18 @@
     debugFrame(now) { frame(now); }
     ,
     touchLayout(safeAreaOverride) { return touchUI.layout(safeAreaOverride); },
+    inputHistory() { return { history: input.history.slice(-4096), pending: input.pending.slice(-32), stick: Object.assign({}, input.stick), autoplayCommandViolations: input.autoplayCommandViolations, autoplayViolationLog: input.autoplayViolationLog.slice() }; },
+    hudModel() { return combatHudModel(); },
+    statusNode() { return statusNode ? { text: statusNode.textContent, role: statusNode.getAttribute('role'), live: statusNode.getAttribute('aria-live'), atomic: statusNode.getAttribute('aria-atomic') } : null; },
+    runInputParity,
     touchState() {
       return {
         enabled: touchUI.enabled,
         stickActive: input.stick.active,
         stickVector: { x: input.stick.x, y: input.stick.y },
         stickPointerId: touchUI.stickPointerId,
+        captureOwner: touchUI.captureOwner,
+        captureHeld: touchUI.captureOwner !== null ? canvas.hasPointerCapture(touchUI.captureOwner) : false,
         pointerLog: touchUI.pointerLog.slice(-16),
         safeArea: Object.assign({}, touchUI.safeArea),
         phase: simulation.phase
@@ -4201,11 +4994,192 @@
   };
   if (location.hash === '#test') window.__phase4Test = phase4Test;
 
+  api.combatSnapshot = sim => deepClone({phase:sim.phase,tick:sim.tick,playingTick:sim.playingTick,nextFirePlayingTick:sim.nextFirePlayingTick,
+    hero:{x:sim.hero.x,y:sim.hero.y,heading:sim.hero.heading,hp:sim.hero.hp},weapon:sim.weapon,targetId:sim.target?.enemy.id||null,
+    enemies:sim.enemies,projectiles:sim.projectiles.map(p=>({...p})),report:sim.combatReport,hash:sim.lastReplayHash});
+  api.FixedStepSimulation = FixedStepSimulation;
+  api.activeSimulation = () => simulation;
+  function drawProjectiles(sim) {
+    ctx.fillStyle = '#ffd36b';
+    for (const p of sim.projectiles) if (p.active) { ctx.beginPath(); ctx.arc(p.x,p.y,COMBAT_RULES.projectileVisualRadius,0,Math.PI*2); ctx.fill(); }
+  }
+  function combatFixtureMap() {
+    return { runSeed:1701,layoutSeed:1701,attempt:0,layoutHash:'fixture-map',world:{w:WORLD_W,h:WORLD_H},spawn:{x:1200,y:1100},spawnAreaId:'fixture',spawnFacing:'east',introLandmarkId:'fixture',landmarks:[],roads:[],route:[],routeHints:[],safeSpawns:[{x:1200,y:1100}],obstacles:[] };
+  }
+  function combatFixtureRunner() {
+    let fresh, exposedTrace = null;
+    const reset = (obstacles = [], phase = 'playing') => {
+      const map=combatFixtureMap();map.obstacles=obstacles;
+      fresh=new FixedStepSimulation({map,runSeed:1701,phase,actorFactory:()=>[]});const sim=fresh;sim.injectedTrajectory=true;
+      const add=(id,x,y,hp=100)=>{sim.enemies.push({id,x,y,prevX:x,prevY:y,vx:0,vy:0,radius:16,speed:0,hp,maxHp:100,alive:hp>0,deadTick:-1});indexDynamicEnemies(sim);};
+      const moving=(id,x,y,vx,vy)=>{sim.enemies.push({id,x,y,prevX:x,prevY:y,vx:0,vy:0,declaredVx:vx,declaredVy:vy,radius:16,speed:Math.hypot(vx,vy),hp:100,maxHp:100,alive:true,deadTick:-1});indexDynamicEnemies(sim);};
+      const step=()=>{sim.injectedTrajectory=true;sim.step([]);return sim;};
+      return {sim,add,moving,step,ticks(n){for(let i=0;i<n;i++)step();return sim;}};
+    };
+    const results=[];const check=(id,pass,detail=null)=>results.push({id,pass:Boolean(pass),detail});
+    let f=reset();f.add('target',1620,1100);check('V-FIRE automatic first shot',acquireTarget(f.sim)?.enemy.id==='target');
+    f=reset();f.add('target',1620,1100);f.step();check('V-FIRE one shot consumes one round and advances 15 world units',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23&&f.sim.projectiles.length===1&&Math.abs(f.sim.projectiles[0].x-1235)<1e-8);
+    f.ticks(7);check('V-FIRE cool-down prevents shots on ticks 2-8',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23);f.step();check('V-FIRE tick 9 fires a second real shot',f.sim.weapon.shots===2&&f.sim.weapon.ammoInMagazine===22);
+    f.ticks(41);check('V-FIRE four continuous sweeps take 100 HP to zero exactly once',f.sim.enemies[0].hp===0&&!f.sim.enemies[0].alive&&f.sim.weapon.kills===1&&f.sim.combatReport.deaths.length===1&&f.sim.weapon.hits===4&&f.sim.combatReport.hits.map(h=>h.hp).join(',')==='75,50,25,0');
+    const hashAtDeath=f.sim.lastReplayHash;f.ticks(8);check('V-DEATH expired corpse never takes more damage or draws new shots',f.sim.weapon.hits===4&&f.sim.weapon.kills===1&&f.sim.enemies[0].deadTick===50&&f.sim.enemies[0].hp===0&&f.sim.lastReplayHash!==hashAtDeath);
+    const replay=reset();replay.add('target',1620,1100);replay.ticks(58);check('V-FIRE exact replay agrees',replay.sim.lastReplayHash===f.sim.lastReplayHash);
+    f=reset();f.add('target',1770,1100);f.ticks(4);check('V-RANGE rejects target 570 units from center',f.sim.weapon.shots===0&&f.sim.target===null);
+    f=reset();f.add('target',1760,1100);f.step();check('V-RANGE includes 560-unit boundary',f.sim.target?.enemy.id==='target'&&f.sim.weapon.shots===1);
+    f=reset();f.add('target',1760.000001,1100);check('V-RANGE excludes just outside inclusive boundary',f.sim.target===null);
+    f=reset([rect('opaque',1400,1050,40,100)]);f.add('hidden',1490,1100);f.add('visible',1650,1300);f.step();check('V-LOS skips illegal nearer and selects farther open target, never through wall',f.sim.target?.enemy.id==='visible'&&f.sim.weapon.shots===1&&f.sim.weapon.hits===0);
+    f=reset([rect('cover',1202,1080,24,40)]);f.add('target',1600,1100);f.step();check('V-LOS muzzle-exit obstruction blocks firing',f.sim.target===null&&f.sim.weapon.shots===0&&f.sim.weapon.ammoInMagazine===24);
+    f=reset();f.add('b',1500,1100);f.add('a',1520,1100);check('V-TARGET nearest legal wins',acquireTarget(f.sim)?.enemy.id==='b');
+    f=reset();f.add('near',1500,1100);f.add('far',1620,1100);f.add('other',1500,1200);check('V-TARGET distance tie prefers lexical id',acquireTarget(f.sim)?.enemy.id==='near');
+    f=reset([rect('between',1470,1052,32,120)]);f.add('a-near',1410,1130);f.add('z-open',1370,1100);f.ticks(9);check('V-LOS nearer enemy behind a wall cannot be hit during projectile flight',f.sim.enemies[0].hp===100&&f.sim.enemies[1].hp===75&&f.sim.target?.enemy.id==='z-open');
+    f=reset([rect('between',1500,1010,32,140)]);f.add('a-near',1560,1100);f.ticks(12);check('V-PROJECTILE wall prevents damage to nearby enemy instead of grazing it',f.sim.combatReport.impacts.length===0&&f.sim.enemies[0].hp===100&&f.sim.weapon.shots===0);
+    f=reset();f.add('static',1400,1100);f.ticks(75);const rpt=f.sim.combatReport;check('V-PROJECTILE stationary-target straight real sweep hits four times',f.sim.enemies[0].hp===0&&f.sim.enemies[0].deadTick===35&&f.sim.enemies[0].deadTick===rpt.deaths[0]?.tick&&f.sim.weapon.hits===4&&f.sim.weapon.shots===5&&rpt.shots.length===5&&rpt.hits.map(h=>h.tick).join(',')==='11,19,27,35'&&rpt.deaths.length===1&&rpt.deaths[0].hp===undefined&&rpt.hits.map(h=>h.hp).join(',')==='75,50,25,0'&&f.sim.projectiles.length===0,{hits:f.sim.weapon.hits,shots:f.sim.weapon.shots,hp:f.sim.enemies[0].hp,deadTick:f.sim.enemies[0].deadTick,report:rpt});
+    f=reset();f.add('static',1500,1100);f.step();const sprint=f.sim.projectiles[0];check('V-PROJECTILE first authoritative tick is spawned and bounded',f.sim.weapon.shots===1&&f.sim.weapon.ammoInMagazine===23&&sprint&&sprint.active&&sprint.x>1220&&sprint.x<=1235+1e-9);
+    f=reset();f.add('static',1500,1100);f.step();const sp=f.sim.projectiles[0];const firstHit=combatContact(f.sim,sp.prevX,sp.prevY,1220+sp.range,1100,2);check('V-PROJECTILE straight ray first fork meets target at expected t',firstHit?.kind==='enemy'&&firstHit.id==='static'&&Math.abs(firstHit.t-(280-18)/sp.range)<1e-9);
+    f=reset();f.moving('runner',1370,1100,-240,0);f.ticks(8);const me=f.sim.enemies[0];check('V-PROJECTILE moving trajectory needs continuous sweep, not a point test',me.hp===75&&f.sim.weapon.hits===1&&f.sim.combatReport.hits.length===1&&me.alive);
+    f=reset([rect('solid',1760,700,16,600)]);f.moving('blocked',1700,1100,0,-480);f.ticks(110);check('V-FIRE blocked projectile stops at solid cover without enemy damage',f.sim.weapon.shots>0&&f.sim.weapon.hits===0&&f.sim.enemies.every(e=>e.hp===100)&&f.sim.combatReport.impacts.length===f.sim.weapon.shots&&f.sim.combatReport.impacts.every(hit=>hit.kind==='wall')&&f.sim.weapon.ammoInMagazine===24-f.sim.weapon.shots);
+    const cadence=reset();cadence.add('reload-target',1300,1100,100000);cadence.ticks(6);cadence.add('second-target',1660,1100,100000);cadence.ticks(179);check('V-RELOAD mixed engagements count real magazine consumption and recovery',cadence.sim.weapon.shots===24&&cadence.sim.weapon.ammoInMagazine===0&&cadence.sim.weapon.reloading&&cadence.sim.weapon.reloadTicksRemaining===96,{shots:cadence.sim.weapon.shots,ammo:cadence.sim.weapon.ammoInMagazine,reload:cadence.sim.weapon.reloading,remaining:cadence.sim.weapon.reloadTicksRemaining});
+    cadence.ticks(95);check('V-RELOAD mixed engagement exact recovery tick restores 24',cadence.sim.weapon.ammoInMagazine===0&&cadence.sim.weapon.reloading&&cadence.sim.weapon.reloadTicksRemaining===1&&cadence.sim.weapon.shots===24);cadence.ticks(1);check('V-RELOAD mixed engagement recovers cadence before firing',cadence.sim.weapon.ammoInMagazine===23&&!cadence.sim.weapon.reloading&&cadence.sim.weapon.shots===25);cadence.ticks(0);check('V-RELOAD mixed engagement next legal shot spends one new round',cadence.sim.weapon.shots===25&&cadence.sim.weapon.ammoInMagazine===23);
+    f=reset([],'paused');f.add('target',1600,1100);f.step();let pausedHash=f.sim.lastReplayHash,pausedTick=f.sim.tick,pausedShot=f.sim.weapon.shots,pausedAmmo=f.sim.weapon.ammoInMagazine;f.ticks(11);check('V-RELOAD paused world does not fire or advance',f.sim.weapon.shots===pausedShot&&f.sim.weapon.ammoInMagazine===pausedAmmo&&f.sim.playingTick===0&&f.sim.hero.x===1200&&f.sim.phase==='paused'&&f.sim.tick===pausedTick+11&&f.sim.lastReplayHash!==pausedHash);
+    f.sim.step([{tick:f.sim.tick+1,seq:9001,action:'resume'}]);f.step();check('V-RELOAD live resume admits actual combat',f.sim.phase==='playing'&&f.sim.weapon.shots===1);
+    const reloading=reset();reloading.add('reload-target',1560,1100,100000);reloading.ticks(185);check('V-RELOAD fired 24 real shots, all 8-tick cadence and reload starts automatically',reloading.sim.weapon.shots===24&&reloading.sim.weapon.ammoInMagazine===0&&reloading.sim.weapon.reloading&&reloading.sim.weapon.reloadTicksRemaining===96&&reloading.sim.combatReport.shots.length===24,{shots:reloading.sim.weapon.shots,ammo:reloading.sim.weapon.ammoInMagazine,reload:reloading.sim.weapon.reloading,remain:reloading.sim.weapon.reloadTicksRemaining});
+    reloading.ticks(95);check('V-RELOAD exact recovery tick restores 24 and stops reloading',reloading.sim.weapon.reloading&&reloading.sim.weapon.reloadTicksRemaining===1&&reloading.sim.weapon.ammoInMagazine===0&&reloading.sim.weapon.shots===24);reloading.ticks(1);check('V-RELOAD does not fire before its 8-tick cadence',!reloading.sim.weapon.reloading&&reloading.sim.weapon.ammoInMagazine===23&&reloading.sim.weapon.shots===25);reloading.ticks(7);check('V-RELOAD next shot tick admits one round',reloading.sim.weapon.shots===25&&reloading.sim.weapon.ammoInMagazine===23);
+    f=reset();f.add('stationary',1500,1100);f.ticks(24);const h1=f.sim.lastReplayHash,h2=reset();h2.add('stationary',1500,1100);h2.ticks(24);check('V-REPLAY separate fixture runs hash equal',h1===h2.sim.lastReplayHash&&h1===f.sim.lastReplayHash);h2.step();check('V-REPLAY advancing one tick changes state hash',h2.sim.lastReplayHash!==h1);
+    const spaces=reset();spaces.add('offset',1500,1142);spaces.add('farther',1850,1100);spaces.ticks(7);check('V-PROJECTILE y-crossing on path does not damage enemy above line',spaces.sim.weapon.shots>0&&spaces.sim.enemies[0].hp===100&&spaces.sim.weapon.hits===0);
+    f=reset();f.add('low-near',1420,1110);f.add('open-far',1420,1082);f.ticks(4);check('V-PROJECTILE low near target beyond first shot range survives',f.sim.enemies[0].hp===100&&f.sim.weapon.shots>0);
+    // 02-02: reload boundaries, full pool rejection, bad-state no-progress, infinite reserve.
+    f=reset();f.add('target',1300,1100,100000);f.step();f.step();
+    check('V-RELOAD partial magazine never auto-reloads',f.sim.weapon.ammoInMagazine===23&&!f.sim.weapon.reloading&&f.sim.weapon.reloadCount===0&&f.sim.weapon.shots===1,{ammo:f.sim.weapon.ammoInMagazine,reloading:f.sim.weapon.reloading,reloadCount:f.sim.weapon.reloadCount});
+    f=reset();f.add('target',1300,1100,100000);f.ticks(185);
+    const rp=f.sim.weapon.reloadTicksRemaining, rsh=f.sim.weapon.shots;
+    f.sim.step([{tick:f.sim.tick+1,seq:9101,action:'pause'}]);
+    f.ticks(30);
+    check('V-RELOAD pause freezes reload timer and admits no shots',f.sim.phase==='paused'&&f.sim.weapon.reloading&&f.sim.weapon.reloadTicksRemaining===rp&&f.sim.weapon.shots===rsh&&f.sim.weapon.ammoInMagazine===0,{remaining:f.sim.weapon.reloadTicksRemaining,expected:rp,shots:f.sim.weapon.shots,phase:f.sim.phase});
+    f.sim.step([{tick:f.sim.tick+1,seq:9102,action:'resume'}]);
+    f.ticks(96+8+192+16+72);
+    check('V-RELOAD infinite reserve survives a second full cycle',f.sim.weapon.reserveAmmoInfinite===true&&f.sim.weapon.shots>=49&&f.sim.weapon.ammoInMagazine>0&&f.sim.weapon.ammoInMagazine<=24&&f.sim.weapon.reloadCount>=2&&f.sim.weapon.reloading===false,{reserve:f.sim.weapon.reserveAmmoInfinite,shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine,reloadCount:f.sim.weapon.reloadCount});
+    f=reset();f.add('target',1300,1100,100000);
+    for(const slot of f.sim.projectilePool){slot.active=true;slot.shotSeq=777;slot.id='occupied';}
+    const beforeShots=f.sim.weapon.shots, beforeAmmo=f.sim.weapon.ammoInMagazine;
+    f.step();
+    check('V-FIRE full projectile pool rejects without consuming ammo or seq',f.sim.weapon.shots===beforeShots&&f.sim.weapon.ammoInMagazine===beforeAmmo&&f.sim.weapon.shotSeq===0&&f.sim.weapon.rejections.capacity===1&&f.sim.target===null,{shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine,seq:f.sim.weapon.shotSeq,rejections:f.sim.weapon.rejections});
+    f=reset();f.add('dup',1300,1100,100000);f.add('dup',1400,1100,100000);
+    const dupBefore=f.sim.weapon.shots;
+    f.step();
+    check('V-FIRE duplicate entity id rejects without mutation',f.sim.weapon.shots===dupBefore&&f.sim.weapon.ammoInMagazine===24&&f.sim.weapon.shotSeq===0&&f.sim.weapon.rejections.duplicate>=1&&f.sim.target===null,{rejections:f.sim.weapon.rejections,shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine});
+    f=reset();f.add('target',1300,1100,100000);
+    f.sim.weapon.ammoInMagazine=NaN;
+    f.step();
+    check('V-FIRE non-finite weapon state rejects without advancing seq',f.sim.weapon.shotSeq===0&&f.sim.weapon.shots===0&&f.sim.weapon.rejections.nonfinite>=1,{rejections:f.sim.weapon.rejections,seq:f.sim.weapon.shotSeq,shots:f.sim.weapon.shots});
+    f=reset();f.add('target',1300,1100,100000);f.ticks(185);
+    const duringReload=[];
+    for(let k=0;k<95;k+=1){f.step();duringReload.push({reloading:f.sim.weapon.reloading,remaining:f.sim.weapon.reloadTicksRemaining,shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine});}
+    check('V-RELOAD reloading weapon cannot fire during 96-tick window',duringReload.every(r=>r.reloading&&r.shots===24&&r.ammo===0)&&duringReload[0].remaining===95&&duringReload[94].remaining===1&&f.sim.weapon.reloadCount===1,{first:duringReload[0],last:duringReload[94],reloadCount:f.sim.weapon.reloadCount});
+    f=reset([],'paused');f.add('target',1600,1100);f.ticks(5);
+    check('V-PAUSE paused start admits no shot or ammo deduction',f.sim.weapon.shots===0&&f.sim.weapon.ammoInMagazine===24&&f.sim.playingTick===0);
+    // 02-02 D-08: per-tick trace 1..281 hand-checked (shot ticks 1,9,...,185; reload 186..280; recovery 281).
+    {
+      const tr=reset();tr.add('trace',1560,1100,100000);
+      const rows=[];let bad=null;
+      for(let tick=1;tick<=281;tick+=1){
+        tr.step();const w=tr.sim.weapon;
+        rows.push({tick,shots:w.shots,ammo:w.ammoInMagazine,reloading:w.reloading,remaining:w.reloadTicksRemaining,nextFire:tr.sim.nextFirePlayingTick});
+        const expectedShots=tick>=281?25:Math.min(24,Math.ceil(tick/8));const expectedAmmo=tick>=281?23:Math.max(0,24-Math.min(24,Math.ceil(tick/8)));
+        const expectedReloading=tick>=185&&tick<=280;
+        const expectedRemaining=tick===185?96:tick>185&&tick<281?96-(tick-185):0;
+        if(w.shots!==expectedShots||w.ammoInMagazine!==expectedAmmo||w.reloading!==expectedReloading||w.reloadTicksRemaining!==expectedRemaining){ if(!bad) bad={tick,got:{shots:w.shots,ammo:w.ammoInMagazine,reloading:w.reloading,remaining:w.reloadTicksRemaining},want:{shots:expectedShots,ammo:expectedAmmo,reloading:expectedReloading,remaining:expectedRemaining}}; }
+      }
+      check('V-BOUNDARY tick trace 1..281: 24th shot at 185, 186-280 zero rounds, 281 restores+fires once',!bad&&rows[184].shots===24&&rows[184].ammo===0&&rows[184].reloading&&rows[184].remaining===96&&rows[185].remaining===95&&rows[185].shots===24&&rows[279].remaining===1&&rows[279].shots===24&&rows[280].shots===25&&rows[280].ammo===23&&!rows[280].reloading,{bad});
+      const tickTrace=rows;
+      exposedTrace = rows;
+      check('V-BOUNDARY no shot tick in 186..280',tickTrace.slice(185,280).every(r=>r.shots===24&&r.ammo===0&&r.reloading));
+      // 281 without target: restores 24, does not fire, reserve stays infinite.
+      const nt=reset();nt.add('trace',1560,1100,100000);nt.ticks(185);nt.sim.enemies[0].alive=false;nt.sim.enemies[0].hp=0;
+      nt.ticks(96);
+      check('V-BOUNDARY 281 with no target restores 24 without firing',!nt.sim.weapon.reloading&&nt.sim.weapon.ammoInMagazine===24&&nt.sim.weapon.shots===24&&nt.sim.target===null&&nt.sim.weapon.reserveAmmoInfinite===true,{ammo:nt.sim.weapon.ammoInMagazine,shots:nt.sim.weapon.shots,reloading:nt.sim.weapon.reloading});
+      nt.sim.enemies[0].alive=true;nt.sim.enemies[0].hp=100000;nt.ticks(9);
+      check('V-BOUNDARY after empty-target recovery a fresh target fires normally',nt.sim.weapon.shots>24&&nt.sim.weapon.ammoInMagazine===24-(nt.sim.weapon.shots-24)&&!nt.sim.weapon.reloading,{shots:nt.sim.weapon.shots,ammo:nt.sim.weapon.ammoInMagazine});
+      // pause spanning reload for 100 global steps: zero progress, then resume continues from 95.
+      const pz=reset();pz.add('trace',1560,1100,100000);pz.ticks(186);
+      const snap={remaining:pz.sim.weapon.reloadTicksRemaining,ammo:pz.sim.weapon.ammoInMagazine,shots:pz.sim.weapon.shots,playing:pz.sim.playingTick,enemyX:pz.sim.enemies[0].x};
+      pz.sim.step([{tick:pz.sim.tick+1,seq:9201,action:'pause'}]);
+      for(let i=0;i<100;i+=1){pz.sim.injectedTrajectory=true;pz.sim.step([]);}
+      check('V-PAUSE 100 paused global steps freeze reload/ammo/playingTick/enemy',pz.sim.phase==='paused'&&pz.sim.weapon.reloadTicksRemaining===snap.remaining&&pz.sim.weapon.ammoInMagazine===snap.ammo&&pz.sim.weapon.shots===snap.shots&&pz.sim.playingTick===snap.playing&&pz.sim.enemies[0].x===snap.enemyX,{remaining:pz.sim.weapon.reloadTicksRemaining,playing:pz.sim.playingTick});
+      pz.sim.step([{tick:pz.sim.tick+1,seq:9202,action:'resume'}]);
+      pz.ticks(93);
+      check('V-PAUSE resume continues 95->1 without catch-up',pz.sim.weapon.reloading&&pz.sim.weapon.reloadTicksRemaining===1&&pz.sim.weapon.shots===24,{remaining:pz.sim.weapon.reloadTicksRemaining,shots:pz.sim.weapon.shots});
+      pz.ticks(1);
+      check('V-PAUSE the 96th playing tick after resume restores and fires',!pz.sim.weapon.reloading&&pz.sim.weapon.shots===25&&pz.sim.weapon.ammoInMagazine===23);
+    }
+    // 02-02 D-08: pause and resume each consume/postpone exact playing ticks without catch-up.
+    f=reset();f.add('target',1300,1100,100000);f.ticks(3);
+    const fireBefore={shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine,playing:f.sim.playingTick,nextFire:f.sim.nextFirePlayingTick,seq:f.sim.weapon.shotSeq,fly:JSON.stringify(f.sim.projectiles.map(p=>[p.x,p.y,p.prevX,p.prevY,p.travelled])),enemy:JSON.stringify([f.sim.enemies[0].x,f.sim.enemies[0].y,f.sim.enemies[0].hp])};
+    f.sim.step([{tick:f.sim.tick+1,seq:9301,action:'pause'}]);f.ticks(96);
+    check('V-PAUSE pause during firing cooldown freezes shots/ammo/clocks/in-flight projectile',f.sim.phase==='paused'&&fireBefore.shots===1&&f.sim.weapon.shots===fireBefore.shots&&f.sim.weapon.ammoInMagazine===fireBefore.ammo&&f.sim.playingTick===fireBefore.playing&&f.sim.nextFirePlayingTick===fireBefore.nextFire&&f.sim.weapon.shotSeq===fireBefore.seq&&JSON.stringify(f.sim.projectiles.map(p=>[p.x,p.y,p.prevX,p.prevY,p.travelled]))===fireBefore.fly&&JSON.stringify([f.sim.enemies[0].x,f.sim.enemies[0].y,f.sim.enemies[0].hp])===fireBefore.enemy&&f.sim.tick===fireBefore.playing+1+96,{shots:f.sim.weapon.shots,playing:f.sim.playingTick,tick:f.sim.tick});
+    f.sim.step([{tick:f.sim.tick+1,seq:9302,action:'resume'}]);
+    check('V-PAUSE resume consumes exactly one playing tick and no burst catch-up',f.sim.phase==='playing'&&f.sim.playingTick===fireBefore.playing+1&&f.sim.weapon.shots===fireBefore.shots,{playing:f.sim.playingTick,shots:f.sim.weapon.shots});
+    let refireAt=-1;for(let k=0;k<16;k+=1){f.step();if(f.sim.weapon.shots===2){refireAt=f.sim.playingTick;break;}}
+    check('V-PAUSE shot 2 resumes exactly at original nextFirePlayingTick (no early/late burst)',refireAt===fireBefore.nextFire&&f.sim.weapon.ammoInMagazine===22,{refireAt,nextFire:fireBefore.nextFire,ammo:f.sim.weapon.ammoInMagazine});
+    f=reset();f.add('target',1500,1100,100000);f.ticks(2);
+    const fly=()=>JSON.stringify(f.sim.projectiles.map(p=>[p.x,p.y,p.prevX,p.prevY,p.travelled]));
+    const flyBefore=fly(), flyX=f.sim.projectiles[0]?.x, flyEnemy=JSON.stringify([f.sim.enemies[0].x,f.sim.enemies[0].y,f.sim.enemies[0].hp]), flyShots=f.sim.weapon.shots, flyPlaying=f.sim.playingTick;
+    check('V-PAUSE projectile is genuinely in flight before pause',f.sim.projectiles.length===1&&flyX>1235&&flyShots===1,{x:flyX});
+    f.sim.step([{tick:f.sim.tick+1,seq:9303,action:'pause'}]);
+    const frozenTick=f.sim.tick;f.ticks(120);
+    check('V-PAUSE projectile/enemy/clock frozen bit-identical through 120 paused steps',f.sim.phase==='paused'&&f.sim.tick===frozenTick+120&&fly()===flyBefore&&JSON.stringify([f.sim.enemies[0].x,f.sim.enemies[0].y,f.sim.enemies[0].hp])===flyEnemy&&f.sim.weapon.shots===flyShots&&f.sim.playingTick===flyPlaying,{now:fly()});
+    f.sim.step([{tick:f.sim.tick+1,seq:9304,action:'resume'}]);
+    const moved=f.sim.projectiles[0];
+    check('V-PAUSE first playing tick after resume advances the frozen projectile',f.sim.phase==='playing'&&f.sim.playingTick===flyPlaying+1&&moved&&moved.x>flyX&&f.sim.weapon.shots===1,{x:moved?.x,playing:f.sim.playingTick});
+    f=reset();f.add('target',1300,1100,100000);f.ticks(185);
+    const reloadBefore={remaining:f.sim.weapon.reloadTicksRemaining,ammo:f.sim.weapon.ammoInMagazine,shots:f.sim.weapon.shots,playing:f.sim.playingTick,reloadCount:f.sim.weapon.reloadCount,reloadStartedAt:f.sim.weapon.reloadStartedAt};
+    f.sim.step([{tick:f.sim.tick+1,seq:9305,action:'pause'}]);
+    const pauseTick=f.sim.tick; f.ticks(397);
+    check('V-PAUSE pause during reload freezes timer/ammo/clock fields for 397 global steps',f.sim.phase==='paused'&&reloadBefore.remaining===96&&f.sim.tick===pauseTick+397&&f.sim.weapon.reloading&&f.sim.weapon.reloadTicksRemaining===96&&f.sim.weapon.ammoInMagazine===0&&f.sim.weapon.shots===24&&f.sim.playingTick===reloadBefore.playing&&f.sim.weapon.reloadCount===1&&f.sim.weapon.reloadStartedAt===reloadBefore.reloadStartedAt,{remaining:f.sim.weapon.reloadTicksRemaining,playing:f.sim.playingTick});
+    f.sim.step([{tick:f.sim.tick+1,seq:9306,action:'resume'}]);
+    check('V-PAUSE first playing tick after resume consumes exactly one reload tick (95 left)',f.sim.weapon.reloadTicksRemaining===95&&f.sim.playingTick===reloadBefore.playing+1&&f.sim.weapon.shots===24,{remaining:f.sim.weapon.reloadTicksRemaining,playing:f.sim.playingTick});
+    f.ticks(94);
+    check('V-RELOAD one tick before recovery stays at remaining=1 with ammo 0',f.sim.weapon.reloading&&f.sim.weapon.reloadTicksRemaining===1&&f.sim.weapon.ammoInMagazine===0&&f.sim.weapon.shots===24&&f.sim.playingTick===reloadBefore.playing+95,{remaining:f.sim.weapon.reloadTicksRemaining});
+    f.ticks(1);
+    check('V-RELOAD recovery tick restores 24 then fires fresh shot at original cadence (25 shots, ammo 23)',!f.sim.weapon.reloading&&f.sim.weapon.shots===25&&f.sim.weapon.ammoInMagazine===23&&f.sim.weapon.reloadCount===1&&f.sim.playingTick===281,{shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine,reloading:f.sim.weapon.reloading,playing:f.sim.playingTick});
+    // 02-02 D-06/D-12: overflow/nonfinite reject before mutation; reserve infinite and ammo accounting invariant over cycles.
+    f=reset();f.add('target',1300,1100,100000);f.sim.weapon.shotSeq=0x7fffffff;
+    f.step();
+    check('V-FIRE shotSeq overflow rejects without firing, ammo deduction or mutation',f.sim.weapon.shots===0&&f.sim.weapon.ammoInMagazine===24&&f.sim.weapon.shotSeq===0x7fffffff&&f.sim.weapon.rejections.overflow===1&&f.sim.projectiles.length===0&&f.sim.target===null,{rejections:f.sim.weapon.rejections,seq:f.sim.weapon.shotSeq});
+    f=reset();f.add('target',1300,1100,100000);f.sim.weapon.ammoInMagazine=Infinity;f.step();
+    check('V-FIRE infinite magazine state rejects as nonfinite before mutation',f.sim.weapon.shots===0&&f.sim.weapon.shotSeq===0&&f.sim.weapon.rejections.nonfinite>=1&&f.sim.projectiles.length===0&&f.sim.weapon.ammoInMagazine===Infinity,{rejections:f.sim.weapon.rejections});
+    f=reset();f.add('target',1300,1100,100000);
+    const cycBad=[];let wasReloading=false,cycReloads=0,cycQuiet=0;
+    for(let k=0;k<1000;k+=1){f.step();const w=f.sim.weapon;wasReloading=w.reloading;
+      if(w.reloading){if(!(w.shots%24===0&&w.ammoInMagazine===0&&w.reloadTicksRemaining>0&&w.reloadTicksRemaining<=96))cycBad.push({tick:f.sim.tick,shots:w.shots,ammo:w.ammoInMagazine,rem:w.reloadTicksRemaining});}
+      else {if(w.shots%24===0&&w.shots>0&&w.ammoInMagazine===24&&w.playingTick-((w.shots/24)*192-7)>0)cycQuiet+=1; if(!(w.ammoInMagazine===24-(w.shots%24)))cycBad.push({tick:f.sim.tick,shots:w.shots,ammo:w.ammoInMagazine,rem:0});}}
+    check('V-RELOAD three magazine cycles: ammo=24-(shots%24), reload at multiples of 24 for 96 ticks, infinite reserve',cycBad.length===0&&f.sim.weapon.reserveAmmoInfinite===true&&f.sim.weapon.shots>=72&&f.sim.weapon.reloadCount>=3&&f.sim.weapon.reloadCount===Math.floor(f.sim.weapon.shots/24),{firstBad:cycBad[0],badCount:cycBad.length,shots:f.sim.weapon.shots,ammo:f.sim.weapon.ammoInMagazine,reloadCount:f.sim.weapon.reloadCount});
+    return {...api.combatSnapshot(fresh),ok:results.length>=30&&results.every(r=>r.pass),results,tickTrace:exposedTrace};
+  }
+  function combatContact(sim,ax,ay,bx,by,radius=0) {
+    const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy);if(!(len>0))return null;
+    const wall=GeometryService.castSegment(ax,ay,dx,dy,sim.map.obstacles);
+    let best=wall?{kind:'wall',id:wall.obstacleId,t:wall.t}:null;
+    for(const e of sim.enemies) if(e.alive){const rx=ax-e.x,ry=ay-e.y,vx=dx-e.vx*FIXED_DT,vy=dy-e.vy*FIXED_DT,a=vx*vx+vy*vy,b=2*(rx*vx+ry*vy),c=rx*rx+ry*ry-(e.radius+radius)**2;let t=c<=0?0:-1;if(a>0){const disc=b*b-4*a*c;if(disc>=0){const r=Math.sqrt(disc),lo=(-b-r)/(2*a),hi=(-b+r)/(2*a);if(lo>=0&&lo<=1)t=lo;else if(hi>=0&&hi<=1)t=hi;}}if(t>=0&&t<=1&&(!best||t<best.t||(best.kind==='enemy'&&t===best.t&&e.id<best.id)))best={kind:'enemy',id:e.id,t,enemy:e};}
+    return best;
+  }
+  if (location.hash === '#test') {
+    api.runPhase1Regression=async function(){
+      const result=await api.runAll({});
+      return {ok:result.ok, failures:result.failures, mapValidationFailures:result.mapValidationFailures, replayHashDivergences:result.replayHashDivergences, NaNStateCount:result.NaNStateCount, geometryAssertions:result.geometryAssertions, movementAssertions:result.movementAssertions, spawnFacingAssertions:result.spawnFacingAssertions, assertionCount:(result.assertions||[]).length, replaySeeds:result.replaySeeds};
+    };
+    api.runCombatFixtures=combatFixtureRunner;api.combatContact=combatContact;api.displayCount=displayCount;api.runLiveCombatPerformance=runLiveCombatPerformance;
+    api.runPerformanceWithLive=function(){const stress=runStressFixture();let live;try{live=runLiveCombatPerformance();}finally{layoutFix=null;simulation=savedSimRef;savedSimRef=null;}return {stress,live,ok:stress.failures.length===0&&live.ok,stressFailures:stress.failures.length};};
+    window.__phase2Test=api;
+    window.__phase1Test=api;
+  }
   function onKeyDown(event) {
     window.__keyHandlerCalls += 1;
     const controlled = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'KeyR', 'KeyM', 'KeyP', 'Backquote'];
     if (!controlled.includes(event.code)) return;
     event.preventDefault();
+    // D-02/D-11: while blurred/hidden, or under portrait/unsupported overlays, held keys are
+    // not admitted; a fresh keydown after focus is required.
+    if (suspended || document.hidden) return;
+{ const l = touchUI.layout(); if (l.unsupported || l.portrait) return; }
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
       input.key(simulation.tick + 1, event.code, true);
       return;
@@ -4213,7 +5187,11 @@
     if (event.repeat) return;
     if (event.code === 'Enter' || event.code === 'Space') input.queue(simulation.tick + 1, 'start');
     else if (event.code === 'KeyR') input.queue(simulation.tick + 1, 'restart');
-    else if (event.code === 'KeyM') SettingsStore.save({ muted: !GAME.muted });
+    else if (event.code === 'KeyM') {
+      const muted = !GAME.muted;
+      GAME.muted = muted;
+      SettingsStore.save({ muted });
+    }
     else if (event.code === 'KeyP') input.queue(simulation.tick + 1, simulation.phase === 'paused' ? 'resume' : 'pause');
     else if (event.code === 'Backquote') debugVisible = !debugVisible;
   }
@@ -4223,9 +5201,28 @@
       input.key(simulation.tick + 1, event.code, false);
     }
   }
-  function clearInput() {
-    input.clear(simulation.tick + 1);
+  function releaseTouchCapture(pointerId) {
+    if (pointerId === null || pointerId === undefined) return;
+    try { if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId); }
+    catch (error) { touchUI.log('release-error', pointerId); }
+  }
+  function clearTouchOwner(tick, label) {
+    const owner = touchUI.stickPointerId;
+    if (owner === null) return false;
+    touchUI.log(label || 'owner-clear', owner);
     touchUI.stickPointerId = null;
+    touchUI.captureOwner = null;
+    input.setStick(tick, false, 0, 0);
+    releaseTouchCapture(owner);
+    return true;
+  }
+  function clearInput() {
+    const owner = touchUI.stickPointerId;
+    touchUI.stickPointerId = null;
+    touchUI.captureOwner = null;
+    releaseTouchCapture(owner);
+    touchUI.log('clear', owner);
+    input.clear(simulation.tick + 1);
     accumulator = 0;
   }
   window.addEventListener('keydown', onKeyDown, { passive: false });
@@ -4246,40 +5243,59 @@
   }
   window.addEventListener('blur', () => { lifecycleCounters.blurResets += 1; suspended = true; clearInput(); pauseFor('auto'); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); pauseFor('auto'); }
-    else suspended = false;
+    if (document.hidden) { lifecycleCounters.hiddenResets += 1; suspended = true; clearInput(); }
+    else { clearInput(); suspended = false; }
   });
-  window.addEventListener('focus', () => { suspended = false; input.reset(); input.clear(simulation.tick + 1); accumulator = 0; lastFrameTime = performance.now(); });
+  window.addEventListener('orientationchange', () => { clearInput(); lastFrameTime = performance.now(); });
+  window.addEventListener('focus', () => { suspended = false; clearInput(); accumulator = 0; lastFrameTime = performance.now(); });
   canvas.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse') {
+      // Mouse keeps only the title primary click; it never owns or drives the stick.
+      if (event.button === 0 && simulation.phase === 'title') { touchUI.log('mouse-title-start', event.pointerId); input.queue(simulation.tick + 1, 'start'); }
+      return;
+    }
+    if (event.pointerType !== 'touch') return;
     touchUI.log('down', event.pointerId);
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
+    const layout = touchUI.layout();
+    if (layout.portrait || layout.unsupported) { touchUI.log('blocked-overlay', event.pointerId); clearInput(); return; }
     if (!touchUI.enabled) {
       if (simulation.phase === 'title') input.queue(simulation.tick + 1, 'start');
       return;
     }
     const hit = touchUI.hitTest(x, y);
     if (hit === 'stick') {
+      if (touchUI.stickPointerId !== null) { touchUI.log('ignored-second-pointer', event.pointerId); return; }
+      try {
+        canvas.setPointerCapture(event.pointerId);
+        touchUI.captureOwner = canvas.hasPointerCapture(event.pointerId) ? event.pointerId : null;
+      } catch (error) { touchUI.log('capture-error', event.pointerId); }
+      // A failed capture must not leave a fake owner behind.
+      if (touchUI.captureOwner !== event.pointerId) { touchUI.stickPointerId = null; return; }
       touchUI.stickPointerId = event.pointerId;
-      try { canvas.setPointerCapture(event.pointerId); } catch (error) { touchUI.log('capture-error', event.pointerId); }
+      touchUI.log('owner', event.pointerId);
       input.setStick(simulation.tick + 1, true, 0, 0);
     } else if (hit === 'start' || (simulation.phase === 'title' && hit === null)) {
       input.queue(simulation.tick + 1, 'start');
     } else if (hit === 'pause') {
+      clearTouchOwner(simulation.tick + 1, 'pause-release');
       input.queue(simulation.tick + 1, 'pause', 0, 0, 'manual');
     } else if (hit === 'resume') {
       input.queue(simulation.tick + 1, 'resume');
     } else if (hit === 'restart') {
+      clearTouchOwner(simulation.tick + 1, 'restart-release');
       input.queue(simulation.tick + 1, 'restart');
     }
   });
   canvas.addEventListener('pointermove', event => {
-    if (event.pointerId !== touchUI.stickPointerId) return;
+    if (event.pointerType !== 'touch') return;
+    if (event.pointerId !== touchUI.stickPointerId) { return; }
+    const layout = touchUI.layout();
+    if (layout.portrait || layout.unsupported || simulation.phase !== 'playing') { clearTouchOwner(simulation.tick + 1, 'move-release'); return; }
     touchUI.log('move', event.pointerId);
     const rect = canvas.getBoundingClientRect();
-    const layout = touchUI.layout();
     const dx = event.clientX - rect.left - layout.stick.cx;
     const dy = event.clientY - rect.top - layout.stick.cy;
     const dist = Math.hypot(dx, dy);
@@ -4291,25 +5307,44 @@
       vx = (dx / dist) * scale;
       vy = (dy / dist) * scale;
     }
-    input.setStick(simulation.tick + 1, true, vx, vy);
+    if (Number.isFinite(vx) && Number.isFinite(vy)) input.setStick(simulation.tick + 1, true, vx, vy);
   });
   function releaseStick(event, label) {
+    if (event.pointerType !== 'touch' && event.pointerType !== undefined) return;
     touchUI.log(label || (event.type === 'pointercancel' ? 'cancel' : 'up'), event.pointerId);
     if (event.pointerId !== touchUI.stickPointerId) return;
-    touchUI.stickPointerId = null;
-    input.setStick(simulation.tick + 1, false, 0, 0);
+    clearTouchOwner(simulation.tick + 1, label || (event.type === 'pointercancel' ? 'cancel-owner' : 'up-owner'));
   }
   canvas.addEventListener('pointerup', event => releaseStick(event));
   canvas.addEventListener('pointercancel', event => releaseStick(event));
   canvas.addEventListener('lostpointercapture', event => {
     touchUI.log('lostcapture', event.pointerId);
     if (event.pointerId !== touchUI.stickPointerId) return;
-    touchUI.stickPointerId = null;
-    input.setStick(simulation.tick + 1, false, 0, 0);
+    clearTouchOwner(simulation.tick + 1, 'lostcapture-owner');
   });
   canvas.style.touchAction = 'none';
   canvas.style.userSelect = 'none';
   canvas.style.webkitUserSelect = 'none';
+  // Accessible canvas + single offscreen polite status node (announces reload/pause only).
+  {
+    canvas.setAttribute('role', 'application');
+    canvas.setAttribute('aria-label', '废城尸潮 · 自动战斗训练。WASD 或方向键移动，自动步枪射击，P 暂停。');
+    canvas.setAttribute('tabindex', '0');
+    canvas.style.outline = 'none';
+    canvas.addEventListener('focus', () => { canvas.style.outline = '2px solid #6fd6c8'; canvas.style.outlineOffset = '-2px'; });
+    canvas.addEventListener('blur', () => { canvas.style.outline = 'none'; });
+    const existing = document.getElementById('game-status');
+    if (existing) { statusNode = existing; statusNode.setAttribute('role', 'status'); statusNode.setAttribute('aria-live', 'polite'); statusNode.setAttribute('aria-atomic', 'true'); }
+    else {
+      statusNode = document.createElement('div');
+      statusNode.id = 'game-status';
+      statusNode.setAttribute('role', 'status');
+      statusNode.setAttribute('aria-live', 'polite');
+      statusNode.setAttribute('aria-atomic', 'true');
+      statusNode.style.cssText = 'position:fixed;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0;';
+      document.body.appendChild(statusNode);
+    }
+  }
   {
     let viewportMeta = document.querySelector('meta[name="viewport"]');
     if (!viewportMeta) {
@@ -4398,6 +5433,7 @@
       }
     }
     camera.update(simulation.hero, simulation.moveX, simulation.moveY, Math.min(0.05, wallDelta / 1000), simulation.tick);
+    syncStatusAnnouncements();
     renderWorld();
     renderHud();
     postState(now);

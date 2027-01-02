@@ -1,0 +1,7 @@
+﻿{
+    "checked_at":  "2027-01-01T14:42:03.9589351+08:00",
+    "command":  "verify context-drift 05-delivery",
+    "cwd":  "D:\\Personal\\game\\.worktrees\\phase5-delivery",
+    "exit_code":  0,
+    "raw_text":  "{\r\n  \"block\": false,\r\n  \"skipped\": false,\r\n  \"stale_artifacts\": [],\r\n  \"action\": \"warn\",\r\n  \"message\": \"\"\r\n}"
+}

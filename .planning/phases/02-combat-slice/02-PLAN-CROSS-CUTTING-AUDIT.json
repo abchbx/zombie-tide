@@ -1,0 +1,7 @@
+{
+  "shared_truth_count": 0,
+  "shared_truths": [],
+  "command": "plan:post -> roadmap.annotate-dependencies 2",
+  "roadmap": "Phase2 plan lines explicitly listed and annotated with Wave1; Wave2 blocked on Wave1; Wave3 blocked on Wave2; no generated Cross-cutting block because no identical truth text in 2+ plans",
+  "coverage": "D-01–D-15 unique ownership verifier gates record complete coverage; cross-plan identical text not required"
+}

@@ -1,0 +1,131 @@
+{
+  "status": "ok",
+  "commands": [
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js && (Get-FileHash feicheng-shichao/game.js -Algorithm SHA256).Hash.ToLower()",
+      "statement": "node --check 非零退出；或移除的复制步骤导致哈希不等于基线。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-01-PLAN.md",
+      "task": "Task 1: 端到端「行尸→自动射击→击杀→经验」纵切 + 基线对齐"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite waves --raw > .planning/phases/03-boss/03-wave-test-results.json",
+      "statement": "assertion 失败、Chrome 未启动、或 replay-hash 三频不一致。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-01-PLAN.md",
+      "task": "Task 2: 四类敌人行为与喷吐者弹丸的夹具验证"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite regression --raw > .planning/phases/03-boss/03-wave-regression.json",
+      "statement": "旧字段缺失、敌人入墙、或 regression 组任一 ok=false。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-01-PLAN.md",
+      "task": "Task 3: 兼容回归与边界固化"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或仍在 `applyCommand` 之外存在 `\\.phase =` 直接赋值。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-02-PLAN.md",
+      "task": "Task 1: 端到端「清波→rest 300 tick→下一波」与 setPhase 唯一入口"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或 Boss 血量存在第二处硬编码。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-02-PLAN.md",
+      "task": "Task 2: Boss 生成与三能力状态机（预警/冲撞/范围/召唤）"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite boss --raw > .planning/phases/03-boss/03-boss-test-results.json",
+      "statement": "任一组 ok=false、或 Chrome 启动失败。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-02-PLAN.md",
+      "task": "Task 3: --suite boss 实测证据（预警/遮挡/上限/rest）"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或 levelup 态仍推进敌人/弹丸。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-03-PLAN.md",
+      "task": "Task 1: 端到端「击杀得经验→升级冻结→三选一→基础属性生效→回 playing」"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或 COMBAT_RULES 被改写。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-03-PLAN.md",
+      "task": "Task 2: 四类强化的真实生效（多重弹 / 穿透 / 弹射 / 基础属性）"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite progress --raw > .planning/phases/03-boss/03-progress-test-results.json",
+      "statement": "任一组 ok=false。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-03-PLAN.md",
+      "task": "Task 3: --suite progress 实测证据（冻结/连升/上限/去重伤害）"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或 `defeat` 后仍有射击/计时推进。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-04-PLAN.md",
+      "task": "Task 1: 端到端「死亡→defeat 结算→Enter 重开→新图新状态」"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node --check feicheng-shichao/game.js",
+      "statement": "node --check 失败；或回血超过 maxHp。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-04-PLAN.md",
+      "task": "Task 2: 医疗包、清波回血与胜利结算细节"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite survival --raw > .planning/phases/03-boss/03-survival-test-results.json",
+      "statement": "任一组 ok=false；或新图布局与上局相同。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-04-PLAN.md",
+      "task": "Task 3: --suite survival 实测证据（拾取/回血/结算/重开清理）"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite fullrun --seed 0x51c1a2026 --raw > .planning/phases/03-boss/03-fullrun-test-results.json",
+      "statement": "8 波未完成、victory 多次、或任一 rest 计时不为 300。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-05-PLAN.md",
+      "task": "Task 1: 端到端「固定 seed → 跑完 8 波 → 记录每波时长」"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite fullrun --seed 0x51c1a2026 --build damage,durability --raw >> .planning/phases/03-boss/03-fullrun-test-results.json",
+      "statement": "任一构筑线总时长落在窗口外且未继续调参。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-05-PLAN.md",
+      "task": "Task 2: 时长收敛到 8–10 分钟窗口与第二类构筑复核"
+    },
+    {
+      "command": "cd D:/Personal/game/.worktrees/phase3-waves && node .planning/phases/03-boss/03-browser-check.cjs --suite fullrun --group restartCycle --raw >> .planning/phases/03-boss/03-fullrun-test-results.json",
+      "statement": "任一次新图与上局 layoutHash 相同、或残留旧实体/状态。",
+      "status": "ok",
+      "severity": "none",
+      "plan": "03-05-PLAN.md",
+      "task": "Task 3: 胜败后新图重开的重复验证"
+    }
+  ],
+  "counts": {
+    "blocker": 0,
+    "warning": 0,
+    "total": 15
+  },
+  "readError": null
+}

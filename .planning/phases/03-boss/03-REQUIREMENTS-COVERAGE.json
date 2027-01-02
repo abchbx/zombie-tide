@@ -1,0 +1,61 @@
+{
+    "phase":  "03-boss",
+    "total":  18,
+    "covered":  18,
+    "missing":  [
+
+                ],
+    "extra":  [
+
+              ],
+    "duplicates":  [
+
+                   ],
+    "assignment":  {
+                       "ENEMY-01":  "03-01-PLAN.md",
+                       "ENEMY-02":  "03-02-PLAN.md",
+                       "ENEMY-03":  "03-02-PLAN.md",
+                       "ENEMY-04":  "03-02-PLAN.md",
+                       "ENEMY-05":  "03-02-PLAN.md",
+                       "PROG-01":  "03-03-PLAN.md",
+                       "PROG-02":  "03-03-PLAN.md",
+                       "PROG-03":  "03-03-PLAN.md",
+                       "PROG-04":  "03-03-PLAN.md",
+                       "PROG-05":  "03-03-PLAN.md",
+                       "PROG-06":  "03-03-PLAN.md",
+                       "SURV-01":  "03-04-PLAN.md",
+                       "SURV-02":  "03-04-PLAN.md",
+                       "SURV-03":  "03-04-PLAN.md",
+                       "SURV-04":  "03-04-PLAN.md",
+                       "WAVE-01":  "03-05-PLAN.md",
+                       "WAVE-02":  "03-02-PLAN.md",
+                       "WAVE-03":  "03-04-PLAN.md"
+                   },
+    "threat_ids":  [
+                       "T-03-01",
+                       "T-03-02",
+                       "T-03-03",
+                       "T-03-04",
+                       "T-03-05",
+                       "T-03-06",
+                       "T-03-07",
+                       "T-03-08",
+                       "T-03-09",
+                       "T-03-10",
+                       "T-03-11",
+                       "T-03-12",
+                       "T-03-13",
+                       "T-03-14",
+                       "T-03-15",
+                       "T-03-16",
+                       "T-03-17",
+                       "T-03-18",
+                       "T-03-19",
+                       "T-03-20",
+                       "T-03-21",
+                       "T-03-22"
+                   ],
+    "threat_duplicate_count":  0,
+    "task_count":  15,
+    "passed":  true
+}
