@@ -1,0 +1,43 @@
+{
+  "suite": "all",
+  "ok": false,
+  "sourceHash": "69a9c34e55568639c0488c664eed3397aaeeac86dcfcc0da6f8b1ab11e565651",
+  "builtHash": "807eabe2467e085e28906c44e60fb42d8f0024b84ae3a945614ba2e6358835ae",
+  "sourceIncluded": {
+    "included": true,
+    "reason": "inline game.js sha256 matches source"
+  },
+  "generatedAt": "2027-01-02T02:29:20.709Z",
+  "suites": {
+    "bridge": {
+      "ok": false,
+      "durationMs": 16212,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:249:50)"
+    },
+    "hud-model": {
+      "ok": false,
+      "durationMs": 16113,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:249:50)"
+    },
+    "contrast-spec": {
+      "ok": false,
+      "durationMs": 16322,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:249:50)"
+    },
+    "touch-hit": {
+      "ok": false,
+      "durationMs": 16801,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:238:50)"
+    },
+    "storage-records": {
+      "ok": false,
+      "durationMs": 17704,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:243:24)"
+    },
+    "pause-bridge": {
+      "ok": false,
+      "durationMs": 19232,
+      "error": "page.waitForFunction: Timeout 15000ms exceeded.\n    at launch (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:70:14)\n    at async main (D:\\Personal\\game\\.worktrees\\phase4-audio-ui\\.planning\\phases\\04-audio-ui-pause-records\\phase4-browser-check.cjs:249:50)"
+    }
+  }
+}
