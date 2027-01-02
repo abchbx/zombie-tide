@@ -1,0 +1,87 @@
+[
+    {
+        "source":  "03-01-PLAN.md",
+        "requirements":  [
+                             "ENEMY-01"
+                         ],
+        "task_count":  3,
+        "threat_ids":  [
+                           "T-03-01",
+                           "T-03-02",
+                           "T-03-03",
+                           "T-03-04",
+                           "T-03-05"
+                       ],
+        "read_first_regions":  0
+    },
+    {
+        "source":  "03-02-PLAN.md",
+        "requirements":  [
+                             "ENEMY-02",
+                             "ENEMY-03",
+                             "ENEMY-04",
+                             "ENEMY-05",
+                             "WAVE-02"
+                         ],
+        "task_count":  3,
+        "threat_ids":  [
+                           "T-03-06",
+                           "T-03-07",
+                           "T-03-08",
+                           "T-03-09"
+                       ],
+        "read_first_regions":  1
+    },
+    {
+        "source":  "03-03-PLAN.md",
+        "requirements":  [
+                             "PROG-01",
+                             "PROG-02",
+                             "PROG-03",
+                             "PROG-04",
+                             "PROG-05",
+                             "PROG-06"
+                         ],
+        "task_count":  3,
+        "threat_ids":  [
+                           "T-03-10",
+                           "T-03-11",
+                           "T-03-12",
+                           "T-03-13",
+                           "T-03-14"
+                       ],
+        "read_first_regions":  0
+    },
+    {
+        "source":  "03-04-PLAN.md",
+        "requirements":  [
+                             "SURV-01",
+                             "SURV-02",
+                             "SURV-03",
+                             "SURV-04",
+                             "WAVE-03"
+                         ],
+        "task_count":  3,
+        "threat_ids":  [
+                           "T-03-15",
+                           "T-03-16",
+                           "T-03-17",
+                           "T-03-18"
+                       ],
+        "read_first_regions":  1
+    },
+    {
+        "source":  "03-05-PLAN.md",
+        "requirements":  [
+                             "WAVE-01"
+                         ],
+        "task_count":  3,
+        "threat_ids":  [
+                           "T-03-19",
+                           "T-03-20",
+                           "T-03-21",
+                           "T-03-22"
+                       ],
+        "read_first_regions":  0
+    }
+]

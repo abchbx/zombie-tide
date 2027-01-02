@@ -1,0 +1,92 @@
+{
+  "phase": 2,
+  "phase_name": "双端移动与自动战斗切片",
+  "mode": "mvp",
+  "autonomous": true,
+  "questions": "never",
+  "worktree": "D:/Personal/game/.worktrees/phase2-combat",
+  "branch": "feat/phase2-combat",
+  "base_commit": "3015915",
+  "implementation_edits_during_planning": false,
+  "requirement_ids": ["INPUT-02", "INPUT-03", "COMBAT-01", "COMBAT-02", "COMBAT-03", "COMBAT-04"],
+  "invented_move_ids": [],
+  "official_initialization": [
+    {
+      "command": "query init.phase-op 2",
+      "status": "loaded",
+      "phase_dir_before_discussion": null,
+      "has_context_before_discussion": false
+    },
+    {
+      "command": "query init.plan-phase 2",
+      "status": "loaded",
+      "phase_dir": "02-combat-slice",
+      "phase_number": 2,
+      "response_language": "zh-CN",
+      "has_context": true
+    }
+  ],
+  "community_ignore_in_flight": "zombie-*",
+  "community_discussion_log_context_built_during_parallel_ignore": false,
+  "render_hooks": {
+    "roots_enabled": true,
+    "discuss_pre_active": [],
+    "discuss_post_active": [],
+    "plan_pre_active": [],
+    "matched_capability_records": {"BRAND": "absent-files", "AI": "discuss:post", "VENN": "discuss:post"}
+  },
+  "contract_matrix": {
+    "UI-SPEC": {"enabled": true, "absent_review_request": false, "status": "completed", "gate": "check ui-plan-gate 2", "block": false, "path": "02-UI-SPEC.md"},
+    "UI-REVIEW": {"enabled": true, "status": "completed", "entry_count": 6, "blockers": 0, "warnings": 0, "path": "02-UI-REVIEW.md"},
+    "AI-SPEC": {"enabled": true, "status": "completed_not_applicable", "path": ".planning/phases/02-combat-slice/02-AI-SPEC.md", "blockers": 0, "warnings": 0},
+    "PLAN-THREAT": {"enabled": false, "absent": "reviewed_not_generated"},
+    "PLAN-EDGE": {"enabled": false, "absent": "reviewed_not_generated"},
+    "PLAN-CONVENTIONS": {"enabled": false, "absent": "reviewed_not_generated"},
+    "PLAN-ARCHITECTURE": {"enabled": false, "absent": "reviewed_not_generated"},
+    "planning.graphs": {"false": "reviewed_not_generated"},
+    "extended_context": {"false": "continue_minimal_planning_context"},
+    "compact_content": false,
+    "code_review_during_plan": false
+  },
+  "tool_substitutions": [
+    {
+      "requested": "query init.discuss-phase 2 --json",
+      "error": "Error: Unknown init workflow: discuss-phase",
+      "replacement": "query init.phase-op 2 (official discuss-phase workflow)"
+    },
+    {
+      "requested": "loop config-get hooks.discuss.pre --raw",
+      "error": "Error: Unknown loop subcommand: config-get. Available: render-hooks",
+      "replacement": "loop render-hooks discuss:pre; loop render-hooks discuss:post; loop render-hooks plan:pre"
+    },
+    {
+      "requested": "verify codebase 2 --json --ast",
+      "error": "Error: Unknown verify subcommand. Available: plan-structure, phase-completeness, references, commits, artifacts, key-links, schema-drift, codebase-drift, context-drift",
+      "replacement": "source-level file inspection + git diff -- feicheng-shichao/game.js; no claim of executed playtest"
+    },
+    {
+      "requested": "query phase.requirements 2 --json",
+      "error": "Error: Unknown phase subcommand. Available: uat-passed, next-decimal, add, add-batch, insert, remove, complete, list-plans",
+      "replacement": "independently derive the six actual IDs from ROADMAP and REQUIREMENTS; use installed check requirements/check decisions after PLAN files exist"
+    }
+  ],
+  "agent_route": {
+    "schema": "generic_named_delegate",
+    "typed_agent_type": "unavailable",
+    "model": "inherit from gsd_defaults",
+    "approach": "read installed gsd agent definitions, label generic-agent workaround, independent reviewer checks",
+    "max_checker_revisions": 3
+  },
+  "runtime": {
+    "node": "v24.22.3",
+    "launcher": "D:/Users/Administrator/AppData/Local/Programs/DeepSeek Harness/DeepSeek Harness.exe",
+    "environment": {"ELECTRON_RUN_AS_NODE": "1"},
+    "portable_git": "D:/Personal/game/.tools/mingit/cmd/git.exe",
+    "git_version": "2.56.1.windows.2"
+  },
+  "inherited_not_closed_here": {
+    "G-12": "852×393 touch:true default-15-second effective re-runs; FPS minima 27/29/27, all <30",
+    "G-13": "independent performance frame watchdog maxFrameMs=665.4000000059605 >500ms; later passes do not erase it"
+  },
+  "note": "This file records capability selection and observed local tool facts only. It is not a PLAN checker or a claim that research, UI review, PLANS, state/roadmap gates, game tests, or commits have already passed."
+}

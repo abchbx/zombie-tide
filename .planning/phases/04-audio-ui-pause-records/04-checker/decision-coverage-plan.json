@@ -1,0 +1,9 @@
+﻿{
+  "passed": true,
+  "skipped": false,
+  "total": 30,
+  "covered": 30,
+  "uncovered": [],
+  "message": "All trackable CONTEXT.md decisions are covered by plans."
+}
+

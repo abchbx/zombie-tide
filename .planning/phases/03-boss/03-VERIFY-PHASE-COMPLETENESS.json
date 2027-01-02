@@ -1,0 +1,18 @@
+{
+  "complete": false,
+  "phase": "03",
+  "plan_count": 5,
+  "summary_count": 0,
+  "incomplete_plans": [
+    "03-01-PLAN.md",
+    "03-02-PLAN.md",
+    "03-03-PLAN.md",
+    "03-04-PLAN.md",
+    "03-05-PLAN.md"
+  ],
+  "orphan_summaries": [],
+  "errors": [
+    "Plans without summaries: 03-01-PLAN.md, 03-02-PLAN.md, 03-03-PLAN.md, 03-04-PLAN.md, 03-05-PLAN.md"
+  ],
+  "warnings": []
+}

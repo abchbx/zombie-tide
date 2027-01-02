@@ -1,0 +1,183 @@
+﻿{
+  "researcher_model": "gpt-5.6-terra",
+  "planner_model": "gpt-5.6-sol",
+  "checker_model": "gpt-5.6-luna",
+  "tdd_mode": false,
+  "granularity": "coarse",
+  "research_enabled": true,
+  "plan_checker_enabled": true,
+  "nyquist_validation_enabled": false,
+  "commit_docs": false,
+  "text_mode": false,
+  "auto_advance": false,
+  "auto_chain_active": false,
+  "mode": "yolo",
+  "phase_found": true,
+  "phase_dir": "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice",
+  "expected_phase_dir": null,
+  "phase_number": "02",
+  "phase_name": "双端移动与自动战斗切片",
+  "phase_slug": "combat-slice",
+  "padded_phase": "02",
+  "phase_req_ids": "INPUT-02, INPUT-03, COMBAT-01, COMBAT-02, COMBAT-03, COMBAT-04",
+  "phase_status": "Planned",
+  "has_research": true,
+  "has_context": true,
+  "context_scope": "complete",
+  "has_reviews": false,
+  "has_plans": true,
+  "plan_count": 3,
+  "threat_id_duplicates": [],
+  "threat_id_duplicate_count": 0,
+  "planning_exists": true,
+  "roadmap_exists": true,
+  "state_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/STATE.md",
+  "roadmap_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/ROADMAP.md",
+  "requirements_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/REQUIREMENTS.md",
+  "has_spec": false,
+  "patterns_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-PATTERNS.md",
+  "context_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-CONTEXT.md",
+  "research_path": "D:/Personal/game/.worktrees/phase2-combat/.planning/phases/02-combat-slice/02-RESEARCH.md",
+  "section_manifest": {
+    "workflow": "plan-phase",
+    "included": [],
+    "excluded": [
+      "reviews-prerequisite",
+      "prd-express-gate",
+      "adr-ingest-express-path",
+      "research-only-modifiers",
+      "research-only-early-exit",
+      "chunked-planning-mode"
+    ],
+    "read": []
+  },
+  "advisor_notice": null,
+  "prior_verify_commands": [
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 1: End-to-end “move through one validated city path” walking skeleton",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 1: End-to-end “move through one validated city path” walking skeleton",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite explorer --project \"feicheng-shichao\" --report \".planning/phases/01-random-city-core/01-explorer-test-results.json\"; if (-not $?) { throw \"Phase 1 explorer suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 2: Expand movement feel, route calibration and camera readability",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js movement/camera syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 2: Expand movement feel, route calibration and camera readability",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite movement --project \"feicheng-shichao\" --report \".planning/phases/01-random-city-core/01-explorer-test-results.json\"; if (-not $?) { throw \"Phase 1 movement/camera suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 3: Productionize exploration telemetry, visual proof and host autopilot",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js telemetry syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-01-PLAN.md",
+      "task": "Task 3: Productionize exploration telemetry, visual proof and host autopilot",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite explorer --project \"feicheng-shichao\" --report \".planning/phases/01-random-city-core/01-explorer-test-results.json\"; if (-not $?) { throw \"Phase 1 final explorer suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 1: Generate visibly different cities with validated spawn and route witnesses",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js generator syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 1: Generate visibly different cities with validated spawn and route witnesses",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite generation --project \"feicheng-shichao\" --seeds 64 --report \".planning/phases/01-random-city-core/01-map-test-results.json\"; if (-not $?) { throw \"Phase 1 generation suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 2: Prove bounded repair, safe fallback and 10,000-seed acceptance",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js validation syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 2: Prove bounded repair, safe fallback and 10,000-seed acceptance",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite seeds --project \"feicheng-shichao\" --seeds 10000 --report \".planning/phases/01-random-city-core/01-map-test-results.json\"; if (-not $?) { throw \"Phase 1 10000-seed suite failed; inspect witnesses\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 3: Add clean new-map restarts and close the official map integration gate",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js restart syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-02-PLAN.md",
+      "task": "Task 3: Add clean new-map restarts and close the official map integration gate",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite restart --project \"feicheng-shichao\" --restarts 20 --report \".planning/phases/01-random-city-core/01-map-test-results.json\"; if (-not $?) { throw \"Phase 1 restart/integration suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 1: Prove one ground-base geometry for every body and projectile faction",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js unified geometry syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 1: Prove one ground-base geometry for every body and projectile faction",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite geometry --project \"feicheng-shichao\" --report \".planning/phases/01-random-city-core/01-kernel-test-results.json\"; if (-not $?) { throw \"Phase 1 unified geometry suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 2: Close deterministic replay, lifecycle and measured-performance gates",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js replay/performance syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 2: Close deterministic replay, lifecycle and measured-performance gates",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite replay --project \"feicheng-shichao\" --seeds 100 --ticks 1200 --report \".planning/phases/01-random-city-core/01-kernel-test-results.json\"; if (-not $?) { throw \"Phase 1 replay matrix failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 2: Close deterministic replay, lifecycle and measured-performance gates",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite performance --project \"feicheng-shichao\" --report \".planning/phases/01-random-city-core/01-kernel-test-results.json\"; if (-not $?) { throw \"Phase 1 performance suite failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 3: Run complete phase regression and export the offline random-city core",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" --check \"feicheng-shichao/game.js\"; if (-not $?) { throw \"game.js release syntax check failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 3: Run complete phase regression and export the offline random-city core",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite all --project \"feicheng-shichao\" --seeds 10000 --report \".planning/phases/01-random-city-core/01-kernel-test-results.json\"; if (-not $?) { throw \"Phase 1 complete runAll regression failed\" }"
+    },
+    {
+      "phase": "01",
+      "plan": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\01-random-city-core\\01-03-PLAN.md",
+      "task": "Task 3: Run complete phase regression and export the offline random-city core",
+      "command": "$env:ELECTRON_RUN_AS_NODE='1'; & \"D:\\Users\\Administrator\\AppData\\Local\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe\" \".planning/phases/01-random-city-core/phase1-browser-check.cjs\" --suite export --project \"feicheng-shichao\" --target \"feicheng-shichao/export/phase1-city-core.html\" --report \".planning/phases/01-random-city-core/01-kernel-test-results.json\"; if (-not $?) { throw \"Phase 1 offline export verification failed\" }"
+    }
+  ],
+  "project_root": "D:\\Personal\\game\\.worktrees\\phase2-combat",
+  "agents_installed": true,
+  "missing_agents": [],
+  "agents_dir": "C:\\Users\\Administrator\\.codex\\agents",
+  "agent_runtime": "codex",
+  "project_title": "废城尸潮"
+}

@@ -1,0 +1,14 @@
+{
+  "reviewer": "phase5-plan self-check fallback (independent subagent agent-1 did not return before cutoff)",
+  "valid": false,
+  "verdict": "manual_unverified",
+  "blockers": 0,
+  "warnings": 0,
+  "unresolved": ["independent subagent checker receipt missing; not counted as pass"],
+  "checked": [
+    "plan-structure 05-01/05-02/05-03 valid true, 0 errors, 0 warnings",
+    "decision-coverage 20/20 passed",
+    "gap-analysis post passed (DELIV-01/DELIV-02 covered)",
+    "D-20 upstream Phase 3/4 prerequisite gate present in contexts and plans"
+  ]
+}

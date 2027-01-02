@@ -1,0 +1,41 @@
+{
+  "date": "2027-01-01",
+  "reviewer": "independent-plan-checker (read-only)",
+  "worktree": "D:/Personal/game/.worktrees/phase4-audio-ui",
+  "branch": "feat/phase4-audio-ui",
+  "commit": "08256c5c5dbac9e764569cb253ca8048c19a0ce6",
+  "status": "blocked",
+  "plans_reviewed": 4,
+  "requirements_total": 10,
+  "requirements_in_frontmatter": 10,
+  "requirements_covered": 10,
+  "decisions_total": 30,
+  "decisions_explicit_in_action": 12,
+  "decisions_covered": 30,
+  "decisions_covered_rule": "30/30 指规划文本中被引用（read_first/objective 区间引用）；严格 <action> 显式点名口径为 12/30",
+  "decisions_uncovered_in_action": ["D-01","D-05","D-06","D-07","D-09","D-10","D-11","D-13","D-14","D-15","D-16","D-18","D-19","D-20","D-24","D-25","D-28","D-29"],
+  "blockers": 1,
+  "blocker_ids": ["B-01"],
+  "warnings": 9,
+  "warning_ids": ["W-01","W-02","W-03","W-04","W-05","W-06","W-07","W-08","W-09"],
+  "checks": {
+    "structure_frontmatter_tasks": "FAIL",
+    "structure_required_sections": "FAIL",
+    "req_coverage": "PASS",
+    "decision_explicit_action": "FAIL",
+    "executability": "FAIL",
+    "ui_spec_consistency": "FAIL",
+    "risk_honesty": "PASS",
+    "scope_boundary": "WARNING"
+  },
+  "facts": {
+    "game_js_lines": 3726,
+    "game_js_check_exit": 0,
+    "phase4_browser_check_exists": false,
+    "phase2_test_bridge_exists": false,
+    "phase1_test_bridge_line": 3527,
+    "dist_has_phase4_test": false,
+    "localStorage_hits_in_game_js": 0,
+    "audiocontext_hits_in_game_js": 0
+  }
+}

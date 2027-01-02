@@ -1,0 +1,59 @@
+﻿{
+    "command":  "ELECTRON_RUN_AS_NODE=1; DeepSeek Harness.exe gsd-tools.cjs verify plan-structure \u003cfile\u003e",
+    "executedAt":  "2027-01-01T14:26:50",
+    "phaseArgInvocation":  "{\r\n  \"error\": \"File not found\",\r\n  \"path\": \"04\"\r\n}",
+    "phaseArgNote":  "verify plan-structure accepts a single file path, not a phase number; ran per plan file (4/4)",
+    "allValid":  true,
+    "totalErrors":  0,
+    "totalWarnings":  0,
+    "plans":  [
+                  {
+                      "file":  ".planning/phases/04-audio-ui-pause-records/04-01-PLAN.md",
+                      "raw":  "{\r\n  \"valid\": true,\r\n  \"errors\": [],\r\n  \"warnings\": [],\r\n  \"task_count\": 4,\r\n  \"tasks\": [\r\n    {\r\n      \"name\": \"Task 1: Single-source HudModel and unified HUD rendering contract\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 2: SettingsStore and RecordsStore with guarded persistence\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 3: Phase 4 read-only test bridge and pause projection\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 4: Phase 4 browser driver and studio rebuild loop\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    }\r\n  ],\r\n  \"frontmatter_fields\": [\r\n    \"phase\",\r\n    \"plan\",\r\n    \"type\",\r\n    \"wave\",\r\n    \"depends_on\",\r\n    \"files_modified\",\r\n    \"autonomous\",\r\n    \"requirements\",\r\n    \"estimate\",\r\n    \"must_haves\"\r\n  ],\r\n  \"baseline_notation_count\": 0,\r\n  \"baseline_findings\": [],\r\n  \"baseline_statuses\": []\r\n}",
+                      "valid":  true,
+                      "errors":  [
+
+                                 ],
+                      "warnings":  [
+
+                                   ],
+                      "task_count":  4
+                  },
+                  {
+                      "file":  ".planning/phases/04-audio-ui-pause-records/04-02-PLAN.md",
+                      "raw":  "{\r\n  \"valid\": true,\r\n  \"errors\": [],\r\n  \"warnings\": [],\r\n  \"task_count\": 4,\r\n  \"tasks\": [\r\n    {\r\n      \"name\": \"Task 1: Program-synthesized cue set and BGM\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 2: Gesture unlock state machine and global mute\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 3: Independent music/SFX volume with persistence\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 4: Rebuild and re-verify the shared driver after audio changes\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    }\r\n  ],\r\n  \"frontmatter_fields\": [\r\n    \"phase\",\r\n    \"plan\",\r\n    \"type\",\r\n    \"wave\",\r\n    \"depends_on\",\r\n    \"files_modified\",\r\n    \"autonomous\",\r\n    \"requirements\",\r\n    \"estimate\",\r\n    \"must_haves\"\r\n  ],\r\n  \"baseline_notation_count\": 0,\r\n  \"baseline_findings\": [],\r\n  \"baseline_statuses\": []\r\n}",
+                      "valid":  true,
+                      "errors":  [
+
+                                 ],
+                      "warnings":  [
+
+                                   ],
+                      "task_count":  4
+                  },
+                  {
+                      "file":  ".planning/phases/04-audio-ui-pause-records/04-03-PLAN.md",
+                      "raw":  "{\r\n  \"valid\": true,\r\n  \"errors\": [],\r\n  \"warnings\": [],\r\n  \"task_count\": 4,\r\n  \"tasks\": [\r\n    {\r\n      \"name\": \"Task 1: Pause/resume on phase state machine with frozen tick\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 2: Keyboard and touch pause entries\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 3: Auto-pause on blur/visibilitychange with input clearing and zero catch-up\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 4: Rebuild and re-verify pause suite after pause changes\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    }\r\n  ],\r\n  \"frontmatter_fields\": [\r\n    \"phase\",\r\n    \"plan\",\r\n    \"type\",\r\n    \"wave\",\r\n    \"depends_on\",\r\n    \"files_modified\",\r\n    \"autonomous\",\r\n    \"requirements\",\r\n    \"estimate\",\r\n    \"must_haves\"\r\n  ],\r\n  \"baseline_notation_count\": 0,\r\n  \"baseline_findings\": [],\r\n  \"baseline_statuses\": []\r\n}",
+                      "valid":  true,
+                      "errors":  [
+
+                                 ],
+                      "warnings":  [
+
+                                   ],
+                      "task_count":  4
+                  },
+                  {
+                      "file":  ".planning/phases/04-audio-ui-pause-records/04-04-PLAN.md",
+                      "raw":  "{\r\n  \"valid\": true,\r\n  \"errors\": [],\r\n  \"warnings\": [],\r\n  \"task_count\": 4,\r\n  \"tasks\": [\r\n    {\r\n      \"name\": \"Task 1: Reduced-motion three-state controller\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 2: Hard-gate shake, particles, flash, HUD pop and camera look-ahead\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 3: Unified settings console with three-state toggle and reset-records confirmation\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    },\r\n    {\r\n      \"name\": \"Task 4: Rebuild and re-verify access suite after reduced-motion and panel changes\",\r\n      \"type\": \"auto\",\r\n      \"hasFiles\": true,\r\n      \"hasAction\": true,\r\n      \"hasVerify\": true,\r\n      \"hasDone\": true\r\n    }\r\n  ],\r\n  \"frontmatter_fields\": [\r\n    \"phase\",\r\n    \"plan\",\r\n    \"type\",\r\n    \"wave\",\r\n    \"depends_on\",\r\n    \"files_modified\",\r\n    \"autonomous\",\r\n    \"requirements\",\r\n    \"estimate\",\r\n    \"must_haves\"\r\n  ],\r\n  \"baseline_notation_count\": 0,\r\n  \"baseline_findings\": [],\r\n  \"baseline_statuses\": []\r\n}",
+                      "valid":  true,
+                      "errors":  [
+
+                                 ],
+                      "warnings":  [
+
+                                   ],
+                      "task_count":  4
+                  }
+              ]
+}

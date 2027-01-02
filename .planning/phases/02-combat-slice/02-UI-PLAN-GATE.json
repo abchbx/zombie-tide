@@ -1,0 +1,15 @@
+{
+  "command": "check ui-plan-gate 2",
+  "frontend": true,
+  "hasFrontendEvidence": false,
+  "hasUiSpec": true,
+  "block": false,
+  "uiSpecPath": "D:\\Personal\\game\\.worktrees\\phase2-combat\\.planning\\phases\\02-combat-slice\\02-UI-SPEC.md",
+  "matchedToken": "ui",
+  "matchedLine": "**UI hint:** yes",
+  "contract_review_path": "02-UI-REVIEW.md",
+  "contract_blockers": 0,
+  "contract_warnings": 0,
+  "runtime_or_native_verification": "NOT RUN",
+  "note": "Official UI planning gate result observed locally; UI specialist contract has exactly six review entries. This does not mark PLAN, implementation or playtest passed."
+}
